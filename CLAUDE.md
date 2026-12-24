@@ -59,6 +59,12 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   state must not leak into the next round. Handle players leaving mid-round.
 - **Watch physics cost.** Many multi-part rafts will be floating at once. Prefer
   few, simple, welded assemblies, and test with several rafts, not one.
+- **Make visible things exist in edit mode.** When asked to add parts, models,
+  maps, lighting or UI, put real instances in the open place through Studio so
+  they can be seen and edited without pressing Play. Don't have a script create
+  them at runtime unless they only make sense during a round (a player's placed
+  raft parts, projectiles, effects) or the user asks for that. Check the result
+  in the Edit view, then remind the user to save the place.
 - **Support touch and gamepad** as well as mouse and keyboard, especially for
   building.
 - Start new modules with `--!strict`. Use `task.wait`/`task.spawn`/`task.delay`,
