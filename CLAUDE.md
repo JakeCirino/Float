@@ -20,6 +20,9 @@ Two things should stay true as features are added:
 - **Money is a trade-off.** Spending on weapons means spending less on the raft.
   Neither should be the right answer every time.
 
+Rafts are built with **free placement**: parts go wherever the player puts them,
+with no grid or fixed slots.
+
 ### Not decided yet
 
 Ask before building something that depends on one of these. Once one is
@@ -27,7 +30,6 @@ decided, move it into the rules above.
 
 - How players in separate rooms reach each other once the flood starts
 - Where money comes from, and whether anything carries over between rounds
-- How rafts are built: free placement, grid snapping or fixed slots
 - What kills a player: touching water, drowning over time, weapons, or a mix
 - What ends a stalemate when several rafts are stable
 - Players per server, and the length of each phase
