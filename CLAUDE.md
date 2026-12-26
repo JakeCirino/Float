@@ -20,9 +20,10 @@ Two things should stay true as features are added:
 - **Money is a trade-off.** Spending on weapons means spending less on the raft.
   Neither should be the right answer every time.
 
-Rafts are built on a **grid**: parts snap to it and turn in quarter turns. A raft
-has a maximum size and part count (`Build` in `Config.luau`). When building ends,
-parts that touch are welded together, and any that don't come loose.
+Rafts are built **freeform**: parts go at any position and angle, against whatever
+the player points at, with no grid. Parts can't overlap. A raft has a maximum size
+and part count (`Build` in `Config.luau`). When building ends, parts that touch
+are welded together, and any that don't come loose.
 
 ### Not decided yet
 

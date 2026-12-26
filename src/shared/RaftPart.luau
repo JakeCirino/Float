@@ -98,17 +98,11 @@ function RaftPart.create(id: string): Part
 	return main
 end
 
--- Where a part taking up this box goes in the world. `origin` is the corner of
+-- The space a part takes up. `offset` is where its middle is, from the corner of
 -- the build area.
-function RaftPart.cframe(origin: CFrame, box: BuildRules.Box, orientation: number): CFrame
-	local x, y, z = table.unpack(BuildRules.axes(orientation))
-	return origin
-		* CFrame.fromMatrix(
-			(Vector3.new(table.unpack(box.min)) + Vector3.new(table.unpack(box.max))) / 2,
-			Vector3.new(table.unpack(x)),
-			Vector3.new(table.unpack(y)),
-			Vector3.new(table.unpack(z))
-		)
+function RaftPart.shape(def: Config.RaftPartDef, offset: CFrame): BuildRules.Shape
+	local axes = { offset.XVector, offset.YVector, offset.ZVector }
+	return BuildRules.shape(def, offset.Position :: any, axes :: any)
 end
 
 return RaftPart

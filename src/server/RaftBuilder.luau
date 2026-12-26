@@ -1,7 +1,7 @@
 --!strict
 -- Runs each player's raft from an empty build area to a finished, floating raft.
 --
--- While building, parts are anchored on the grid. finish() welds the ones that
+-- While building, parts are anchored where they were put. finish() welds the ones that
 -- touch and lets go, and physics takes over. The round system should call
 -- begin() when the build phase starts, finish() for everyone when it ends, and
 -- reset() between rounds.
@@ -21,10 +21,10 @@ local rafts = workspace:WaitForChild("Rafts")
 
 local MAX_SIZE = Config.Build.MaxRaftSize
 
-type Placed = { part: Part, box: BuildRules.Box }
+type Placed = { part: Part, shape: BuildRules.Shape }
 type Session = {
 	area: BasePart,
-	origin: CFrame, -- corner of the build area, where grid positions start
+	origin: CFrame, -- corner of the build area, where offsets start
 	raft: Model,
 	placed: { Placed },
 	finished: boolean,
@@ -52,12 +52,12 @@ local function findFreeArea(): BasePart?
 	return nil
 end
 
-local function getBoxes(session: Session): { BuildRules.Box }
-	local boxes = {}
+local function getShapes(session: Session): { BuildRules.Shape }
+	local shapes = {}
 	for i, placed in session.placed do
-		boxes[i] = placed.box
+		shapes[i] = placed.shape
 	end
-	return boxes
+	return shapes
 end
 
 -- Returns the player's session if they may change their raft right now.
@@ -107,35 +107,36 @@ function RaftBuilder.begin(player: Player)
 end
 
 -- Adds a part to the player's raft. Every argument comes from the client, so
--- nothing about them can be assumed. Returns why it failed, or nil if it worked.
-local function place(player: Player, id: unknown, corner: unknown, orientation: unknown): string?
+-- nothing about them can be assumed. `offset` is where the middle of the part goes
+-- and how it is turned, from the corner of the build area. Returns why it failed,
+-- or nil if it worked.
+local function place(player: Player, id: unknown, offset: unknown): string?
 	local session = getOpenSession(player)
 	if not session then
 		return "You can't build right now"
 	end
-	if typeof(id) ~= "string" or typeof(corner) ~= "Vector3" or typeof(orientation) ~= "number" then
+	if typeof(id) ~= "string" or typeof(offset) ~= "CFrame" then
 		return "That part can't go there"
 	end
 	local def = RaftPart.getDef(id)
-	local position = { corner.X, corner.Y, corner.Z }
-	if not def or not BuildRules.axes(orientation) or not BuildRules.isOnGrid(position) then
+	if not def then
 		return "That part can't go there"
 	end
-
-	local box = BuildRules.box(def, position, orientation)
-	local problem = BuildRules.problem(box, getBoxes(session))
+	local shape = RaftPart.shape(def, offset)
+	if not BuildRules.isRotation(shape.axes) then
+		return "That part can't go there"
+	end
+	local problem = BuildRules.problem(shape, getShapes(session))
 	if problem then
 		return problem
 	end
 
 	local part = RaftPart.create(id)
 	part.Anchored = true
-	part:PivotTo(RaftPart.cframe(session.origin, box, orientation))
-	-- The client works out the box again from these to preview the next part.
-	part:SetAttribute("Corner", corner)
-	part:SetAttribute("Orientation", orientation)
+	part:PivotTo(session.origin * offset)
+	part:SetAttribute("Offset", offset) -- the client checks its next part against this
 	part.Parent = session.raft
-	table.insert(session.placed, { part = part, box = box })
+	table.insert(session.placed, { part = part, shape = shape })
 	return nil
 end
 
@@ -164,7 +165,7 @@ function RaftBuilder.finish(player: Player)
 
 	-- Weld every touching pair, not just enough to hold the raft together. When
 	-- a part is destroyed, whatever still touches the rest then stays on.
-	for _, pair in BuildRules.touchingPairs(getBoxes(session)) do
+	for _, pair in BuildRules.touchingPairs(getShapes(session)) do
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = session.placed[pair[1]].part
 		weld.Part1 = session.placed[pair[2]].part

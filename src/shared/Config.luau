@@ -182,10 +182,9 @@ local FloatRatings: { { name: string, min: number } } = {
 -- Limits on what a player can build. MaxRaftSize is also the space above a build
 -- area that parts can be placed in, so its X and Z must match the BuildArea pads.
 local Build = {
-	GridStep = 1, -- studs between grid lines; part sizes must be multiples of it
 	MaxRaftSize = { 24, 16, 24 }, -- X, Y, Z in studs
 	MaxParts = 30,
-	TouchGap = 0.1, -- studs a curved surface can be from another part and still touch it
+	TouchGap = 0.1, -- studs apart two parts can be and still get joined
 	RequestInterval = 0.05, -- least seconds between build requests from one player
 }
 

@@ -160,7 +160,7 @@ Cheap filler, plus parts that are risky to own.
   mesh to be recognizable; [design.md](design.md) lists them with sizes and
   triangle budgets. Keep colliders simple, because many rafts float at once.
 - **Hollow props** (Bathtub, Rowboat, Dumpster and similar) have open colliders, so
-  players can get inside. The build grid still counts them as solid boxes, so parts
+  players can get inside. Building still counts them as solid boxes, so parts
   can't be placed inside them.
 - **Left out on purpose:** weapons, and engines, fans or sails. Propulsion
   depends on how players reach each other after the flood starts, which is

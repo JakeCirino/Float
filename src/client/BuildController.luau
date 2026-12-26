@@ -1,5 +1,6 @@
 --!strict
--- Lets the player pick raft parts, aim them on the grid and place them.
+-- Lets the player pick raft parts, aim them and place them at
+-- any position and angle.
 --
 -- The part being aimed is only a local preview. Placed parts come back from the
 -- server as children of the player's raft model.
@@ -23,6 +24,7 @@ local rafts = workspace:WaitForChild("Rafts")
 
 local REACH = 500 -- studs from the camera to look for a part to remove
 local ERROR_SECONDS = 2 -- how long a refusal from the server stays up
+local TURN_SPEED = math.rad(120) -- per second, while Turn or Tip is held
 
 local GOOD = Color3.fromHex("#8CC63F")
 local LOOSE = Color3.fromHex("#F4C531")
@@ -31,16 +33,17 @@ local BAD = Color3.fromHex("#FF6B62")
 type Session = {
 	raft: Model,
 	origin: CFrame, -- corner of the build area
-	boxes: { [Instance]: BuildRules.Box },
+	shapes: { [Instance]: BuildRules.Shape },
 	limits: Part,
 	connections: { RBXScriptConnection },
 }
 type Preview = { id: string, part: Part, outline: SelectionBox }
 
+local actions = BuildInput.create(BuildGui.buttons)
 local session: Session? = nil
 local preview: Preview? = nil -- the part in hand
-local corner: { number }? = nil -- where it would go, if it is allowed there
-local orientation = 1
+local offset: CFrame? = nil -- where it would go, if it is allowed there
+local rotation = CFrame.identity
 local removing = false
 local hovered: Instance? = nil -- the placed part that would be removed
 local touchRay: Ray? = nil -- where a touch player last tapped
@@ -80,12 +83,12 @@ local function showLimits(origin: CFrame): Part
 	return limits
 end
 
-local function getBoxes(current: Session): { BuildRules.Box }
-	local boxes = {}
-	for _, box in current.boxes do
-		table.insert(boxes, box)
+local function getShapes(current: Session): { BuildRules.Shape }
+	local shapes = {}
+	for _, shape in current.shapes do
+		table.insert(shapes, shape)
 	end
-	return boxes
+	return shapes
 end
 
 -- The line from the camera through whatever the player is pointing with.
@@ -102,17 +105,13 @@ local function getAimRay(): Ray
 	return camera:ViewportPointToRay(middle.X, middle.Y)
 end
 
--- Works out where a part of this size goes, or nil when aiming at nothing.
-local function aim(current: Session, size: { number }): { number }?
+-- Works out where the held part goes, or nil when aiming at nothing.
+local function aim(current: Session, def: Config.RaftPartDef): CFrame?
 	local ray = getAimRay()
-	local start = current.origin:PointToObjectSpace(ray.Origin)
-	local direction = current.origin:VectorToObjectSpace(ray.Direction)
-	return BuildRules.aim(
-		getBoxes(current),
-		size,
-		{ start.X, start.Y, start.Z },
-		{ direction.X, direction.Y, direction.Z }
-	)
+	local start = current.origin:PointToObjectSpace(ray.Origin) :: any
+	local direction = current.origin:VectorToObjectSpace(ray.Direction) :: any
+	local center = BuildRules.aim(getShapes(current), RaftPart.shape(def, rotation), start, direction)
+	return if center then rotation + (center :: any) else nil
 end
 
 local function describe(def: Config.RaftPartDef): string
@@ -121,26 +120,26 @@ end
 
 local function updatePreview(current: Session, held: Preview)
 	local def = RaftPart.getDef(held.id) :: Config.RaftPartDef
-	local spot = aim(current, BuildRules.size(def, orientation))
-	corner = nil
+	local spot = aim(current, def)
+	offset = nil
 	if not spot then
 		held.part.Parent = nil
 		BuildGui.setMessage(describe(def))
 		return
 	end
 
-	local box = BuildRules.box(def, spot, orientation)
-	local boxes = getBoxes(current)
-	local problem = BuildRules.problem(box, boxes)
+	local shape = RaftPart.shape(def, spot)
+	local shapes = getShapes(current)
+	local problem = BuildRules.problem(shape, shapes)
 	local color = GOOD
 	if problem then
 		color = BAD
 		BuildGui.setMessage(problem, BAD)
 	else
-		corner = spot
-		local attached = #boxes == 0
-		for _, other in boxes do
-			attached = attached or BuildRules.touches(box, other)
+		offset = spot
+		local attached = #shapes == 0
+		for _, other in shapes do
+			attached = attached or BuildRules.touches(shape, other)
 		end
 		if attached then
 			BuildGui.setMessage(describe(def))
@@ -151,7 +150,7 @@ local function updatePreview(current: Session, held: Preview)
 	end
 	held.outline.Color3 = color
 	held.outline.SurfaceColor3 = color
-	held.part:PivotTo(RaftPart.cframe(current.origin, box, orientation))
+	held.part:PivotTo(current.origin * spot)
 	held.part.Parent = workspace
 end
 
@@ -160,12 +159,25 @@ local function updateRemoving(current: Session)
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * REACH, raycastParams)
 	-- The walls of hollow parts are inside the part itself.
 	local part = if hit and hit.Instance.Name == "Wall" then hit.Instance.Parent else hit and hit.Instance
-	hovered = if part and current.boxes[part] then part else nil
+	hovered = if part and current.shapes[part] then part else nil
 	removeOutline.Adornee = if hovered then hovered:FindFirstChild("Mesh") :: any else nil
 	BuildGui.setMessage(if hovered then `Remove {hovered.Name}` else "Point at a part to remove it")
 end
 
-local function update()
+-- Turns the held part while the player holds Turn or Tip. Tip leans it away from
+-- the camera.
+local function updateRotation(current: Session, dt: number)
+	local angle = TURN_SPEED * dt
+	if actions.turn:GetState() then
+		rotation = (CFrame.Angles(0, angle, 0) * rotation):Orthonormalize()
+	end
+	if actions.tip:GetState() then
+		local right = current.origin:VectorToObjectSpace(workspace.CurrentCamera.CFrame.RightVector)
+		rotation = (CFrame.fromAxisAngle(right, -angle) * rotation):Orthonormalize()
+	end
+end
+
+local function update(dt: number)
 	local current = session
 	if not current then
 		return
@@ -173,21 +185,24 @@ local function update()
 	if removing then
 		updateRemoving(current)
 	elseif preview then
+		updateRotation(current, dt)
 		updatePreview(current, preview)
 	else
-		BuildGui.setMessage(if next(current.boxes) then "Pick a part to add" else "Pick a part to start your raft")
+		BuildGui.setMessage(if next(current.shapes) then "Pick a part to add" else "Pick a part to start your raft")
 	end
 	if os.clock() < errorUntil then
 		BuildGui.setMessage(errorText, BAD)
 	end
 end
 
+-- Puts a part in the player's hand, the right way up, or empties it.
 local function setPreview(id: string?)
 	if preview then
 		preview.part:Destroy()
 		preview = nil
 	end
-	corner = nil
+	offset = nil
+	rotation = CFrame.identity
 	if id then
 		local part = RaftPart.create(id)
 		part.Name = "BuildPreview"
@@ -252,21 +267,11 @@ local function confirm()
 		if hovered then
 			remotes.RemovePart:FireServer(hovered)
 		end
-	elseif preview and corner then
-		local problem = remotes.PlacePart:InvokeServer(preview.id, Vector3.new(table.unpack(corner)), orientation)
+	elseif preview and offset then
+		local problem = remotes.PlacePart:InvokeServer(preview.id, offset)
 		if problem then
 			errorText, errorUntil = problem, os.clock() + ERROR_SECONDS
 		end
-	end
-end
-
--- Tips the part away from the camera, around whichever grid line runs closest
--- to left-right on screen.
-local function tip()
-	if session then
-		local right = session.origin:VectorToObjectSpace(workspace.CurrentCamera.CFrame.RightVector)
-		local axis = if math.abs(right.X) > math.abs(right.Z) then 1 else 3
-		orientation = BuildRules.turn(orientation, axis)
 	end
 end
 
@@ -282,7 +287,6 @@ local function stopBuilding()
 	current.limits:Destroy()
 	setRemoving(false)
 	setPreview(nil)
-	orientation = 1
 	touchRay = nil
 	errorUntil = 0
 	BuildInput.setEnabled(false)
@@ -296,7 +300,7 @@ local function startBuilding(raft: Model)
 	local current: Session = {
 		raft = raft,
 		origin = origin,
-		boxes = {},
+		shapes = {},
 		limits = showLimits(origin),
 		connections = {},
 	}
@@ -304,20 +308,20 @@ local function startBuilding(raft: Model)
 	raycastParams.FilterDescendantsInstances = { raft }
 
 	local function showCount()
-		local boxes = getBoxes(current)
-		BuildGui.setCount(#boxes, BuildRules.countPieces(boxes))
+		local shapes = getShapes(current)
+		BuildGui.setCount(#shapes, BuildRules.countPieces(shapes))
 	end
 	local function add(part: Instance)
 		local def = RaftPart.getDef(part:GetAttribute("PartId") :: string)
-		local at = part:GetAttribute("Corner") :: Vector3?
+		local at = part:GetAttribute("Offset") :: CFrame?
 		if def and at then
-			current.boxes[part] = BuildRules.box(def, { at.X, at.Y, at.Z }, part:GetAttribute("Orientation") :: number)
+			current.shapes[part] = RaftPart.shape(def, at)
 			showCount()
 		end
 	end
 	table.insert(current.connections, raft.ChildAdded:Connect(add))
 	table.insert(current.connections, raft.ChildRemoved:Connect(function(part)
-		current.boxes[part] = nil
+		current.shapes[part] = nil
 		showCount()
 	end))
 	table.insert(current.connections, raft:GetAttributeChangedSignal("Finished"):Connect(stopBuilding))
@@ -336,7 +340,6 @@ function BuildController.start()
 	BuildGui.setVisible(false)
 	BuildGui.createCards(pick)
 
-	local actions = BuildInput.create(BuildGui.buttons)
 	BuildGui.followDevice({
 		[BuildGui.buttons.turn] = actions.turn,
 		[BuildGui.buttons.tip] = actions.tip,
@@ -351,10 +354,6 @@ function BuildController.start()
 		end
 		confirm()
 	end)
-	actions.turn.Pressed:Connect(function()
-		orientation = BuildRules.turn(orientation, 2)
-	end)
-	actions.tip.Pressed:Connect(tip)
 	actions.remove.Pressed:Connect(function()
 		setRemoving(not removing)
 	end)

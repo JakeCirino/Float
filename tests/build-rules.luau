@@ -2,8 +2,11 @@
 -- Run with: lune run tests/build-rules
 local BuildRules = require("../src/shared/BuildRules")
 local Config = require("../src/shared/Config")
+local Shapes = require("../src/shared/Shapes")
 
 local MAX = Config.Build.MaxRaftSize
+local V = vector.create
+local LEVEL = { V(1, 0, 0), V(0, 1, 0), V(0, 0, 1) }
 
 local function def(shape: "Block" | "Cylinder" | "Ball", x: number, y: number, z: number): Config.RaftPartDef
 	return {
@@ -12,129 +15,204 @@ local function def(shape: "Block" | "Cylinder" | "Ball", x: number, y: number, z
 	}
 end
 
+-- Turns directions around an axis, by degrees.
+local function turn(axes: { vector }, around: vector, degrees: number): { vector }
+	local c, s = math.cos(math.rad(degrees)), math.sin(math.rad(degrees))
+	local result = {}
+	for i, v in axes do
+		result[i] = v * c + vector.cross(around, v) * s + around * (vector.dot(around, v) * (1 - c))
+	end
+	return result
+end
+
 local cube = def("Block", 2, 2, 2)
 local drum = def("Cylinder", 4, 4, 4)
 local ball = def("Ball", 4, 4, 4)
 
-local function at(part: Config.RaftPartDef, x: number, y: number, z: number, orientation: number?): BuildRules.Box
-	return BuildRules.box(part, { x, y, z }, orientation or 1)
+-- Positions are of the center.
+local function at(part: Config.RaftPartDef, x: number, y: number, z: number, axes: { vector }?): Shapes.Shape
+	return BuildRules.shape(part, V(x, y, z), axes or LEVEL)
 end
 
--- Turning
-assert(BuildRules.ORIENTATIONS == 24, "there are 24 ways to turn a box in quarter turns")
-for orientation = 1, 24 do
-	local x, y, z = table.unpack(BuildRules.axes(orientation))
-	for i = 1, 3 do
-		-- Z has to be X cross Y, or parts would come out mirrored.
-		local j, k = i % 3 + 1, (i + 1) % 3 + 1
-		assert(z[i] == x[j] * y[k] - x[k] * y[j], `orientation {orientation} is mirrored`)
-	end
-	for axis = 1, 3 do
-		local turned = orientation
-		for turns = 1, 4 do
-			turned = BuildRules.turn(turned, axis)
-			assert((turned == orientation) == (turns == 4), "four quarter turns should lead back, and no fewer")
+local function near(a: number, b: number, tolerance: number?): boolean
+	return math.abs(a - b) <= (tolerance or 0.01)
+end
+
+local function gap(a: Shapes.Shape, b: Shapes.Shape): number
+	local one, toward = Shapes.gap(a, b)
+	local other, back = Shapes.gap(b, a)
+	assert(near(one, other, 0.002), `gaps are the same both ways, not {one} and {other}`)
+	assert(one <= 0 or vector.magnitude(toward + back) < 0.05, "directions are opposite")
+	return one
+end
+
+-- Gaps
+local diagonal = turn(LEVEL, V(0, 1, 0), 45)
+assert(near(gap(at(cube, 0, 0, 0), at(cube, 5, 0, 0)), 3), "face to face")
+assert(near(gap(at(cube, 0, 0, 0), at(cube, 2, 0.7, 0.3)), 0), "flush")
+assert(near(gap(at(cube, 0, 0, 0), at(cube, 1.95, 0, 0)), -0.05), "a shallow overlap")
+assert(gap(at(cube, 0, 0, 0), at(cube, 0, 0, 0)) < -0.05, "the same spot")
+assert(gap(at(cube, 0, 0, 0), at(def("Block", 12, 12, 12), 1, 2, 3)) < -0.05, "one inside the other")
+assert(near(gap(at(cube, 0, 0, 0), at(cube, 5, 0, 0, diagonal)), 4 - math.sqrt(2), 0.05), "edge to face")
+assert(near(gap(at(cube, 0, 0, 0), at(cube, 4, 4, 0)), math.sqrt(8), 0.05), "edge to edge")
+assert(near(gap(at(ball, 0, 0, 0), at(ball, 3, 4, 0)), 1), "balls")
+assert(near(gap(at(drum, 0, 0, 0), at(drum, 0, 3, 4)), 1), "drums side by side")
+assert(near(gap(at(drum, 0, 0, 0), at(cube, 4, 0, 0)), 1), "off the end of a drum")
+assert(near(gap(at(drum, 0, 0, 0), at(drum, 0, 5, 0, turn(LEVEL, V(0, 1, 0), 30))), 1), "crossed drums")
+
+-- Random pairs, checked by looking for a flat plane between them: the best plane
+-- can't separate them by more than the gap, and the one the gap reports has to
+-- separate them by all of it.
+math.randomseed(1)
+local function randomDirection(): vector
+	while true do
+		local v = V(math.random() * 2 - 1, math.random() * 2 - 1, math.random() * 2 - 1)
+		if vector.magnitude(v) > 0.1 and vector.magnitude(v) < 1 then
+			return vector.normalize(v)
 		end
 	end
 end
-local plank = def("Block", 6, 1, 2)
-assert(table.concat(BuildRules.size(plank, 1), " ") == "6 1 2")
-assert(table.concat(BuildRules.size(plank, BuildRules.turn(1, 2)), " ") == "2 1 6", "turning swaps X and Z")
-assert(table.concat(BuildRules.size(plank, BuildRules.turn(1, 3)), " ") == "1 6 2", "tipping around Z stands X up")
-assert(at(drum, 0, 0, 0).axis == 1 and at(drum, 0, 0, 0, BuildRules.turn(1, 3)).axis == 2, "cylinder axis follows the turn")
-
--- Snapping
-assert(table.concat(BuildRules.snap({ 5.4, 1, 5.6 }, { 2, 2, 2 }), " ") == "4 0 5", "snaps to the nearest line")
-assert(table.concat(BuildRules.snap({ -50, -50, -50 }, { 2, 2, 2 }), " ") == "0 0 0", "stays inside the near sides")
-assert(
-	table.concat(BuildRules.snap({ 999, 999, 999 }, { 2, 2, 2 }), " ") == `{MAX[1] - 2} {MAX[2] - 2} {MAX[3] - 2}`,
-	"stays inside the far sides"
-)
-assert(BuildRules.isOnGrid({ 0, 3, 7 }))
-for _, bad in { 0.5, 0 / 0, math.huge, -math.huge } do
-	assert(not BuildRules.isOnGrid({ 0, bad, 0 }), `{bad} is not on the grid`)
+local function randomShape(spread: number): Shapes.Shape
+	local part = Config.RaftParts[math.random(#Config.RaftParts)]
+	local axes = turn(LEVEL, randomDirection(), math.random() * 360)
+	return BuildRules.shape(part, V(math.random(), math.random(), math.random()) * spread, axes)
 end
-
--- Aiming. The drum fills 8 to 12 on X and Z, and 0 to 4 on Y.
-local function aim(placed: { BuildRules.Box }, start: { number }, direction: { number }): string
-	local spot = BuildRules.aim(placed, { 2, 2, 2 }, start, direction)
-	return if spot then table.concat(spot, " ") else "nowhere"
+local apart = 0
+for _ = 1, 3000 do
+	local a, b = randomShape(10), randomShape(10)
+	local function separation(direction: vector): number
+		return vector.dot(b.center - a.center, direction) - Shapes.reach(a, direction) - Shapes.reach(b, direction)
+	end
+	local distance, toward = Shapes.gap(a, b)
+	local best = -math.huge
+	for _ = 1, 100 do
+		best = math.max(best, separation(randomDirection()))
+	end
+	assert(best <= distance + 0.01, `{a.kind} and {b.kind}: at least {best} apart, not {distance}`)
+	if distance > 0 then
+		apart += 1
+		-- Rounded corners make the gap up to 2 * MARGIN * (sqrt(3) - 1) too big.
+		assert(separation(toward) >= distance - 0.08, `{a.kind} and {b.kind}: {separation(toward)} apart, not {distance}`)
+	end
 end
-local one = { at(drum, 8, 0, 8) }
-assert(aim({}, { 10, 9, 10 }, { 0, -1, 0 }) == "9 0 9", "empty area: on the floor")
-assert(aim({}, { 10, 9, 10 }, { 0, 1, 0 }) == "nowhere", "at the sky")
-assert(aim({}, { 10, 9, 10 }, { 1, 0, 0 }) == "nowhere", "at the horizon")
-assert(aim(one, { 10, 9, 10 }, { 0, -1, 0 }) == "9 4 9", "from above: on top")
-assert(aim(one, { 10, 1, 20 }, { 0, 0, -1 }) == "9 0 12", "from the front: in front")
-assert(aim(one, { 0, 1, 10 }, { 1, 0, 0 }) == "6 0 9", "from the left: on the left")
-assert(aim(one, { 20, 9, 20 }, { 0, -1, 0 }) == "19 0 19", "past the drum: on the floor")
-assert(aim(one, { 10, 9, 10 }, { 0, 1, 0 }) == "nowhere", "facing away from the drum")
-assert(aim({ one[1], at(drum, 8, 0, 14) }, { 10, 1, 23 }, { 0, 0, -1 }) == "9 0 18", "the nearest of two")
--- This passes under the drum's curve and would reach the floor at Z = 11.9.
-assert(aim(one, { 10, 8.1, 20 }, { 0, -1, -1 }) == "9 0 12", "low on a round part: in front, not on top of it")
+assert(apart > 500 and apart < 2500, `the random pairs should be a mix, but {apart} are apart`)
 
 -- Limits
-assert(BuildRules.problem(at(cube, 0, 0, 0), {}) == nil)
-assert(BuildRules.problem(at(cube, MAX[1] - 2, MAX[2] - 2, MAX[3] - 2), {}) == nil, "can fill the last corner")
-for i = 1, 3 do
-	local low, high = { 0, 0, 0 }, { 0, 0, 0 }
-	low[i], high[i] = -1, MAX[i] - 1
-	assert(BuildRules.problem(BuildRules.box(cube, low, 1), {}), "can't go past the near side")
-	assert(BuildRules.problem(BuildRules.box(cube, high, 1), {}), "can't go past the far side")
+local function problem(shape: Shapes.Shape, placed: { Shapes.Shape }?): string?
+	return BuildRules.problem(shape, placed or {})
 end
-assert(BuildRules.problem(at(cube, 1, 1, 1), { at(cube, 0, 0, 0) }), "parts can't overlap")
-assert(BuildRules.problem(at(cube, 0, 0, 0), { at(cube, 0, 0, 0) }), "parts can't share a spot")
-assert(BuildRules.problem(at(cube, 2, 0, 0), { at(cube, 0, 0, 0) }) == nil, "parts can sit side by side")
+assert(not problem(at(cube, 1, 1, 1)), "fits in the corner")
+assert(not problem(at(cube, 7.123, 1.456, 9.789, turn(LEVEL, V(0, 1, 0), 33))), "any position and angle will do")
+assert(not problem(at(cube, MAX[1] - 1, MAX[2] - 1, MAX[3] - 1)), "fits in the far corner")
+for i = 1, 3 do
+	local low, high = { 5, 5, 5 }, { 5, 5, 5 }
+	low[i], high[i] = 0.9, MAX[i] - 0.9
+	assert(problem(at(cube, low[1], low[2], low[3])), "can't go past the near side")
+	assert(problem(at(cube, high[1], high[2], high[3])), "can't go past the far side")
+end
+assert(problem(at(cube, 1, 1, 1, diagonal)), "a turned part needs more room")
+for _, bad in { 0 / 0, math.huge, -math.huge } do
+	assert(problem(at(cube, 5, bad, 5)), `{bad} is not a position`)
+end
+
+assert(problem(at(cube, 5, 5, 5), { at(cube, 4, 4, 4) }), "parts can't overlap")
+assert(not problem(at(cube, 5, 5, 5), { at(cube, 3, 5, 5) }), "parts can sit flush")
+assert(not problem(at(drum, 5, 5, 5), { at(cube, 5, 7.6, 7.6) }), "beside a drum's curve is free")
+assert(problem(at(def("Block", 4, 4, 4), 5, 5, 5), { at(cube, 5, 7.6, 7.6) }), "but not beside a block's corner")
 
 local full = {}
 for i = 1, Config.Build.MaxParts do
-	assert(BuildRules.problem(at(cube, 0, 0, 0), full) == nil or i > 1, "room for the first part")
-	table.insert(full, at(def("Block", 1, 1, 1), i % MAX[1], i // MAX[1], 0))
+	table.insert(full, at(def("Block", 1, 1, 1), i % 20 + 1, i // 20 + 1, 1))
 end
-assert(BuildRules.problem(at(cube, 0, 10, 10), full), "can't go over the part limit")
+assert(problem(at(cube, 10, 10, 10), full), "can't go over the part limit")
 table.remove(full)
-assert(BuildRules.problem(at(cube, 0, 10, 10), full) == nil, "the last part still fits")
+assert(not problem(at(cube, 10, 10, 10), full), "the last part still fits")
+
+-- Rotations from clients
+assert(BuildRules.isRotation(LEVEL) and BuildRules.isRotation(turn(LEVEL, randomDirection(), 77)))
+assert(not BuildRules.isRotation({ V(2, 0, 0), V(0, 1, 0), V(0, 0, 1) }), "stretched")
+assert(not BuildRules.isRotation({ V(1, 0, 0), V(0, 1, 0), V(0, 0, -1) }), "mirrored")
+assert(not BuildRules.isRotation({ V(1, 0, 0), V(1, 0, 0), V(0, 0, 1) }), "flattened")
+assert(not BuildRules.isRotation({ V(0 / 0, 0, 0), V(0, 1, 0), V(0, 0, 1) }), "NaN")
+
+-- Aiming. The drum fills 8 to 12 on X and Z, and 0 to 4 on Y.
+local function aimsAt(placed: { Shapes.Shape }, start: vector, direction: vector, wanted: vector?): boolean
+	local spot = BuildRules.aim(placed, at(cube, 0, 0, 0), start, direction)
+	if spot and wanted then
+		return vector.magnitude(spot - wanted) < 0.02
+	end
+	return spot == wanted
+end
+local one = { at(drum, 10, 2, 10) }
+assert(aimsAt({}, V(10.3, 9, 10.7), V(0, -1, 0), V(10.3, 1, 10.7)), "empty area: exactly there on the floor")
+assert(aimsAt({}, V(10, 9, 10), V(0, 1, 0), nil), "at the sky")
+assert(aimsAt({}, V(10, 9, 10), V(1, 0, 0), nil), "at the horizon")
+assert(aimsAt({}, V(-50, 9, 999), V(0, -1, 0), V(1, 1, MAX[3] - 1)), "stays inside the area")
+assert(aimsAt(one, V(10.4, 9, 10), V(0, -1, 0), V(10.4, 5, 10)), "from above: on top")
+assert(aimsAt(one, V(10.4, 2, 20), V(0, 0, -1), V(10.4, 2, 13)), "from the front: in front")
+assert(aimsAt(one, V(0, 1.5, 10.2), V(1, 0, 0), V(7, 1.5, 10.2)), "from the left: on the left")
+assert(aimsAt(one, V(0, 0.2, 10), V(1, 0, 0), V(7, 1, 10)), "low on the side: rests on the floor")
+assert(aimsAt(one, V(20, 9, 20), V(0, -1, 0), V(20, 1, 20)), "past the drum: on the floor")
+assert(aimsAt(one, V(10, 9, 10), V(0, 1, 0), nil), "facing away from the drum")
+assert(aimsAt({ one[1], at(drum, 10, 2, 16) }, V(10, 2, 23), V(0, 0, -1), V(10, 2, 19)), "the nearest of two")
+local low = BuildRules.aim(one, at(cube, 0, 0, 0), V(10, 0.6, 20), V(0, 0, -1)) :: vector
+assert(near(low.y, 1) and low.z > 12.5, "under a drum's curve: beside it, not below the floor")
+
+-- Backing off. The second drum fills 12.5 to 16.5 on Z, so the cube can't fit between.
+local two = { one[1], at(drum, 10, 2, 14.5) }
+assert(aimsAt(two, V(10, 9, 12.05), V(0, -1, 0), V(10, 1, 12.05)) == false, "doesn't end up inside a part")
+local between = BuildRules.aim(two, at(cube, 0, 0, 0), V(10, 9, 11.5), V(0, -1, 0)) :: vector
+assert(not BuildRules.problem(at(cube, between.x, between.y, between.z), two), "rests on top of the gap")
+local block = at(def("Block", 4, 2, 4), 10, 1, 10)
+assert(aimsAt({ block }, V(12.4, 9, 10), V(0, -1, 0), V(13, 1, 10)), "on the floor right beside a part: against it")
+local walls = { at(def("Block", 2, 4, 8), 5, 2, 10), at(def("Block", 8, 4, 8), 11.5, 2, 10) }
+local narrow = BuildRules.aim(walls, at(cube, 0, 0, 0), V(6.25, 9, 10), V(0, -1, 0)) :: vector
+assert(math.abs(narrow.x - 6.25) < 2, "stays near the pointer when nothing nearby fits")
+
+-- Wherever there is room, aiming at a part leaves the new one touching it.
+local touched = 0
+for _ = 1, 3000 do
+	local target, held = randomShape(20), randomShape(1)
+	target.center = V(12, 8, 12)
+	local start = target.center + randomDirection() * 60
+	local direction = target.center + randomDirection() - start
+	local spot = BuildRules.aim({ target }, held, start, direction)
+	if spot and Shapes.cast(target, start, direction) then
+		held.center = spot
+		if not BuildRules.problem(held, { target }) then
+			assert(BuildRules.touches(held, target), `{held.kind} left {Shapes.gap(held, target)} from {target.kind}`)
+			touched += 1
+		end
+	end
+end
+assert(touched > 1500, `only {touched} of the random parts fit`)
 
 -- Touching
-local function touch(a: BuildRules.Box, b: BuildRules.Box): boolean
+local function touch(a: Shapes.Shape, b: Shapes.Shape): boolean
 	local result = BuildRules.touches(a, b)
 	assert(result == BuildRules.touches(b, a), "touching works both ways")
 	return result
 end
-assert(touch(at(cube, 0, 0, 0), at(cube, 2, 0, 0)), "side by side")
-assert(touch(at(cube, 0, 0, 0), at(cube, 1, 2, 1)), "stacked off-center")
-assert(not touch(at(cube, 0, 0, 0), at(cube, 3, 0, 0)), "a stud apart")
-assert(not touch(at(cube, 0, 0, 0), at(cube, 2, 2, 0)), "an edge isn't enough")
-assert(not touch(at(cube, 0, 0, 0), at(cube, 2, 2, 2)), "a corner isn't enough")
-
--- The drum lies along X, so its top is highest at Z = 2.
-assert(touch(at(drum, 0, 0, 0), at(cube, 0, 4, 1)), "on top of a drum")
-assert(not touch(at(drum, 0, 0, 0), at(cube, 0, 4, -1)), "over a drum's edge, with a gap below")
-assert(touch(at(drum, 0, 0, 0), at(cube, 4, 1, 1)), "against the end of a drum")
-assert(
-	not touch(at(def("Cylinder", 1, 8, 8), 0, 0, 0), at(def("Block", 1, 1, 1), 1, 0, 0)),
-	"past the corner of a drum's round end"
-)
-assert(touch(at(drum, 0, 0, 0), at(drum, 0, 0, 4)), "drums side by side")
-assert(not touch(at(drum, 0, 0, 0), at(drum, 0, 2, 4)), "drums side by side at different heights")
-assert(touch(at(drum, 0, 0, 0), at(drum, 0, 4, 0, BuildRules.turn(1, 2))), "crossed drums")
-assert(touch(at(ball, 0, 0, 0), at(cube, 1, 4, 1)), "on top of a ball")
-assert(not touch(at(ball, 0, 0, 0), at(cube, -1, 4, -1)), "beside the top of a ball")
+assert(touch(at(cube, 0, 0, 0), at(cube, 2, 0.4, 0.9)), "side by side")
+assert(touch(at(cube, 0, 0, 0), at(cube, 2.05, 0, 0)), "nearly side by side")
+assert(not touch(at(cube, 0, 0, 0), at(cube, 2.3, 0, 0)), "a visible gap")
+assert(touch(at(cube, 0, 0, 0), at(cube, 1 + math.sqrt(2), 0, 0, diagonal)), "an edge against a side")
+assert(touch(at(drum, 0, 0, 0), at(drum, 0, 4, 0, diagonal)), "crossed drums")
+assert(touch(at(ball, 0, 0, 0), at(cube, 0, 3, 0)), "on top of a ball")
+assert(not touch(at(ball, 0, 0, 0), at(cube, 2, 3, 2)), "beside the top of a ball")
 
 -- Pieces
 assert(BuildRules.countPieces({}) == 0)
 assert(BuildRules.countPieces({ at(cube, 0, 0, 0), at(cube, 4, 0, 0), at(cube, 8, 0, 0) }) == 3, "all apart")
 assert(BuildRules.countPieces({ at(cube, 0, 0, 0), at(cube, 4, 0, 0), at(cube, 2, 0, 0) }) == 1, "joined by the last")
-local ring = { at(cube, 0, 0, 0), at(cube, 2, 0, 0), at(cube, 2, 0, 2), at(cube, 0, 0, 2) }
-assert(#BuildRules.touchingPairs(ring) == 4, "every touching pair counts, even in a loop")
+local ring = { at(cube, 0, 0, 0), at(cube, 2.05, 0, 0), at(cube, 2.05, 0, 2.05), at(cube, 0, 0, 2.05) }
+assert(#BuildRules.touchingPairs(ring) >= 4, "every touching pair counts, even in a loop")
 assert(BuildRules.countPieces(ring) == 1)
 table.remove(ring, 1)
 assert(BuildRules.countPieces(ring) == 1, "a loop holds together when it loses a part")
 
--- The parts in the shop have to work with the grid.
 for _, part in Config.RaftParts do
 	for i = 1, 3 do
-		assert(part.size[i] % Config.Build.GridStep == 0, `{part.id}: size must fit the grid`)
 		assert(part.size[i] <= MAX[i], `{part.id}: bigger than the biggest raft`)
 	end
 end
