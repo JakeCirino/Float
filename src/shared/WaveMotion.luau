@@ -82,8 +82,9 @@ local function isInside(volume: BasePart, position: Vector3): boolean
 	return math.abs(offset.X) <= volume.Size.X / 2 and math.abs(offset.Z) <= volume.Size.Z / 2
 end
 
--- Whether this machine is the one simulating the assembly.
-local function isSimulatedHere(root: BasePart): boolean
+-- Whether this machine is the one simulating the assembly, and so the one that has to
+-- push it. The root can't be anchored.
+function WaveMotion.isSimulatedHere(root: BasePart): boolean
 	if RunService:IsServer() then
 		return root:GetNetworkOwner() == nil
 	end
@@ -275,7 +276,7 @@ function WaveMotion.start(folder: Instance): () -> ()
 		local time = workspace:GetServerTimeNow()
 		local flood = findFlood()
 		for root, list in assemblies do
-			if not isSimulatedHere(root) then
+			if not WaveMotion.isSimulatedHere(root) then
 				continue
 			end
 			if flood and isInside(flood.volume, root.Position) then

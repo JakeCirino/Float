@@ -32,6 +32,20 @@ export type WaveDef = {
 	direction: number, -- degrees the wave travels, 0 is +X and 90 is +Z
 }
 
+export type GunDef = {
+	id: string, -- name in ReplicatedStorage.Guns
+	name: string,
+	price: number,
+	damage: number, -- to one raft part, per pellet
+	pellets: number, -- per shot
+	cooldown: number, -- seconds between shots
+	automatic: boolean, -- keeps shooting while the button is held
+	spread: number, -- degrees a pellet can stray from the crosshair
+	range: number, -- studs
+	push: number, -- impulse each pellet gives what it hits; a small raft weighs about 100
+	kick: number, -- how hard the gun jumps in the player's hands
+}
+
 -- Waves that push rafts around, added together. Lengths and directions that
 -- don't line up keep the motion from looking like a loop. Height sets the bob;
 -- height / length sets the tilt. The look of the water surface is separate:
@@ -203,6 +217,16 @@ local Round = {
 	WetDepth = 0.5, -- studs the water has to cover their feet by, so damp decks don't hurt
 }
 
+-- Cheapest first. Damage goes by the health of raft parts above: a drum has 40 and a
+-- couch 120. The more a gun costs the more damage it does per second, but the cheap
+-- ones aren't useless: the pistol is accurate and the shotgun shoves rafts around.
+local Guns: { GunDef } = {
+	{ id = "Pistol", name = "Pistol", price = 60, damage = 12, pellets = 1, cooldown = 0.35, automatic = false, spread = 0.4, range = 400, push = 50, kick = 4 },
+	{ id = "Smg", name = "Submachine Gun", price = 140, damage = 4, pellets = 1, cooldown = 0.08, automatic = true, spread = 2.5, range = 300, push = 15, kick = 1.2 },
+	{ id = "Shotgun", name = "Shotgun", price = 160, damage = 6, pellets = 8, cooldown = 0.9, automatic = false, spread = 4.5, range = 150, push = 35, kick = 8 },
+	{ id = "Rifle", name = "Auto Rifle", price = 240, damage = 9, pellets = 1, cooldown = 0.16, automatic = true, spread = 0.8, range = 400, push = 35, kick = 2.5 },
+}
+
 -- How the arms in first person move. They hang on springs, so they trail behind when
 -- the player turns, jumps or lands. Where they rest is ReplicatedStorage.Viewmodel.
 local Viewmodel = {
@@ -221,6 +245,7 @@ return {
 	Round = Round,
 	Viewmodel = Viewmodel,
 	RaftParts = RaftParts,
+	Guns = Guns,
 	FloatRatings = FloatRatings,
 	Waves = Waves,
 	WaveDamping = 5, -- how fast rafts settle into the wave's motion, per second

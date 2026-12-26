@@ -3,6 +3,8 @@
   "Children": [
     { "Name": "PlacePart", "ClassName": "RemoteFunction" },
     { "Name": "RemovePart", "ClassName": "RemoteEvent" },
-    { "Name": "FinishRaft", "ClassName": "RemoteEvent" }
+    { "Name": "FinishRaft", "ClassName": "RemoteEvent" },
+    { "Name": "Shoot", "ClassName": "RemoteEvent" },
+    { "Name": "ShotFired", "ClassName": "UnreliableRemoteEvent" }
   ]
 }

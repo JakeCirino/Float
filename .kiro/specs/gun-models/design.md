@@ -1,0 +1,234 @@
+# Gun models
+
+The 11 guns to model in Blender, split into pieces so that shooting and reloading can be
+animated in Roblox Studio, plus the shells, casings and clips those animations need.
+Status: draft, nothing is modeled yet.
+
+**39 meshes:** 32 gun pieces and 7 extras. Prices, damage and ammo counts are not here.
+
+Guns follow every rule in [the raft prop spec](../raft-props/design.md) (axes, watertight
+meshes, quads, flat palette colors) except where this file says otherwise.
+
+## Guns
+
+Sizes are the whole gun at rest: magazine in, bolt closed, bipod folded. Triangles are
+for all of its pieces together. Max is 1.5 × the target, rounded up to 50.
+
+### Pistols (2)
+
+| Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `M1911` | 0.25 × 0.9 × 1.4 | 0.25 × 1.4 × 0.9 | 900 | 1350 | 4 | 1 | Black, Gray, Brown, Mustard | Flat slab slide, brown grip panels, spur hammer, grip safety |
+| `Glock` | 0.25 × 0.9 × 1.3 | 0.25 × 1.3 × 0.9 | 800 | 1200 | 3 | 2 | Black, Gray, Mustard | Square slide, raked grip, no hammer, rail under the muzzle |
+
+### Shotguns (2)
+
+| Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `PumpShotgun` | 0.3 × 1 × 4.9 | 0.3 × 4.9 × 1 | 1100 | 1650 | 2 | 1 | Black, Gray, Brown | Wood stock and ribbed wood pump, tube under the barrel, bead sight |
+| `SemiShotgun` | 0.35 × 1.1 × 5.05 | 0.35 × 5.05 × 1.1 | 1300 | 1950 | 2 | 3 | Black, Gray, Steel | All black, pistol grip, top rail, ring sight, bright bolt |
+
+### Rifles (3)
+
+| Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `SKS` | 0.35 × 1 × 5.1 | 0.35 × 5.1 × 1 | 1400 | 2100 | 2 | 3 | Black, Gray, Brown, Steel | Full wood stock, short fixed magazine, hooded front sight, folded bayonet |
+| `AK47` | 0.35 × 1.35 × 4.4 | 0.35 × 4.4 × 1.35 | 1600 | 2400 | 3 | 1 | Black, Gray, Rust, Mustard | Curved magazine, wood stock and handguard, gas tube, tall front sight |
+| `M4A4` | 0.35 × 1.3 × 4.2 | 0.35 × 4.2 × 1.3 | 1900 | 2850 | 3 | 2 | Black, Gray, Mustard | Railed handguard, sliding stock, flat top with rear sight, birdcage muzzle |
+
+### Snipers (2)
+
+| Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `Kar98` | 0.45 × 1.15 × 5.55 | 0.45 × 5.55 × 1.15 | 1500 | 2250 | 2 | 2 | Black, Gray, Brown, Steel | Long wood stock, turned-down bolt handle, scope on high mounts |
+| `Barrett50` | 0.5 × 1.8 × 7.25 | 0.5 × 7.25 × 1.8 | 2400 | 3600 | 4 | 3 | Black, Gray, Sand, Mustard | Arrowhead muzzle brake, long box receiver, big scope, carry handle, folded bipod |
+
+### LMGs (2)
+
+| Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `RPK` | 0.45 × 1.5 × 5.2 | 0.45 × 5.2 × 1.5 | 2000 | 3000 | 3 | 2 | Black, Gray, Rust, Mustard | Drum magazine, long barrel, club-shaped stock, folded bipod |
+| `M240` | 0.8 × 1.5 × 6.3 | 0.8 × 6.3 × 1.5 | 2800 | 4200 | 5 | 3 | Black, Gray, Olive, Mustard | Ammo belt into the left side, olive ammo box, carry handle, folded bipod |
+
+Batch 1 is the pilot. Its three guns cover the three main kinds of reload: magazine from
+the grip, one shell at a time, and a magazine that rocks in.
+
+### Where the sizes come from
+
+- Lengths, and pistol heights, are the real gun's: 5 studs per meter, or 6.5 for pistols,
+  which would look tiny otherwise. The toolbox guns in the place now are close to this.
+- Other heights are estimates. Widths are about 25% over real, to suit the chunky style.
+- Variants: Pump Shotgun is a Remington 870 with an 18.5 in barrel, Semi Shotgun a
+  Benelli M4 with its stock out, Glock a 17, Barrett an M82A1 with the 29 in barrel, and
+  M240 a B.
+- No logos, maker names or serial numbers on any model.
+
+### Triangle budget
+
+Guns get about 3 times a prop's triangles, because one fills a corner of the screen the
+whole flood. Only held guns are drawn: 12 players average about 19k triangles, and 50k if
+all of them held an M240 at its max. Twelve rafts are about 170k.
+
+## Pieces
+
+Everything that moves on its own is a separate mesh. Travel is how far a piece moves at
+full stroke, in studs. The distances are estimates, to be corrected on the model.
+
+| Gun | Piece | Target tris | Moves | Pivot |
+| --- | --- | ---: | --- | --- |
+| M1911 | `Body` | 430 | – | Grip |
+| | `Slide` | 270 | Back 0.35, stays back when empty | Its center |
+| | `Hammer` | 40 | Turns 45° back | Hammer pin |
+| | `Magazine` | 160 | Down along the grip | Top of the magazine |
+| Glock | `Body` | 400 | – | Grip |
+| | `Slide` | 240 | Back 0.3, stays back when empty | Its center |
+| | `Magazine` | 160 | Down along the grip | Top of the magazine |
+| Pump Shotgun | `Body` | 860 | – | Grip |
+| | `Pump` | 240 | Back 0.5 | Its center |
+| Semi Shotgun | `Body` | 1200 | – | Grip |
+| | `Bolt` | 100 | Back 0.45, stays back when empty | Its center |
+| SKS | `Body` | 1290 | – | Grip |
+| | `Bolt` | 110 | Back 0.5, stays back when empty | Its center |
+| AK47 | `Body` | 1250 | – | Grip |
+| | `Bolt` | 100 | Back 0.55 | Its center |
+| | `Magazine` | 250 | Turns about 35° forward, then down | Front top edge, where it hooks in |
+| M4A4 | `Body` | 1650 | – | Grip |
+| | `ChargingHandle` | 60 | Back 0.45, only when reloading | Its center |
+| | `Magazine` | 190 | Straight down | Top of the magazine |
+| Kar98 | `Body` | 1330 | – | Grip |
+| | `Bolt` | 170 | Turns 90° up, then back 0.55 | On the bolt's own axis |
+| Barrett50 | `Body` | 1650 | – | Grip |
+| | `Barrel` | 420 | Back 0.25 with every shot | Its center |
+| | `Bolt` | 80 | Back 0.8 | Its center |
+| | `Magazine` | 250 | Turns about 20° forward, then down | Front top edge |
+| RPK | `Body` | 1550 | – | Grip |
+| | `Bolt` | 100 | Same mesh as the AK47's | Its center |
+| | `Magazine` | 350 | As the AK47's | Front top edge |
+| M240 | `Body` | 1850 | – | Grip |
+| | `Cover` | 200 | Turns 70° up, rear end first | Hinge at its front end |
+| | `Bolt` | 70 | Charging handle, back 0.7 | Its center |
+| | `Belt` | 430 | Lifts out to the left | Where it enters the gun |
+| | `Magazine` | 250 | Ammo box, down | Top of the box |
+
+Triggers don't move, since the block hands cover them. Bipods stay folded.
+
+### Modeling for animation
+
+- **Model what moving pieces uncover:** the barrel under a slide, the empty magazine well,
+  the ejection port, the feed tray under the M240's cover. Slides are hollow.
+- **Model magazines in full**, including the part inside the gun, with rounds on top.
+- **Leave a gap** of about 0.01 studs around moving pieces, so they don't flicker.
+- **Keep pieces rigid.** No bones or skinning.
+- Details can go down to 0.03 studs, not the props' 0.1: these are seen up close.
+- Round parts have 10 to 12 sides on barrels and scopes, and 6 to 8 on small ones.
+
+## Extra models
+
+Small, and shared between guns where possible. They are 1.3 to 1.5 times real size so
+that they show up. All point forward, with the length along Z in Studio.
+
+| Mesh | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `PistolCasing` | 0.12 × 0.12 × 0.22 | 0.12 × 0.22 × 0.12 | 40 | 100 | 1 | 1 | Mustard, Black | Straight case with a dark mouth |
+| `RifleCasing` | 0.1 × 0.1 × 0.35 | 0.1 × 0.35 × 0.1 | 60 | 100 | 1 | 1 | Mustard, Black | Narrow neck with a dark mouth |
+| `ShotgunShell` | 0.14 × 0.14 × 0.4 | 0.14 × 0.4 × 0.14 | 80 | 150 | 1 | 1 | Red, Mustard | Red hull, brass base |
+| `RifleRound` | 0.1 × 0.1 × 0.55 | 0.1 × 0.55 × 0.1 | 80 | 150 | 1 | 2 | Mustard, Rust | Whole cartridge with a copper tip |
+| `BigCasing` | 0.15 × 0.15 × 0.65 | 0.15 × 0.65 × 0.15 | 60 | 100 | 1 | 3 | Mustard, Black | As the rifle casing, clearly bigger |
+| `SksClip` | 0.12 × 0.65 × 0.08 | 0.12 × 0.08 × 0.65 | 60 | 100 | 1 | 3 | Steel | Flat strip with folded edges |
+| `SksClipRounds` | 0.08 × 0.6 × 0.35 | 0.08 × 0.35 × 0.6 | 300 | 450 | 1 | 3 | Mustard, Rust | Ten stacked rounds, which slide down off the clip |
+
+| Used for | Mesh |
+| --- | --- |
+| Ejected by pistols | `PistolCasing` |
+| Ejected by the SKS, AK47, M4A4, Kar98, RPK and M240 | `RifleCasing` |
+| Ejected by the Barrett | `BigCasing` |
+| Loaded into both shotguns, and ejected by them | `ShotgunShell` |
+| Loaded into the Kar98 | `RifleRound` |
+| Loaded into the SKS | `SksClip`, `SksClipRounds` |
+
+Not needed: dropped magazines are copies of the gun's own `Magazine`, muzzle flashes
+exist already, and the arms stay plain parts so that they can wear the player's shirt.
+
+## Animations
+
+Made in Studio's Animation Editor, after the rig is assembled. Each gun needs three:
+**Fire**, **Reload** and **Equip**. Fire has to fit inside the gun's `cooldown`.
+
+| Guns | Fire | Reload |
+| --- | --- | --- |
+| M1911, Glock | Slide goes back and forward, M1911 hammer follows | Magazine drops, new one goes in, slide is released |
+| Pump Shotgun | Shot, then the pump goes back and forward | One shell at a time into the bottom, repeated, then pump |
+| Semi Shotgun | Bolt goes back and forward | One shell at a time, repeated, then the bolt is released |
+| SKS | Bolt goes back and forward | Bolt back, clip in the top, rounds pushed down, clip removed |
+| AK47, RPK | Bolt goes back and forward | Magazine rocks out, new one rocks in, bolt is pulled |
+| M4A4 | No outside movement | Magazine swap, charging handle is pulled |
+| Kar98 | Shot, then the bolt goes up, back, forward, down | Bolt open, one round at a time, repeated, bolt closed |
+| Barrett50 | Barrel and bolt go back | Magazine rocks out, new one rocks in, bolt is pulled |
+| M240 | Belt twitches, bolt handle stays still | Cover up, box and belt swapped, cover down, bolt is pulled |
+
+One-at-a-time reloads are three clips: start, a loop played once per round, and end. The
+Kar98's scope sits where a clip would go, so it loads single rounds.
+
+### Rig
+
+- `Handle` is an invisible part at the grip, as now. A **Motor6D** joins `Body` to it,
+  and one joins each other piece to `Body`, at the pivot in the table. Roblox recommends
+  AnimationConstraint for avatars, but still Motor6D for mechanical rigs like these.
+- Parts are named after the piece only (`Bolt`, not `AK47_Bolt`). Animations find parts
+  by name, so guns that work alike, such as the AK47 and RPK, can start from the same clip.
+- For first person, both arms and the gun are one rig, so one clip moves the hands and
+  the magazine together.
+- Shells, rounds and clips that a hand holds are extra parts in the rig, hidden until used.
+
+### What is animated and what is physics
+
+- **Animated:** slides, bolts, magazines and hands.
+- **Physics:** recoil and sway stay on the springs in `Viewmodel.luau`, so don't put gun
+  kick in the clips. Casings and dropped magazines are loose parts thrown by an impulse.
+
+### Code this will need
+
+Not part of the modeling work:
+
+- `Viewmodel.luau` places every gun part itself each frame, which would override the
+  joints. It should move only the rig's root, with the other parts unanchored.
+- It also stretches the arms to reach the gun. They need a fixed length, long enough for
+  the shoulders to stay out of view.
+- Guns have no ammo or reload yet: the server would have to count rounds and time reloads.
+- The guns in `ReplicatedStorage.Guns` use WeldConstraints, which can't be animated.
+
+## Files
+
+- Build script: `assets/guns/scripts/<Gun>.py`, one for each gun and extra
+- Source: `assets/guns/<Gun>.blend`, assembled, one object per piece, plus empties for the
+  pivots and for `Grip`, `LeftHand`, `Muzzle` and `Eject`
+- Exports: `assets/guns/<Gun>_<Piece>.glb`, one mesh each, origin at the center of the
+  piece. Extras are `<Mesh>.glb`.
+- Rig data: `assets/guns/<Gun>.json`, with each piece's position, its pivot and the four
+  points above, written by the build script and used to place the parts and joints in Studio
+- Texture: the props' `palette.png`, already uploaded. No new colors.
+
+`propkit.py` has the shapes, checks and renders for this, but builds one mesh per script
+and only reads the prop spec. It needs to learn about pieces, pivots and this file. The
+tables above have the same columns, so its parser can read them.
+
+## Done when
+
+1. The assembled gun matches the size table to within 0.01 studs.
+2. Its pieces together are at or under the max triangles.
+3. Every piece is watertight, with no n-gons or loose geometry.
+4. Renders at rest and with every piece at full travel show no holes, missing insides or
+   pieces passing through each other.
+5. You can tell which gun it is in first person, and from about 40 studs away.
+6. In Studio, the joints turn and slide around the right points, and the hands, muzzle
+   and ejection port line up.
+
+Uploads are permanent on the owner's Roblox account, so get approval before each batch.
+
+## To decide
+
+- **SMG:** the game has one now, but it isn't on this list. Drop it, or add a 12th gun?
+- **Scopes:** the Kar98 and Barrett have them, but the game has no aiming or zoom. They
+  are decoration until it does.
+- **Other players' view:** should they see reloads? That needs a second set of
+  animations for the whole character. The models work either way.

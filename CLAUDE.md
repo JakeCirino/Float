@@ -55,6 +55,11 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   Every part in `Config.luau` needs one.
 - The first person arms are `ReplicatedStorage.Viewmodel` in the place. Its `Eye` part
   is where the camera goes, looking along -Z. Move the arms relative to it.
+- Guns are the Tools in `ReplicatedStorage.Guns`, one for each gun in `Config.luau`. They
+  sit where they are held in first person, relative to the same `Eye`. Their tracers and
+  impacts are in `ReplicatedStorage.GunEffects`. The models are Roblox's Weapons Kit,
+  without its scripts. Check that toolbox meshes load before using them: many are
+  private to whoever uploaded them.
 - The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
   `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and
   walls tagged `ArenaWall` fade when they block the build camera.
