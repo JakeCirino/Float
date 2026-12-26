@@ -17,7 +17,6 @@ local GunRules = require(shared:WaitForChild("GunRules"))
 local GunState = require(shared:WaitForChild("GunState"))
 local Scope = require(script.Parent:WaitForChild("Scope"))
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel"))
-local WaveMotion = require(shared:WaitForChild("WaveMotion"))
 
 local remotes = shared:WaitForChild("Remotes") :: any
 local player = Players.LocalPlayer
@@ -99,7 +98,7 @@ local function findHandle(shooter: Player): BasePart?
 end
 
 local function showShot(
-	shooter: Player, id: string, ends: { Vector3 }, normals: { Vector3 }, parts: { BasePart? }, results: { number }
+	shooter: Player, id: string, ends: { Vector3 }, normals: { Vector3 }, results: { number }
 )
 	local def = GunRules.getDef(id)
 	if not def then
@@ -123,13 +122,6 @@ local function showShot(
 			GunEffects.burst("Impact", position, normals[i], best ~= Result.Missed) -- one thud per shot
 		end
 		best = math.max(best, result)
-
-		-- Whichever machine simulates a raft has to push it. The server does its own.
-		local part = parts[i]
-		local root = part and part.AssemblyRootPart
-		if part and root and muzzle and not root.Anchored and WaveMotion.isSimulatedHere(root) then
-			part:ApplyImpulseAtPosition((position - muzzle).Unit * def.push, position)
-		end
 	end
 	if shooter == player and best >= Result.Damaged then
 		GunGui.showHit(best)

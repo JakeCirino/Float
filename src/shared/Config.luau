@@ -43,7 +43,6 @@ export type GunDef = {
 	automatic: boolean, -- keeps shooting while the button is held
 	spread: number, -- degrees a pellet can stray from the crosshair
 	range: number, -- studs
-	push: number, -- impulse each pellet gives what it hits; a small raft weighs about 100
 	kick: number, -- how hard the gun jumps in the player's hands
 	zoom: number?, -- how many times closer its scope makes things look, if it has one
 	magazine: number, -- shots before it has to reload
@@ -251,77 +250,77 @@ local Guns: { GunDef } = {
 	{
 		id = "M1911", name = "M1911", price = 60,
 		damage = 16, pellets = 1, cooldown = 0.3, automatic = false,
-		spread = 0.5, range = 200, push = 55, kick = 4.5,
+		spread = 0.5, range = 200, kick = 4.5,
 		magazine = 7, spare = 49, equip = 0.4, reload = { time = 1.6, counts = 0.9 },
 		locksOpen = true, casing = "PistolCasing",
 	},
 	{
 		id = "Glock", name = "Glock", price = 75,
 		damage = 10, pellets = 1, cooldown = 0.2, automatic = false,
-		spread = 0.8, range = 200, push = 35, kick = 3.5,
+		spread = 0.8, range = 200, kick = 3.5,
 		magazine = 17, spare = 85, equip = 0.4, reload = { time = 1.6, counts = 0.9 },
 		locksOpen = true, casing = "PistolCasing",
 	},
 	{
 		id = "PumpShotgun", name = "Pump Shotgun", price = 140,
 		damage = 8, pellets = 8, cooldown = 0.8, cycles = 0.32, automatic = false,
-		spread = 4.5, range = 150, push = 40, kick = 9,
+		spread = 4.5, range = 150, kick = 9,
 		magazine = 6, spare = 18, equip = 0.5, reload = { start = 0.35, time = 0.55, counts = 0.36, finish = 0.8 },
 		casing = "ShotgunShell",
 	},
 	{
 		id = "Kar98", name = "Kar98", price = 160,
 		damage = 90, pellets = 1, cooldown = 1.2, cycles = 0.56, automatic = false,
-		spread = 0.1, range = 400, push = 200, kick = 8, zoom = 4,
+		spread = 0.1, range = 400, kick = 8, zoom = 4,
 		magazine = 5, spare = 15, equip = 0.55, reload = { start = 0.75, time = 0.6, counts = 0.42, finish = 0.85 },
 		casing = "RifleCasing",
 	},
 	{
 		id = "SKS", name = "SKS", price = 180,
 		damage = 22, pellets = 1, cooldown = 0.25, automatic = false,
-		spread = 0.5, range = 400, push = 50, kick = 4,
+		spread = 0.5, range = 400, kick = 4,
 		magazine = 10, spare = 70, equip = 0.5, reload = { time = 2.2, counts = 1.1 },
 		locksOpen = true, casing = "RifleCasing",
 	},
 	{
 		id = "SemiShotgun", name = "Semi Shotgun", price = 220,
 		damage = 7, pellets = 8, cooldown = 0.4, automatic = false,
-		spread = 5, range = 150, push = 20, kick = 6,
+		spread = 5, range = 150, kick = 6,
 		magazine = 7, spare = 28, equip = 0.5, reload = { start = 0.35, time = 0.55, counts = 0.36, finish = 0.8 },
 		locksOpen = true, casing = "ShotgunShell",
 	},
 	{
 		id = "M4A4", name = "M4A4", price = 230,
 		damage = 9, pellets = 1, cooldown = 0.1, automatic = true,
-		spread = 0.8, range = 400, push = 22, kick = 2,
+		spread = 0.8, range = 400, kick = 2,
 		magazine = 30, spare = 180, equip = 0.45, reload = { time = 2.05, counts = 1.12 },
 		casing = "RifleCasing",
 	},
 	{
 		id = "AK47", name = "AK-47", price = 240,
 		damage = 11, pellets = 1, cooldown = 0.12, automatic = true,
-		spread = 1.2, range = 400, push = 30, kick = 2.8,
+		spread = 1.2, range = 400, kick = 2.8,
 		magazine = 30, spare = 150, equip = 0.5, reload = { time = 2.4, counts = 1.34 },
 		casing = "RifleCasing",
 	},
 	{
 		id = "RPK", name = "RPK", price = 340,
 		damage = 11, pellets = 1, cooldown = 0.12, automatic = true,
-		spread = 1.5, range = 400, push = 30, kick = 2.5,
+		spread = 1.5, range = 400, kick = 2.5,
 		magazine = 75, spare = 150, equip = 0.6, reload = { time = 2.7, counts = 1.61 },
 		casing = "RifleCasing",
 	},
 	{
 		id = "Barrett50", name = "Barrett .50", price = 420,
 		damage = 130, pellets = 1, cooldown = 1.2, automatic = false,
-		spread = 0.1, range = 400, push = 400, kick = 12, zoom = 6,
+		spread = 0.1, range = 400, kick = 12, zoom = 6,
 		magazine = 5, spare = 15, equip = 0.75, reload = { time = 3, counts = 1.81 },
 		casing = "BigCasing",
 	},
 	{
 		id = "M240", name = "M240", price = 450,
 		damage = 12, pellets = 1, cooldown = 0.1, automatic = true,
-		spread = 2, range = 400, push = 35, kick = 2.5,
+		spread = 2, range = 400, kick = 2.5,
 		magazine = 100, spare = 200, equip = 0.75, reload = { time = 3.7, counts = 2.12 },
 		casing = "RifleCasing",
 	},

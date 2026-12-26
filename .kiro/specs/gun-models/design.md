@@ -453,7 +453,6 @@ Left over from putting the guns in the game on 2026-12-26.
   work and nothing overlaps
 - [ ] How the guns sound, reloads included: everything in `GunLook.luau` was picked without
   listening, from waveforms at best
-- [ ] How hard shots push real rafts
 - [ ] The balance, in a real round
 
 ## Done when

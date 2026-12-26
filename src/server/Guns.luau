@@ -10,8 +10,8 @@
 -- Ammo and reloads are counted here and on the player's own machine at once: see GunState.
 -- When a shot is turned down, SyncGun tells that machine what the gun is really doing.
 --
--- Bullets are instant, so there is nothing to simulate until they land. Then they push
--- what they hit. They go straight through players: weapons only hurt rafts.
+-- Bullets are instant and only take health: they never push what they hit. They go
+-- straight through players: weapons only hurt rafts.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +22,6 @@ local GunState = require(ReplicatedStorage.Shared.GunState)
 local RaftBuilder = require(script.Parent.RaftBuilder)
 local RaftDamage = require(script.Parent.RaftDamage)
 local Wallet = require(script.Parent.Wallet)
-local WaveMotion = require(ReplicatedStorage.Shared.WaveMotion)
 
 local remotes = ReplicatedStorage.Shared.Remotes
 local templates = ReplicatedStorage:WaitForChild("Guns")
@@ -188,10 +187,6 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 		if not part then
 			continue
 		end
-		local root = part.AssemblyRootPart
-		if root and not root.Anchored and WaveMotion.isSimulatedHere(root) then
-			part:ApplyImpulseAtPosition((ends[i] - origin).Unit * def.push, ends[i])
-		end
 		local owner = RaftDamage.getOwner(part)
 		if part.Parent and owner ~= player.UserId then
 			local destroyed, removed = RaftDamage.damage(part, def.damage)
@@ -201,7 +196,7 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 			end
 		end
 	end
-	remotes.ShotFired:FireAllClients(player, def.id, ends, normals, parts, results)
+	remotes.ShotFired:FireAllClients(player, def.id, ends, normals, results)
 end
 
 local function reload(player: Player)

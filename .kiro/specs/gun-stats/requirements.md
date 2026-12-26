@@ -72,19 +72,19 @@ Every gun has a cap on how much ammo it gets for the whole flood.
 
 ## Handling
 
-| Gun | Spread | Always hits within | Range | Push | Push per second | Kick | Equip |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| M1911 | 0.5 | 200 | 200 | 55 | 183 | 4.5 | 0.4 |
-| Glock | 0.8 | 143 | 200 | 35 | 175 | 3.5 | 0.4 |
-| Pump Shotgun | 4.5 | 25 | 150 | 40 × 8 | 400 | 9 | 0.5 |
-| Kar98 | 0.1 | Anywhere | 400 | 200 | 167 | 8 | 0.55 |
-| SKS | 0.5 | 229 | 400 | 50 | 200 | 4 | 0.5 |
-| Semi Shotgun | 5 | 23 | 150 | 20 × 8 | 400 | 6 | 0.5 |
-| M4A4 | 0.8 | 143 | 400 | 22 | 220 | 2 | 0.45 |
-| AK47 | 1.2 | 95 | 400 | 30 | 250 | 2.8 | 0.5 |
-| RPK | 1.5 | 76 | 400 | 30 | 250 | 2.5 | 0.6 |
-| Barrett .50 | 0.1 | Anywhere | 400 | 400 | 333 | 12 | 0.75 |
-| M240 | 2 | 57 | 400 | 35 | 350 | 2.5 | 0.75 |
+| Gun | Spread | Always hits within | Range | Kick | Equip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| M1911 | 0.5 | 200 | 200 | 4.5 | 0.4 |
+| Glock | 0.8 | 143 | 200 | 3.5 | 0.4 |
+| Pump Shotgun | 4.5 | 25 | 150 | 9 | 0.5 |
+| Kar98 | 0.1 | Anywhere | 400 | 8 | 0.55 |
+| SKS | 0.5 | 229 | 400 | 4 | 0.5 |
+| Semi Shotgun | 5 | 23 | 150 | 6 | 0.5 |
+| M4A4 | 0.8 | 143 | 400 | 2 | 0.45 |
+| AK47 | 1.2 | 95 | 400 | 2.8 | 0.5 |
+| RPK | 1.5 | 76 | 400 | 2.5 | 0.6 |
+| Barrett .50 | 0.1 | Anywhere | 400 | 12 | 0.75 |
+| M240 | 2 | 57 | 400 | 2.5 | 0.75 |
 
 - **Spread** is the most degrees a shot can stray from the crosshair.
 - **Always hits within** is how many studs away a 4-stud-wide part can be and still catch
@@ -92,7 +92,7 @@ Every gun has a cap on how much ammo it gets for the whole flood.
   quarter hit.
 - **Range** is in studs. The flooded area is 200 × 168, so 400 reaches everything. Rooms
   are 36 apart, middle to middle.
-- **Push** is the impulse on whatever is hit, per pellet. A small raft weighs about 100.
+- **Shots never push rafts.** They only take health, whatever the gun.
 - **Kick** only moves the gun on screen, not the aim.
 - Damage doesn't drop with distance. Spread does that job.
 
@@ -182,7 +182,7 @@ but they sink well before every part is gone.
 | M4A4 | The accurate automatic, with the quicker reload |
 | AK47 | Hits harder than the M4A4, but strays more |
 | RPK | An AK47 that shoots for 9 seconds without stopping |
-| Barrett .50 | Destroys every float but the Pontoon in one shot, and shoves whatever it hits |
+| Barrett .50 | Destroys every float but the Pontoon in one shot |
 | M240 | The most damage, but it strays, and costs three quarters of a typical raft |
 
 Two rules to keep when tuning, which `tests/guns.luau` enforces:
@@ -219,8 +219,7 @@ at once, which leaves less for the raft.
 
 Playtested in Studio on 2026-12-26. Shot timing, reload timing and damage were measured on the
 AK47, M4A4, Kar98, RPK, Barrett, M240 and Semi Shotgun, and match the tables. The other four
-use the same code. Nobody has judged the balance, the sounds, or the push on real rafts yet,
-and gamepad and touch are untested.
+use the same code. Nobody has judged the balance or the sounds yet, and gamepad and touch are untested.
 
 ## To decide
 

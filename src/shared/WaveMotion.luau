@@ -84,7 +84,7 @@ end
 
 -- Whether this machine is the one simulating the assembly, and so the one that has to
 -- push it. The root can't be anchored.
-function WaveMotion.isSimulatedHere(root: BasePart): boolean
+local function isSimulatedHere(root: BasePart): boolean
 	if RunService:IsServer() then
 		return root:GetNetworkOwner() == nil
 	end
@@ -276,7 +276,7 @@ function WaveMotion.start(folder: Instance): () -> ()
 		local time = workspace:GetServerTimeNow()
 		local flood = findFlood()
 		for root, list in assemblies do
-			if not WaveMotion.isSimulatedHere(root) then
+			if not isSimulatedHere(root) then
 				continue
 			end
 			if flood and isInside(flood.volume, root.Position) then

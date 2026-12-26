@@ -23,6 +23,7 @@ Three things should stay true as features are added:
 - **The raft is the player's lifeline.** Damage to a raft should matter: losing
   parts makes it float worse, and losing enough of them sinks it.
 - **Weapons only hurt rafts.** Shots pass through players and never cost them health.
+  They only damage raft parts, and never push or move them.
   Players can carry as many guns as they can pay for, but only one of each.
 - **Money is a trade-off.** Spending on weapons means spending less on the raft.
   Neither should be the right answer every time.

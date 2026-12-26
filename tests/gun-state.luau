@@ -9,7 +9,7 @@ end
 
 local base: Config.GunDef = {
 	id = "Test", name = "Test", price = 1, damage = 1, pellets = 1, cooldown = 0.5, automatic = false,
-	spread = 0, range = 1, push = 0, kick = 0, magazine = 3, spare = 4, equip = 0.4,
+	spread = 0, range = 1, kick = 0, magazine = 3, spare = 4, equip = 0.4,
 	reload = { time = 2, counts = 1 }, casing = "",
 }
 local shellsDef = table.clone(base)
