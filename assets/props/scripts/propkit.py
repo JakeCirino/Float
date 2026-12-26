@@ -32,8 +32,8 @@ CELL = 16  # pixels per swatch
 # ---------------------------------------------------------------- design.md
 
 
-def _read_design():
-    text = DESIGN.read_text()
+def _read_design(path=DESIGN):
+    text = path.read_text()
     specs, left, right = {}, [], []
     for line in text.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]

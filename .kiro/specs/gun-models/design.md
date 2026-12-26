@@ -2,9 +2,11 @@
 
 The 11 guns to model in Blender, split into pieces so that shooting and reloading can be
 animated in Roblox Studio, plus the shells, casings and clips those animations need.
-Status: draft, nothing is modeled yet.
+Status: all 11 guns and 7 extras are modeled and pass the file checks (2026-12-25). Nothing
+is uploaded, assembled in Studio or animated yet. See [As built](#as-built).
 
-**39 meshes:** 32 gun pieces and 7 extras. Prices, damage and ammo counts are not here.
+**39 meshes:** 32 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
+same mesh as the AK47's, so only one of them needs uploading. Prices, damage and ammo counts are not here.
 
 Guns follow every rule in [the raft prop spec](../raft-props/design.md) (axes, watertight
 meshes, quads, flat palette colors) except where this file says otherwise.
@@ -72,43 +74,43 @@ all of them held an M240 at its max. Twelve rafts are about 170k.
 ## Pieces
 
 Everything that moves on its own is a separate mesh. Travel is how far a piece moves at
-full stroke, in studs. The distances are estimates, to be corrected on the model.
+full stroke, in studs, as modeled.
 
 | Gun | Piece | Target tris | Moves | Pivot |
 | --- | --- | ---: | --- | --- |
 | M1911 | `Body` | 430 | – | Grip |
 | | `Slide` | 270 | Back 0.35, stays back when empty | Its center |
 | | `Hammer` | 40 | Turns 45° back | Hammer pin |
-| | `Magazine` | 160 | Down along the grip | Top of the magazine |
+| | `Magazine` | 160 | 0.82 down along the grip | Top of the magazine |
 | Glock | `Body` | 400 | – | Grip |
 | | `Slide` | 240 | Back 0.3, stays back when empty | Its center |
-| | `Magazine` | 160 | Down along the grip | Top of the magazine |
+| | `Magazine` | 160 | 0.88 down along the grip | Top of the magazine |
 | Pump Shotgun | `Body` | 860 | – | Grip |
-| | `Pump` | 240 | Back 0.5 | Its center |
+| | `Pump` | 240 | Back 0.5. Includes the bolt and action bars | Its center |
 | Semi Shotgun | `Body` | 1200 | – | Grip |
 | | `Bolt` | 100 | Back 0.45, stays back when empty | Its center |
 | SKS | `Body` | 1290 | – | Grip |
 | | `Bolt` | 110 | Back 0.5, stays back when empty | Its center |
 | AK47 | `Body` | 1250 | – | Grip |
 | | `Bolt` | 100 | Back 0.55 | Its center |
-| | `Magazine` | 250 | Turns about 35° forward, then down | Front top edge, where it hooks in |
+| | `Magazine` | 250 | Turns 35° forward, then down 1 | Front edge, level with the receiver's underside |
 | M4A4 | `Body` | 1650 | – | Grip |
 | | `ChargingHandle` | 60 | Back 0.45, only when reloading | Its center |
-| | `Magazine` | 190 | Straight down | Top of the magazine |
+| | `Magazine` | 190 | Straight down 0.6 | Top of the magazine |
 | Kar98 | `Body` | 1330 | – | Grip |
-| | `Bolt` | 170 | Turns 90° up, then back 0.55 | On the bolt's own axis |
+| | `Bolt` | 170 | Turns 90° up, then back 0.6 | On the bolt's own axis |
 | Barrett50 | `Body` | 1650 | – | Grip |
 | | `Barrel` | 420 | Back 0.25 with every shot | Its center |
 | | `Bolt` | 80 | Back 0.8 | Its center |
-| | `Magazine` | 250 | Turns about 20° forward, then down | Front top edge |
+| | `Magazine` | 250 | Turns 20° forward, then down 1.1 | Top edge of its front wall |
 | RPK | `Body` | 1550 | – | Grip |
 | | `Bolt` | 100 | Same mesh as the AK47's | Its center |
-| | `Magazine` | 350 | As the AK47's | Front top edge |
+| | `Magazine` | 350 | As the AK47's | As the AK47's |
 | M240 | `Body` | 1850 | – | Grip |
 | | `Cover` | 200 | Turns 70° up, rear end first | Hinge at its front end |
 | | `Bolt` | 70 | Charging handle, back 0.7 | Its center |
-| | `Belt` | 430 | Lifts out to the left | Where it enters the gun |
-| | `Magazine` | 250 | Ammo box, down | Top of the box |
+| | `Belt` | 430 | Out to the left 0.6 and up 0.35 | Where it enters the gun |
+| | `Magazine` | 250 | Ammo box, down 1 | Top of the box |
 
 Triggers don't move, since the block hands cover them. Bipods stay folded.
 
@@ -208,9 +210,30 @@ Not part of the modeling work:
   points above, written by the build script and used to place the parts and joints in Studio
 - Texture: the props' `palette.png`, already uploaded. No new colors.
 
-`propkit.py` has the shapes, checks and renders for this, but builds one mesh per script
-and only reads the prop spec. It needs to learn about pieces, pivots and this file. The
-tables above have the same columns, so its parser can read them.
+`gunkit.py`, next to the build scripts, adds pieces, pivots and travel to the props'
+`propkit.py`, and reads the tables above. `build.sh <Gun> [render-dir]` checks a gun
+against them and writes its files, so change the script and not the `.blend`.
+
+## As built
+
+Every gun and extra is over its target and under its max, mostly from the insides that
+moving pieces uncover. Guns average 2,085 triangles, so 12 held guns are about 25k.
+
+| Gun | Triangles | Notes for assembly and animation |
+| --- | ---: | --- |
+| M1911 | 1268 | The slide passes through the hammer unless the hammer turns with it: 24° by 20% of the slide's travel, 41° by 40% |
+| Glock | 1114 | – |
+| Pump Shotgun | 1550 | `LeftHand` has to move with the pump. Hide each shell once it is most of the way in |
+| Semi Shotgun | 1846 | Hide each shell once it is most of the way in |
+| SKS | 1876 | Hide the rounds before the bolt closes. Clip positions are below |
+| AK47, RPK | 1890, 2352 | Same joints and travel, so they can share clips. Use `pivot` for joints: the magazines' centers differ |
+| M4A4 | 2744 | – |
+| Kar98 | 2060 | The scope is right above the opening, so rounds go in from the side and tip down |
+| Barrett50 | 2738 | The bolt handle sticks out only 0.09, since the muzzle brake fills the width |
+| M240 | 3498 | Open the cover at least 30° before the belt moves, then lift the belt left and up before it goes down. Casings drop out of the bottom |
+
+SKS clip, relative to `Handle` in Studio axes, with the bolt back: `SksClip` at
+(0, 0.665, -0.755), `SksClipRounds` at (0, 0.665, -0.93), sliding down to (0, 0.022, -0.93).
 
 ## Done when
 
@@ -226,6 +249,12 @@ tables above have the same columns, so its parser can read them.
 Uploads are permanent on the owner's Roblox account, so get approval before each batch.
 
 ## To decide
+
+- **Hold position:** long guns reach 1.1 to 1.5 studs behind the grip, so where the game
+  holds them now, their stocks fill much of the lower right of the screen. They need to
+  be held further forward or lower, the Barrett most of all.
+- **RPK drum:** it faces sideways, to fit the 0.45 width. The real one faces forward and
+  would need a width of about 0.8.
 
 - **SMG:** the game has one now, but it isn't on this list. Drop it, or add a 12th gun?
 - **Scopes:** the Kar98 and Barrett have them, but the game has no aiming or zoom. They
