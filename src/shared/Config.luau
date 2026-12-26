@@ -45,6 +45,7 @@ export type GunDef = {
 	range: number, -- studs
 	push: number, -- impulse each pellet gives what it hits; a small raft weighs about 100
 	kick: number, -- how hard the gun jumps in the player's hands
+	zoom: number?, -- how many times closer its scope makes things look, if it has one
 	magazine: number, -- shots before it has to reload
 	spare: number, -- more rounds it gets for the whole flood
 	equip: number, -- seconds before it can shoot after being picked; the length of its clip
@@ -260,7 +261,7 @@ local Guns: { GunDef } = {
 	{
 		id = "Kar98", name = "Kar98", price = 160,
 		damage = 90, pellets = 1, cooldown = 1.2, cycles = 0.56, automatic = false,
-		spread = 0.1, range = 400, push = 200, kick = 8,
+		spread = 0.1, range = 400, push = 200, kick = 8, zoom = 4,
 		magazine = 5, spare = 15, equip = 0.55, reload = { start = 0.75, time = 0.6, counts = 0.42, finish = 0.85 },
 		casing = "RifleCasing",
 	},
@@ -302,7 +303,7 @@ local Guns: { GunDef } = {
 	{
 		id = "Barrett50", name = "Barrett .50", price = 420,
 		damage = 130, pellets = 1, cooldown = 1.2, automatic = false,
-		spread = 0.1, range = 400, push = 400, kick = 12,
+		spread = 0.1, range = 400, push = 400, kick = 12, zoom = 6,
 		magazine = 5, spare = 15, equip = 0.75, reload = { time = 3, counts = 1.81 },
 		casing = "BigCasing",
 	},

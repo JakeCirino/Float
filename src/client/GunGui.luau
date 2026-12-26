@@ -1,7 +1,7 @@
 --!strict
--- The crosshair, the mark that shows a hit, the ammo count, and the touch buttons. The
--- layouts are StarterGui.CrosshairGui, AmmoGui and ShootGui in the place. ShootGui has an
--- ammo count of its own, because the thumbstick is where the other one goes.
+-- The crosshair, the scope, the mark that shows a hit, the ammo count, and the touch buttons.
+-- The layouts are StarterGui.CrosshairGui, ScopeGui, AmmoGui and ShootGui in the place.
+-- ShootGui has an ammo count of its own, because the thumbstick is where the other one goes.
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -10,6 +10,7 @@ local GunRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local crosshairGui = playerGui:WaitForChild("CrosshairGui") :: any
+local scopeGui = playerGui:WaitForChild("ScopeGui") :: any
 local ammoGui = playerGui:WaitForChild("AmmoGui") :: any
 local shootGui = playerGui:WaitForChild("ShootGui") :: any
 local hitMarker = crosshairGui.HitMarker
@@ -20,6 +21,7 @@ local DESTROYED_COLOR = Color3.fromHex("#FF6B62")
 local EMPTY_COLOR = DESTROYED_COLOR
 
 local shown = false
+local scoped = false
 local hits = 0
 local ammoLabels = { ammoGui.Ammo, shootGui.Ammo }
 local ammoColor = ammoGui.Ammo.TextColor3 :: Color3
@@ -28,10 +30,13 @@ local GunGui = {}
 
 GunGui.shootButton = shootGui.Shoot :: GuiButton
 GunGui.reloadButton = shootGui.Reload :: GuiButton
+GunGui.scopeButton = shootGui.Scope :: GuiButton
 
 local function update()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	crosshairGui.Enabled = shown
+	crosshairGui.Center.Visible = not scoped -- the scope has its own
+	scopeGui.Enabled = shown and scoped
 	ammoGui.Enabled = shown and not touch
 	shootGui.Enabled = shown and touch
 	UserInputService.MouseIconEnabled = not shown -- it would cover the crosshair
@@ -40,6 +45,15 @@ end
 function GunGui.setShown(on: boolean)
 	shown = on
 	update()
+end
+
+-- `has` is whether the gun has a scope at all, and `on` whether the player looks through it.
+function GunGui.setScope(has: boolean, on: boolean)
+	shootGui.Scope.Visible = has
+	if on ~= scoped then
+		scoped = on
+		update()
+	end
 end
 
 function GunGui.setAmmo(loaded: number, spare: number)

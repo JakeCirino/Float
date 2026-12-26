@@ -95,6 +95,23 @@ Every gun has a cap on how much ammo it gets for the whole flood.
 - **Kick** only moves the gun on screen, not the aim.
 - Damage doesn't drop with distance. Spread does that job.
 
+## Scopes
+
+| Gun | Zoom |
+| --- | ---: |
+| Kar98 | 4 |
+| Barrett .50 | 6 |
+
+- **Zoom** is how many times closer things look. Turning gets slower by the same amount, on
+  every device.
+- **Controls:** hold the right mouse button or L2, or tap the Scope button on touch, where it
+  stays on until the next tap.
+- Shooting and working the bolt keep the scope up. Drawing and reloading lower it, and it comes
+  back afterwards if it is still held or on. Switching guns turns it off.
+- Scoping changes nothing about the shot: same spread, damage and cooldown. So the server has
+  no part in it.
+- In the scope, a shot jolts the view instead of the gun. It doesn't move the aim.
+
 ## Reload timing
 
 | Gun | Loads | Full reload | Ammo counts from |
@@ -193,6 +210,9 @@ at once, which leaves less for the raft.
 - **Reloading early** has its own clips on the M1911, Glock, SKS and Semi Shotgun, with the
   slide or bolt closed.
 - **Fast guns** reach their full rate: a late frame is taken off the wait for the next shot.
+- **Scopes:** `src/client/Scope.luau` does the zoom, and the overlay is `StarterGui.ScopeGui`. It
+  is disabled in the place, or it would cover the edit view. Tested in Studio on 2026-12-26, but
+  not L2 or a real touch screen.
 - **Everyone gets every gun** until money is decided.
 
 Playtested in Studio on 2026-12-26. Shot timing, reload timing and damage were measured on the
@@ -206,8 +226,8 @@ and gamepad and touch are untested.
   parts. A typical raft costs about 595.
 - **Two of the same gun:** can players buy a second one? It would be a way around that
   gun's ammo cap.
-- **Scopes:** the Kar98 and Barrett are priced without zoom. If aiming is added, they get
-  stronger.
+- **Price of the scopes:** the Kar98 and Barrett were priced without zoom, and it makes them
+  stronger. Prices are unchanged until a playtest shows by how much.
 - **Holding the button:** pistol cooldowns are a lot of tapping, most of all on touch. Should
   every gun keep shooting while it is held?
 - **Overall damage:** if rafts sink too fast in playtests, lower all damage together. If

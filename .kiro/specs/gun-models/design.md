@@ -4,7 +4,7 @@ The 11 guns to model in Blender, split into pieces so that shooting and reloadin
 animated in Roblox Studio, plus the shells, casings and clips those animations need.
 Status: all 11 guns and 7 extras are modeled, pass the file checks and were uploaded on
 2026-12-26. They stand assembled in `Workspace.PropShowcase.Guns`. All 11 are rigged and
-animated too, with 45 clips, and the game uses them. The clips aren't published yet. See [As built](#as-built) and [Animations as built](#animations-as-built).
+animated too, with 45 clips, published the same day, and the game uses them. See [As built](#as-built) and [Animations as built](#animations-as-built).
 
 **39 meshes:** 32 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
 same mesh as the AK47's, so only one of them needs uploading. Prices, damage and ammo
@@ -253,8 +253,17 @@ GA.install("SKS")
 
 `Viewmodel.luau` moves only the rig's root, and poses the clip that `GunState.luau` says.
 
-**The clips aren't published**, so they only play in Studio. See
-[Continuation work](#continuation-work).
+**The clips are published**, and their IDs are in [Published clips](#published-clips). Installing
+a gun empties the IDs in its rig, and then its clips only play in Studio. So afterwards, put the IDs
+back, and publish each changed clip on the ID it already has:
+
+```lua
+local clip = game.ReplicatedStorage.GunRigs.SKS.Clips.EarlyReload
+clip.AnimationId = "rbxassetid://92863792739985"
+game:GetService("AssetService"):CreatePlatformContentAsync(clip.Source, Enum.AssetType.Animation, { UpdateTarget = clip.AnimationId })
+```
+
+That is an upload too, so get approval first.
 
 ### Sounds
 
@@ -358,6 +367,59 @@ count and palette swatches match.
 | `SksClip` | `80296582145332` | `79289626151269` |
 | `SksClipRounds` | `127795365049859` | `139279922280786` |
 
+### Published clips
+
+All 45 were downloaded again after uploading and match their KeyframeSequences. In a playtest,
+each plays from its ID, with the right length.
+
+| Clip | Animation ID |
+| --- | --- |
+| `AK47_Fire` | `79321232478665` |
+| `AK47_Reload` | `94144030348693` |
+| `AK47_Equip` | `85687034453909` |
+| `Barrett50_Fire` | `106689902065368` |
+| `Barrett50_Reload` | `82959370607046` |
+| `Barrett50_Equip` | `114136491210446` |
+| `Glock_Fire` | `100764794006628` |
+| `Glock_Reload` | `140590761976822` |
+| `Glock_EarlyReload` | `87541720684442` |
+| `Glock_Equip` | `83530445900437` |
+| `Kar98_Fire` | `85181912433483` |
+| `Kar98_ReloadStart` | `96752826375561` |
+| `Kar98_ReloadLoop` | `118084975272236` |
+| `Kar98_ReloadEnd` | `93040964977864` |
+| `Kar98_Equip` | `86681829864866` |
+| `M1911_Fire` | `81042261657710` |
+| `M1911_Reload` | `109550465200122` |
+| `M1911_EarlyReload` | `73020408429901` |
+| `M1911_Equip` | `121479847292873` |
+| `M240_Fire` | `123643515719515` |
+| `M240_Reload` | `137996369429511` |
+| `M240_Equip` | `131242797598519` |
+| `M4A4_Fire` | `98674747168737` |
+| `M4A4_Reload` | `136227394985114` |
+| `M4A4_Equip` | `74726399520219` |
+| `PumpShotgun_Fire` | `100313460408689` |
+| `PumpShotgun_ReloadStart` | `130807776120740` |
+| `PumpShotgun_ReloadLoop` | `94943117025367` |
+| `PumpShotgun_ReloadEnd` | `99792480796382` |
+| `PumpShotgun_Equip` | `73238440554601` |
+| `RPK_Fire` | `134036209241110` |
+| `RPK_Reload` | `71262469871290` |
+| `RPK_Equip` | `83072354611823` |
+| `SemiShotgun_Fire` | `105613390518219` |
+| `SemiShotgun_ReloadStart` | `135640525351248` |
+| `SemiShotgun_ReloadLoop` | `138759823128582` |
+| `SemiShotgun_ReloadEnd` | `121243790381089` |
+| `SemiShotgun_EarlyReloadStart` | `112165235090028` |
+| `SemiShotgun_EarlyReloadLoop` | `118032036242279` |
+| `SemiShotgun_EarlyReloadEnd` | `131146865057958` |
+| `SemiShotgun_Equip` | `80402393292153` |
+| `SKS_Fire` | `123423483295707` |
+| `SKS_Reload` | `90452264066028` |
+| `SKS_EarlyReload` | `92863792739985` |
+| `SKS_Equip` | `131993222067065` |
+
 ## Continuation work
 
 Left over from putting the guns in the game on 2026-12-26.
@@ -374,13 +436,10 @@ Left over from putting the guns in the game on 2026-12-26.
   have the thumbstick there, so theirs is above the shoot button, in `StarterGui.ShootGui`.
 - [x] **Reload sounds:** see [Sounds](#sounds).
 
-### Then publish the clips
+### Publish the clips, done on 2026-12-26
 
-- [ ] Each of the 45 is an `Animation` with an empty `AnimationId` and its KeyframeSequence inside.
-  A live game can't play those: guns would shoot and reload without moving. Publish them with
-  the owner's approval, fill in the IDs in `ReplicatedStorage.GunRigs`, and list them here.
-  Installing a gun again empties its IDs. `AssetService:CreatePlatformContentAsync` publishes a
-  KeyframeSequence, and with `UpdateTarget` puts a changed clip on the same ID.
+- [x] All 45 are on the owner's account, with their IDs in `ReplicatedStorage.GunRigs`. See
+  [Published clips](#published-clips).
 
 ### Still to test
 
@@ -410,7 +469,5 @@ How to upload is in the project's `CLAUDE.md`.
 - **RPK drum:** it faces sideways, to fit the 0.45 width. The real one faces forward and
   would need a width of about 0.8.
 
-- **Scopes:** the Kar98 and Barrett have them, but the game has no aiming or zoom. They
-  are decoration until it does.
 - **Other players' view:** should they see reloads? That needs a second set of
   animations for the whole character. The models work either way.

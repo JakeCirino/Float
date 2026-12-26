@@ -163,6 +163,21 @@ for frame = 24, 624 do
 end
 assert(shots >= 83, `holding the button got {shots} shots in 10 seconds instead of 83`)
 
+-- Scopes: not while drawing or reloading, but working the bolt is fine.
+local scopedDef = table.clone(base)
+scopedDef.zoom = 4
+gun = drawn(scopedDef)
+assert(not GunState.canScope(gun, 0.3), "a gun shouldn't be scoped while it is being drawn")
+assert(GunState.canScope(gun, 0.5), "a drawn gun should be able to scope")
+GunState.shoot(gun, 0.5, 0)
+assert(GunState.canScope(gun, 0.6), "shooting should keep the scope up")
+GunState.startReload(gun, 0.6)
+assert(GunState.canScope(gun, 0.9), "the scope should stay up until the reload begins")
+assert(not GunState.canScope(gun, 1.1), "a gun shouldn't be scoped while it reloads")
+GunState.advance(gun, 3.1)
+assert(GunState.canScope(gun, 3.1), "the scope should come back after a reload")
+assert(not GunState.canScope(drawn(base), 1), "a gun without a scope shouldn't get one")
+
 -- A gun that is sent to another clock carries on the same.
 gun = drawn(shellsDef)
 GunState.shoot(gun, 1, 0)

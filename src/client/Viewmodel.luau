@@ -30,6 +30,8 @@ local FIRST_PERSON_ZOOM = 1 -- studs from the camera to the head, at most
 local WIDE_SCREEN = 4 / 3 -- on narrower screens than this the arms move inward to fit
 local KICK_TURN = 0.4 -- radians the gun tips up for each stud it kicks back
 local HIDDEN = Vector3.new(0, -50, 0) -- where guns wait, from the camera, until they are posed
+local SCOPED = Vector3.new(0, -3, 0) -- and while the player looks through their scope: just out of
+-- view, so that the flash is too, and tracers come from under the scope
 
 local player = Players.LocalPlayer
 
@@ -63,6 +65,7 @@ type View = {
 	connections: { RBXScriptConnection },
 }
 local view: View? = nil
+local scoped = false
 
 local Viewmodel = {}
 
@@ -190,8 +193,8 @@ local function update(dt: number)
 	local fit = math.min(camera.ViewportSize.X / camera.ViewportSize.Y / WIDE_SCREEN, 1)
 	local rig = current.rig
 	if rig then
-		local hidden = if rig.posed then CFrame.identity else CFrame.new(HIDDEN)
-		rig.root.CFrame = carried * CFrame.new(rig.side * (fit - 1), 0, 0) * hidden
+		local hidden = if not rig.posed then HIDDEN elseif scoped then SCOPED else Vector3.zero
+		rig.root.CFrame = carried * CFrame.new(rig.side * (fit - 1), 0, 0) * CFrame.new(hidden)
 		rig.model.Parent = camera
 		current.model.Parent = nil
 		return
@@ -358,6 +361,11 @@ function Viewmodel.getMark(name: string, mark: string): number?
 	local rig = view and view.rig
 	local clip = rig and rig.clips:FindFirstChild(name)
 	return clip and clip:GetAttribute(mark) :: number?
+end
+
+-- Takes the gun out of view while the player looks through its scope.
+function Viewmodel.setScoped(on: boolean)
+	scoped = on
 end
 
 -- Knocks the arms back and up, as studs per second. The springs bring them back.

@@ -15,6 +15,7 @@ local GunEffects = require(script.Parent:WaitForChild("GunEffects"))
 local GunGui = require(script.Parent:WaitForChild("GunGui"))
 local GunRules = require(shared:WaitForChild("GunRules"))
 local GunState = require(shared:WaitForChild("GunState"))
+local Scope = require(script.Parent:WaitForChild("Scope"))
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel"))
 local WaveMotion = require(shared:WaitForChild("WaveMotion"))
 
@@ -27,6 +28,7 @@ local Result = GunRules.Result
 local guns: { [Tool]: GunState.Gun } = setmetatable({}, { __mode = "k" }) :: any
 local held: Tool? = nil
 local pressed = false -- a press that hasn't been dealt with yet, so quick taps count
+local scopeTapped = false -- the touch button has turned the scope on, as fingers can't hold it
 local ejectedShot: number? = nil -- the shotAt of the last shot whose casing was thrown out
 
 local GunController = {}
@@ -141,6 +143,7 @@ local function fire(gun: GunState.Gun, handle: BasePart)
 	remotes.Shoot:FireServer(look.Position, look.LookVector)
 	GunEffects.fire(handle)
 	Viewmodel.kick(def.kick)
+	Scope.kick(def.kick)
 end
 
 local function pose(gun: GunState.Gun, handle: BasePart, now: number)
@@ -160,11 +163,20 @@ local function pose(gun: GunState.Gun, handle: BasePart, now: number)
 	Viewmodel.pose(clip, elapsed)
 end
 
+-- `zoom` is that of the gun in view, or nil if it has no scope.
+local function setScope(zoom: number?, on: boolean, dt: number)
+	Scope.update(if on then zoom else nil, dt)
+	Viewmodel.setScoped(on)
+	GunGui.setScope(zoom ~= nil, on)
+end
+
 function GunController.start()
 	GunGui.start()
 	local gunContext = createContext("GunContext")
 	local shootAction = addAction(gunContext, "Shoot", { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 }, GunGui.shootButton)
 	local reloadAction = addAction(gunContext, "Reload", { Enum.KeyCode.R, Enum.KeyCode.ButtonX }, GunGui.reloadButton)
+	local scopeAction = addAction(gunContext, "Scope", { Enum.KeyCode.MouseRightButton, Enum.KeyCode.ButtonL2 })
+	local scopeTapAction = addAction(gunContext, "ScopeTap", {}, GunGui.scopeButton)
 	-- On even with empty hands, to take out the first gun.
 	local switchContext = createContext("GunSwitchContext")
 	local wheelAction = addAction(switchContext, "Wheel", { Enum.KeyCode.MouseWheel }, nil, Enum.InputActionType.Direction1D)
@@ -180,6 +192,9 @@ function GunController.start()
 			remotes.Reload:FireServer()
 		end
 	end)
+	scopeTapAction.Pressed:Connect(function()
+		scopeTapped = not scopeTapped
+	end)
 	wheelAction.StateChanged:Connect(function(value: any)
 		if value ~= 0 then
 			switchGun(if value > 0 then -1 else 1)
@@ -193,7 +208,7 @@ function GunController.start()
 	end)
 
 	-- Before animations are worked out, so that a pose shows in this very frame.
-	RunService.PreAnimation:Connect(function()
+	RunService.PreAnimation:Connect(function(dt)
 		local now = os.clock()
 		local character = player.Character
 		local tool = character and character:FindFirstChildOfClass("Tool")
@@ -205,6 +220,7 @@ function GunController.start()
 				GunState.putAway(old, now)
 			end
 			held = current
+			scopeTapped = false
 			if current and def then
 				guns[current] = guns[current] or GunState.create(def)
 				GunState.draw(guns[current], now)
@@ -221,6 +237,7 @@ function GunController.start()
 		local tapped = pressed
 		pressed = false
 		if not gun or not handle then
+			setScope(nil, false, dt)
 			return
 		end
 
@@ -237,6 +254,8 @@ function GunController.start()
 			end
 		end
 		pose(gun, handle, now)
+		local wantsScope = scopeTapped or scopeAction:GetState() :: boolean
+		setScope(gun.def.zoom, wantsScope and GunState.canScope(gun, now), dt)
 		GunGui.setAmmo(gun.loaded, gun.spare)
 	end)
 

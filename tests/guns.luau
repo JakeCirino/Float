@@ -13,6 +13,7 @@ for i, def in Config.Guns do
 	assert(def.pellets >= 1 and def.pellets <= 20, `{def.id} has too many pellets to send`)
 	assert(def.magazine > 0 and def.spare % def.magazine == 0, `{def.id} should have full magazines to spare`)
 	assert((def.cycles or 0) < def.cooldown, `{def.id} should be cycled before its next shot`)
+	assert((def.zoom or 2) > 1, `{def.id}'s scope should make things look closer`)
 	assert(def.reload.counts <= def.reload.time, `{def.id} should be loaded before its reload ends`)
 	assert((def.reload.start == nil) == (def.reload.finish == nil), `{def.id} needs both a start and a finish, or neither`)
 

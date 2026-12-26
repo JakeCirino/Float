@@ -181,6 +181,13 @@ function GunState.getClip(gun: Gun, now: number): (string?, number)
 	return nil, 0
 end
 
+-- Whether the player can look through the gun's scope. Reloading and drawing take it away
+-- from their eye, but working the bolt doesn't.
+function GunState.canScope(gun: Gun, now: number): boolean
+	local clip = GunState.getClip(gun, now)
+	return gun.def.zoom ~= nil and (clip == nil or clip == "Fire")
+end
+
 function GunState.pack(gun: Gun, now: number): Packed
 	advance(gun, now)
 	local reload = gun.reload and table.clone(gun.reload)
