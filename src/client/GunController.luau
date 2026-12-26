@@ -27,7 +27,7 @@ local Result = GunRules.Result
 local guns: { [Tool]: GunState.Gun } = setmetatable({}, { __mode = "k" }) :: any
 local held: Tool? = nil
 local pressed = false -- a press that hasn't been dealt with yet, so quick taps count
-local scopeTapped = false -- the touch button has turned the scope on, as fingers can't hold it
+local aimTapped = false -- a touch button has turned the scope or the spinning on, as fingers can't hold it
 local ejectedShot: number? = nil -- the shotAt of the last shot whose casing was thrown out
 
 local GunController = {}
@@ -143,9 +143,10 @@ local function pose(gun: GunState.Gun, handle: BasePart, now: number)
 	if clip == "Fire" then
 		-- Guns that are cycled by hand throw it out well after the shot, or once they are
 		-- taken out again if they were put away before that. Guns that spin shoot again so soon
-		-- that a frame may never land after it, so they throw it out right away.
+		-- that a frame may never land after it, so they throw it out right away. They also show
+		-- this clip while they spin without shooting.
 		local ejects = Viewmodel.getMark("Fire", "Eject") or 0
-		if (elapsed >= ejects or gun.def.windUp) and ejectedShot ~= gun.shotAt then
+		if gun.shotAt and (elapsed >= ejects or gun.def.windUp) and ejectedShot ~= gun.shotAt then
 			ejectedShot = gun.shotAt
 			GunEffects.eject(handle, gun.def.casing, player.Character)
 		end
@@ -169,8 +170,10 @@ function GunController.start()
 	local gunContext = createContext("GunContext")
 	local shootAction = addAction(gunContext, "Shoot", { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 }, GunGui.shootButton)
 	local reloadAction = addAction(gunContext, "Reload", { Enum.KeyCode.R, Enum.KeyCode.ButtonX }, GunGui.reloadButton)
-	local scopeAction = addAction(gunContext, "Scope", { Enum.KeyCode.MouseRightButton, Enum.KeyCode.ButtonL2 })
+	-- Looks through the scope, or spins a gun that has to without shooting. None does both.
+	local aimAction = addAction(gunContext, "Aim", { Enum.KeyCode.MouseRightButton, Enum.KeyCode.ButtonL2 })
 	local scopeTapAction = addAction(gunContext, "ScopeTap", {}, GunGui.scopeButton)
+	local spinTapAction = addAction(gunContext, "SpinTap", {}, GunGui.spinButton)
 	-- On even with empty hands, to take out the first gun.
 	local switchContext = createContext("GunSwitchContext")
 	local wheelAction = addAction(switchContext, "Wheel", { Enum.KeyCode.MouseWheel }, nil, Enum.InputActionType.Direction1D)
@@ -186,9 +189,11 @@ function GunController.start()
 			remotes.Reload:FireServer()
 		end
 	end)
-	scopeTapAction.Pressed:Connect(function()
-		scopeTapped = not scopeTapped
-	end)
+	for _, action in { scopeTapAction, spinTapAction } do
+		action.Pressed:Connect(function()
+			aimTapped = not aimTapped
+		end)
+	end
 	wheelAction.StateChanged:Connect(function(value: any)
 		if value ~= 0 then
 			switchGun(if value > 0 then -1 else 1)
@@ -214,7 +219,7 @@ function GunController.start()
 				GunState.putAway(old, now)
 			end
 			held = current
-			scopeTapped = false
+			aimTapped = false
 			if current and def then
 				guns[current] = guns[current] or GunState.create(def)
 				GunState.draw(guns[current], now)
@@ -240,7 +245,8 @@ function GunController.start()
 
 		GunState.advance(gun, now)
 		local holding = shootAction:GetState() :: boolean
-		if not holding then
+		local aiming = aimTapped or aimAction:GetState() :: boolean
+		if not holding and not aiming then
 			GunState.release(gun, now)
 		elseif GunState.windUp(gun, now, 0) then
 			remotes.WindUp:FireServer()
@@ -257,8 +263,8 @@ function GunController.start()
 			end
 		end
 		pose(gun, handle, now)
-		local wantsScope = scopeTapped or scopeAction:GetState() :: boolean
-		setScope(gun.def.zoom, wantsScope and GunState.canScope(gun, now), dt)
+		setScope(gun.def.zoom, aiming and GunState.canScope(gun, now), dt)
+		GunGui.setSpins(gun.def.windUp ~= nil)
 		GunGui.setAmmo(gun.loaded, gun.spare)
 	end)
 

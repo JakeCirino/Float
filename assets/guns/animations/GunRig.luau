@@ -14,8 +14,8 @@ export type Gun = {
 	hold: Vector3, -- where the grip is, from the camera
 	aim: CFrame?, -- how the gun is turned in that place; straight ahead if left out
 	palm: Vector3?, -- where the right hand is, from the grip; on it if left out
-	left: Vector3?, -- where the left hand is; on the model's LeftHand point if left out
 	shoulders: { [string]: Vector3 }?, -- instead of Shoulders below
+	rolls: { [string]: number }?, -- for a hand on a bar across the gun: degrees it is turned around its arm to be palm down
 	cocked: { [string]: number }?, -- degrees a piece is turned while the gun is ready
 	spares: { [string]: Spare }?, -- rounds and clips, hidden inside the gun until a hand has them
 }
@@ -48,11 +48,12 @@ function GunRig.hold(gun: Gun): CFrame
 end
 
 -- The frame of a hand at `position`, from the camera: Y runs up the arm.
-function GunRig.aimHand(gun: Gun, arm: string, position: Vector3): CFrame
-	local shoulder = gun.shoulders and gun.shoulders[arm] or GunRig.Shoulders[arm]
-	local up = (shoulder - position).Unit
+function GunRig.aimHand(gun: Gun, arm: string, position: Vector3, shoulder: Vector3?): CFrame
+	local from = shoulder or gun.shoulders and gun.shoulders[arm] or GunRig.Shoulders[arm]
+	local up = (from - position).Unit
 	local right = (Vector3.xAxis - up * up.X).Unit
-	return CFrame.fromMatrix(position, right, up)
+	local roll = gun.rolls and gun.rolls[arm] or 0
+	return CFrame.fromMatrix(position, right, up) * CFrame.Angles(0, math.rad(roll), 0)
 end
 
 -- Where a piece turns around, in gun space, as it is when the gun is ready.
@@ -67,9 +68,18 @@ end
 
 -- The rest frame of a hand on the gun, in gun space.
 function GunRig.restHand(gun: Gun, data: Data, arm: string): CFrame
-	local at = if arm == "Right Arm" then gun.palm or Vector3.zero else gun.left or GunRig.point(data, "LeftHand")
+	local at = if arm == "Right Arm" then gun.palm or Vector3.zero else GunRig.point(data, "LeftHand")
 	local hold = GunRig.hold(gun)
 	return hold:Inverse() * GunRig.aimHand(gun, arm, hold * at)
+end
+
+-- How the wrist bends to close the hand squarely around a bar across the gun, from the hand
+-- at rest. It only bends as far as it must, so the hand still points back at the arm.
+function GunRig.squareHand(gun: Gun, data: Data, arm: string): CFrame
+	local rest = GunRig.restHand(gun, data, arm)
+	local along = Vector3.xAxis * math.sign(rest.ZVector.X)
+	local up = (rest.YVector - along * rest.YVector:Dot(along)).Unit
+	return rest.Rotation:Inverse() * CFrame.fromMatrix(Vector3.zero, up:Cross(along), up, along)
 end
 
 local function join(part0: BasePart, part1: BasePart, c0: CFrame, c1: CFrame)
@@ -113,7 +123,7 @@ function GunRig.build(name: string, gun: Gun, data: Data, pieces: Instance, spar
 	for _, point in { "LeftHand", "Muzzle", "Eject" } do
 		local attachment = Instance.new("Attachment")
 		attachment.Name = point
-		attachment.Position = point == "LeftHand" and gun.left or GunRig.point(data, point)
+		attachment.Position = GunRig.point(data, point)
 		attachment.Parent = handle
 	end
 
@@ -143,6 +153,9 @@ function GunRig.build(name: string, gun: Gun, data: Data, pieces: Instance, spar
 		prepare(part, arm, model)
 		local rest = GunRig.restHand(gun, data, arm)
 		local hand = CFrame.new(0, -ARM_SIZE.Y / 2, 0)
+		if gun.rolls and gun.rolls[arm] then
+			part:SetAttribute("Wrist", GunRig.squareHand(gun, data, arm)) -- for CharacterArms
+		end
 		if arm == "Right Arm" then
 			join(handle, part, rest, hand)
 		else

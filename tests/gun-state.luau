@@ -263,12 +263,21 @@ shows(gun, 1.52, "Fire", 0.02)
 shows(gun, 1.65, "SpinDown", 0.1)
 assert(not GunState.windUp(gun, 3, 0), "an empty gun shouldn't spin")
 
--- A pause ends the burst even if nobody says that the trigger was let go.
+-- It can spin without shooting for as long as the player likes, and then shoots right away.
 gun = spinning(spinner)
-assert(GunState.shoot(gun, 1.5, 0.1) and GunState.shoot(gun, 1.75, 0.1), "a hiccup shouldn't end a burst")
-assert(not GunState.shoot(gun, 2.1, 0.1) and not GunState.shoot(gun, 2.11, 0.1), "a pause should")
+shows(gun, 4.97, "Fire", 0.02)
+assert(gun.loaded == 200 and gun.shotAt == nil, "spinning shouldn't use rounds")
+assert(GunState.shoot(gun, 5.03, 0) and not GunState.shoot(gun, 5.07, 0) and GunState.shoot(gun, 5.08, 0))
+shows(gun, 5.09, "Fire", 0.04) -- the first shot shouldn't make the barrels jump
+assert(GunState.shoot(gun, 9, 0), "nor should it have to spin up again after a pause")
 gun = spinning(spinner)
-assert(not GunState.shoot(gun, 5, 0.1), "nobody can stay ready to shoot")
+GunState.release(gun, 5.03)
+shows(gun, 5.04, "Fire", 0.04)
+shows(gun, 5.06, "SpinDown", 0.01)
+assert(not GunState.shoot(gun, 5.06, 0), "letting go should end it")
+gun = spinning(spinner)
+assert(GunState.startReload(gun, 5) == false and GunState.shoot(gun, 5, 0) and GunState.startReload(gun, 5.05))
+assert(not GunState.windUp(gun, 7, 0) and GunState.windUp(gun, 9.55, 0), "it should spin up again after a reload")
 
 -- Asking to spin a moment before the gun is ready counts from when it is.
 gun = drawn(spinner)
@@ -300,12 +309,15 @@ for _ = 1, 20 do
 	local offset = random() / 60
 	for frame = 60, 1200 do
 		local now = frame / 60
-		-- Bursts of 2 seconds with short breaks, down to a single frame.
-		local held = frame % 121 >= 1 + math.floor(frame / 121)
-		if not held then
+		-- Bursts of 2 seconds with short breaks, down to a single frame. Every other time the
+		-- gun keeps spinning through a longer break.
+		local burst = math.floor(frame / 121)
+		local spinsOn = burst % 2 == 1
+		local held = frame % 121 >= (if spinsOn then 40 else 1 + burst)
+		if not held and not spinsOn then
 			GunState.release(mine, now)
 		end
-		local spins = held and GunState.windUp(mine, now, 0)
+		local spins = (held or spinsOn) and GunState.windUp(mine, now, 0)
 		local shoots = held and GunState.shoot(mine, now, 0)
 		if spins or shoots then
 			arrivedAt = math.max(arrivedAt, now + 0.08 + random() * 0.05)

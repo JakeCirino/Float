@@ -14,6 +14,7 @@ for i, def in Config.Guns do
 	assert(def.magazine > 0 and def.spare % def.magazine == 0, `{def.id} should have full magazines to spare`)
 	assert((def.cycles or 0) < def.cooldown, `{def.id} should be cycled before its next shot`)
 	assert((def.windUp or 1) > 0 and (def.automatic or not def.windUp), `{def.id} should be held to spin, and take a moment to`)
+	assert(not (def.windUp and def.zoom), `{def.id} can't have a scope and spin: they share a button`)
 	assert((def.zoom or 2) > 1, `{def.id}'s scope should make things look closer`)
 	assert(def.reload.counts <= def.reload.time, `{def.id} should be loaded before its reload ends`)
 	assert((def.reload.start == nil) == (def.reload.finish == nil), `{def.id} needs both a start and a finish, or neither`)

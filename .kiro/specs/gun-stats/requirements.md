@@ -105,10 +105,14 @@ Only the Minigun has this, through `windUp` in `Config.luau`: 0.5 seconds.
 
 - Holding the trigger spins the barrels up, and it shoots once `windUp` seconds have passed. It
   then shoots for as long as the trigger is held.
-- Letting go, reloading, running empty or switching guns stops them, and the next burst has to
-  spin up again. A quick tap doesn't shoot.
+- **Spinning without shooting:** hold the right mouse button or L2, or tap the Spin button on touch,
+  where it stays on until the next tap. At full speed the trigger shoots right away, and the barrels
+  keep spinning between bursts. It costs no ammo and has no time limit.
+- Letting go of both, reloading, running empty or switching guns stops them, and the next burst has
+  to spin up again. After a reload they spin up again by themselves if a button is still held.
+  From rest, a quick tap of the trigger doesn't shoot.
 - **The server times it too.** The player's machine says when it starts to spin up, and the
-  server refuses shots that come sooner than `windUp` after that, except those that carry on a burst.
+  server refuses shots that come sooner than `windUp` after that.
 - The DPS tables leave it out.
 
 ## Scopes
@@ -232,10 +236,13 @@ at once, which leaves less for the raft.
 - **Scopes:** `src/client/Scope.luau` does the zoom, and the overlay is `StarterGui.ScopeGui`. It
   is disabled in the place, or it would cover the edit view. Tested in Studio on 2026-12-26, but
   not L2 or a real touch screen.
-- **Spinning up:** `GunState.luau` times it on both machines. The server isn't told when the trigger is
-  let go, so for it a burst ends once a shot is 0.25 seconds late. A longer hiccup in the connection
-  makes an honest player spin up again. Messages can come up to 0.1 seconds early, as for every
+- **Spinning up:** `GunState.luau` times it on both machines. The server isn't told when the
+  player lets go, so for it the gun spins until it is reloaded, put away or spun up again. A cheater
+  can use that to stay ready to shoot, but holding the right mouse button does the same. Messages can come up to 0.1 seconds early, as for every
   shot, so a cheater can cut the 0.5 seconds to 0.4 at most.
+- **Spinning without shooting, tested in Studio on 2026-12-26:** after 2.3 seconds of it the first shot came
+  right away, a single click shot too, and none was refused. The Spin button (`StarterGui.ShootGui.Spin`) was
+  only tried with a mouse, and L2 not at all.
 - **Letting go while it spins up** can take up to 0.15 seconds to show, until the barrels are where
   SpinDown can take over without a jump. Pressing again while they slow down starts SpinUp over,
   which does jump.

@@ -31,6 +31,7 @@ local GunGui = {}
 GunGui.shootButton = shootGui.Shoot :: GuiButton
 GunGui.reloadButton = shootGui.Reload :: GuiButton
 GunGui.scopeButton = shootGui.Scope :: GuiButton
+GunGui.spinButton = shootGui.Spin :: GuiButton
 
 local function update()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -54,6 +55,11 @@ function GunGui.setScope(has: boolean, on: boolean)
 		scoped = on
 		update()
 	end
+end
+
+-- Whether the gun has to spin before it shoots.
+function GunGui.setSpins(spins: boolean)
+	shootGui.Spin.Visible = spins
 end
 
 function GunGui.setAmmo(loaded: number, spare: number)

@@ -41,7 +41,7 @@ export type GunDef = {
 	cooldown: number, -- seconds between shots
 	cycles: number?, -- seconds after a shot until a gun worked by hand is; its clip's Eject marker
 	automatic: boolean, -- keeps shooting while the button is held
-	windUp: number?, -- seconds the button is held before the first shot; the length of its SpinUp clip
+	windUp: number?, -- seconds it has to spin before the first shot; the length of its SpinUp clip
 	spread: number, -- degrees a pellet can stray from the crosshair
 	range: number, -- studs
 	kick: number, -- how hard the gun jumps in the player's hands

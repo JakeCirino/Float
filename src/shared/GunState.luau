@@ -6,7 +6,8 @@
 -- ever disagree, the server sends pack() and the player's machine takes it with apply().
 --
 -- Guns with a windUp only shoot while they are spinning. windUp() starts that and release()
--- ends it, as do reloading, running empty and putting the gun away.
+-- ends it, as do reloading, running empty and putting the gun away. They can stay at full
+-- speed without shooting for as long as the player likes.
 
 local Config = require("./Config")
 
@@ -18,7 +19,7 @@ export type Reload = {
 }
 export type Spin = {
 	woundAt: number, -- when it is at full speed and can shoot
-	slowsAt: number?, -- when it starts to slow down, once the trigger is let go
+	slowsAt: number?, -- when it starts to slow down, once the player lets go
 }
 export type Gun = {
 	def: Config.GunDef,
@@ -37,11 +38,6 @@ export type Packed = { loaded: number, spare: number, readyIn: number, reload: R
 -- Frames rarely land on the moment a gun is ready. Up to this many seconds late, the next
 -- shot is timed from that moment, or fast guns would lose part of a frame on every shot.
 local CATCH_UP = 1 / 30
-
--- A burst is over if the next shot is more than this many seconds late, and the gun has to
--- spin up again. The server isn't told when the trigger is let go, so this is how it knows.
--- Much shorter, and a hiccup in the player's connection would end their burst.
-local BURST_GAP = 0.25
 
 -- Seconds a gun takes to stop spinning: the length of its SpinDown clip.
 local SPIN_DOWN = 0.6
@@ -112,14 +108,17 @@ function GunState.windUp(gun: Gun, now: number, early: number): boolean
 	return true
 end
 
--- Lets go of the trigger, which only matters to guns that spin.
+-- Lets a gun that spins slow down. Does nothing to others.
 function GunState.release(gun: Gun, now: number)
 	local spin, windUp = gun.spin, gun.def.windUp
 	if not spin or not windUp or spin.slowsAt then
 		return
 	end
 	if now >= spin.woundAt then
-		spin.slowsAt = math.max(gun.readyAt, spin.woundAt) -- once the last shot's turn is over
+		-- Once the last shot's turn is over, or the one it is in if it isn't shooting. The tiny
+		-- bit less is for rounding, or it could wait a whole turn more.
+		local turns = (math.max(now, gun.readyAt) - spin.woundAt) / gun.def.cooldown
+		spin.slowsAt = spin.woundAt + math.ceil(turns - 1e-4) * gun.def.cooldown
 		return
 	end
 	-- SpinDown takes over where its speed is the same. The barrels have to be in the same
@@ -178,10 +177,6 @@ function GunState.shoot(gun: Gun, now: number, early: number): boolean
 			return false
 		end
 		readyAt = math.max(readyAt, gun.spin.woundAt)
-		if now > readyAt + BURST_GAP then
-			GunState.release(gun, now)
-			return false
-		end
 	end
 	if now < readyAt - early then
 		return false
@@ -246,7 +241,7 @@ end
 
 -- Returns the animation the gun should be showing and how many seconds into it. Fire
 -- and SpinDown go on after their clip is over, so check that. While a gun spins at full
--- speed, Fire starts over every cooldown, whether or not a shot is late.
+-- speed, Fire starts over every cooldown, whether or not it is shooting.
 function GunState.getClip(gun: Gun, now: number): (string?, number)
 	local reload, def, spin = gun.reload, gun.def.reload, gun.spin
 	if reload and now >= reload.startsAt then
@@ -272,7 +267,7 @@ function GunState.getClip(gun: Gun, now: number): (string?, number)
 		elseif now < spin.woundAt then
 			return "SpinUp", math.max(now - (spin.woundAt - gun.def.windUp), 0)
 		end
-		return "Fire", (now - math.max(gun.readyAt, spin.woundAt)) % gun.def.cooldown
+		return "Fire", (now - spin.woundAt) % gun.def.cooldown
 	elseif gun.shotAt then
 		return "Fire", now - gun.shotAt
 	end

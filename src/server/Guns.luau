@@ -142,8 +142,9 @@ local function stray(aim: CFrame, degrees: number): Vector3
 	return (aim * CFrame.Angles(0, 0, random:NextNumber(0, 2 * math.pi)) * CFrame.Angles(angle, 0, 0)).LookVector
 end
 
--- The player's machine only asks this after letting go of the trigger, which the server
--- isn't told. So whatever the gun was doing, it spins up from the start.
+-- The player's machine only asks this after letting the gun slow down, which the server isn't
+-- told. So whatever the gun was doing, it spins up from the start. Someone who never asks again
+-- stays ready to shoot, but so does everyone who keeps holding the button.
 local function windUp(player: Player)
 	local gun, tool = getHeldGun(player)
 	if not gun or not tool or not gun.def.windUp then

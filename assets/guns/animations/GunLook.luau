@@ -71,7 +71,7 @@ local Guns: { [string]: Look } = {
 	Barrett50 = { sound = RIFLE, volume = 1, pitch = 0.6, handling = 0.8, flash = 2.4, icon = 139126590828901 },
 	M240 = { sound = RIFLE, volume = 0.75, pitch = 0.7, handling = 0.82, flash = 1.8, icon = 125985176970613, eject = Vector3.new(0, -1, 0) },
 	Minigun = {
-		sound = RIFLE, volume = 0.5, pitch = 1.1, handling = 0.78, flash = 1.5, icon = 123306248849883,
+		sound = RIFLE, volume = 0.5, pitch = 1.1, handling = 0.78, flash = 1.5, icon = 115492701813944,
 		eject = Vector3.new(0.788, -0.616, 0), -- out of its chute
 		motor = {
 			sound = DRILL,

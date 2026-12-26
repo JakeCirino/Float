@@ -14,6 +14,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local settings = Config.Viewmodel
+-- Some hands are modeled leaning forward from the wrist. The line from their wrist to their
+-- palm leans too, but by more: this is the share of it that the fingers do.
+local FINGER_LEAN = 0.7
 local GRIP_REACH = 0.6 -- studs from a gun's grip within which a hand is holding it
 
 -- From the hand up, with the joint between each piece and the next.
@@ -128,9 +131,16 @@ local function build(model: Model, guide: BasePart, side: string, originals: { B
 	end
 
 	-- Works up from the hand, in a straight line. `at` is the joint below each piece, from
-	-- the guide. The palm goes where the guide ends, and the wrist bends around it.
-	local bend = if #parts > 1 and holdsGrip(model, side) then settings.WristBend else 0
-	local at = CFrame.new(0, -guide.Size.Y / 2, 0) * CFrame.Angles(-math.rad(bend), 0, 0) * CFrame.new(-palm)
+	-- the guide. The palm goes where the guide ends, and the wrist bends around it. Hands on
+	-- a bar across the gun have a guide that says which way is square to it.
+	local square = guide:GetAttribute("Wrist") :: CFrame?
+	local wristTurn = CFrame.identity
+	if #parts > 1 and square then
+		wristTurn = square * CFrame.Angles(-math.atan2(-palm.Z, -palm.Y) * FINGER_LEAN, 0, 0)
+	elseif #parts > 1 and holdsGrip(model, side) then
+		wristTurn = CFrame.Angles(-math.rad(settings.WristBend), 0, 0)
+	end
+	local at = CFrame.new(0, -guide.Size.Y / 2, 0) * wristTurn * CFrame.new(-palm)
 	for i, part in parts do
 		if i == 2 then
 			at = CFrame.new(at.Position) -- the forearm runs along the guide again

@@ -704,12 +704,19 @@ local function minigun(): Def
 
 	-- The box hangs on a bracket, so it goes all the way out to the left before it goes down.
 	local reload = new("Reload", 4.5)
-	local box = v(-0.78, -0.35, -1.62)
+	local box = v(-0.6, 0.32, -1.55) -- by the rim on its left, palm down
 	local aside, below = move(-0.6, 0, 0), move(-0.6, -1, 0)
-	local pocket = { eye = v(-1.7, -3.7, -2.9), grab = box }
-	local tilted = tilt(v(-0.22, 0.22, 0.05), 3, 5, -12)
-	local shown = tilt(v(-0.12, 0.1, 0.05), 2, 3, -6)
-	reload.left = { { t = 0 }, { t = 0.3, to = box + v(-0.35, -0.25, -0.1) } }
+	local pocket = { eye = v(-1.6, -3.1, -2.9), grab = box }
+	local tilted = tilt(v(-0.12, 0.22, 0.05), 3, 8, -2)
+	local shown = tilt(v(-0.06, 0.1, 0.05), 2, 5, -1)
+	-- Hands let go of the bar backward, the way the fingers open, and take it the same way.
+	local offBar = v(-0.3, 0.98, -0.95)
+	local halfOut = v(-1.1, -2.55, 0.05) -- the elbow, on its way: see below
+	reload.left = {
+		{ t = 0, ease = "In" },
+		{ t = 0.15, to = offBar, ease = "Linear", shoulder = halfOut },
+		{ t = 0.34, to = box + v(-0.25, 0.2, 0.1), ease = "Out" },
+	}
 	carry(reload, "Magazine", "left", box, {
 		{ t = 0.5, to = REST },
 		{ t = 0.6, to = REST, ease = "InOut" },
@@ -749,8 +756,14 @@ local function minigun(): Def
 		})
 	end
 	table.insert(reload.left, { t = LET_GO + 0.14, to = axis + v(-0.45, 0.35, 0.1) })
-	table.insert(reload.left, { t = LET_GO + 0.3, to = v(-0.75, -0.1, -2.3) })
-	table.insert(reload.left, { t = LET_GO + 0.5 })
+	table.insert(reload.left, { t = LET_GO + 0.42, to = offBar + v(-0.05, 0.05, 0.05), ease = "Out", shoulder = halfOut })
+	table.insert(reload.left, { t = LET_GO + 0.62 })
+	-- With the elbow further out than while it holds the bar, or the arm would go through the box.
+	for _, key in reload.left do
+		if key.to and not key.shoulder then
+			key.shoulder = v(-2.4, -2.3, -0.5)
+		end
+	end
 	reload.marks.BarrelsTurned = TURN_AT
 	reload.gun = {
 		{ t = 0, to = REST },
@@ -766,7 +779,7 @@ local function minigun(): Def
 		{ t = 4.5, to = REST },
 	}
 
-	-- Too heavy to swing up: it is heaved up, sinks back into the arms and settles.
+	-- Too heavy to swing up: both hands heave it up, and it sinks back and settles.
 	local draw = new("Equip", 0.9)
 	draw.gun = {
 		{ t = 0, to = tilt(v(-0.1, -2, 0.6), -36, 10, -12), ease = "InOut" },
@@ -774,14 +787,15 @@ local function minigun(): Def
 		{ t = 0.72, to = tilt(v(0, -0.07, 0.02), -1.5, 0, -1), ease = "InOut" },
 		{ t = 0.9, to = REST },
 	}
-	draw.left = { { t = 0, to = { eye = v(-0.6, -4, -3.4) }, ease = "InOut" }, { t = 0.4 } }
+	draw.left = { { t = 0 } } -- by its carry handle, so the hand is on it all the way
 	return {
 		gun = {
-			hold = v(1.15, -1.7, -1.8),
-			aim = turn(2, 3.5, -8), -- it shows more of its left side, and leans away from the belt
-			-- Under the nose, with the elbow out. On the carry handle, the arm would hide the gun.
-			left = v(0.02, -0.24, -2.1),
-			shoulders = { ["Left Arm"] = v(-2, -4.4, -3.7) },
+			hold = v(0.9, -1.7, -1.8),
+			aim = turn(2, 0, -4),
+			-- The left arm comes in from right behind the bar of the carry handle, palm down. From
+			-- further left, the wrist has to twist to hold the bar squarely.
+			shoulders = { ["Left Arm"] = v(0.05, -2.8, 0.6) },
+			rolls = { ["Left Arm"] = -90 },
 		},
 		clips = { fire, up, down, reload, draw },
 	}

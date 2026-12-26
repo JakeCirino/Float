@@ -12,7 +12,9 @@ export type Ease = "InOut" | "In" | "Out" | "Linear" | "Hold" -- Hold stays put 
 export type Spot = Vector3 | { eye: Vector3 } | { on: string, at: Vector3 }
 -- How far a piece is from rest, or a point from the camera to bring `grab` to.
 export type Placement = CFrame | { eye: Vector3, grab: Vector3, turn: CFrame? }
-export type Key<T> = { t: number, to: T, ease: Ease? }
+-- For hands, `shoulder` is where the arm comes from, if that isn't the gun's usual place. It
+-- swings the elbow out of the way.
+export type Key<T> = { t: number, to: T, ease: Ease?, shoulder: Vector3? }
 export type Clip = {
 	name: string,
 	length: number,
@@ -36,7 +38,7 @@ function ClipBuilder.carry(clip: Clip, piece: string, hand: "left" | "right", gr
 	clip.pieces[piece] = track
 	for _, key in keys do
 		table.insert(track, key)
-		table.insert((clip :: any)[hand], { t = key.t, to = { on = piece, at = grab }, ease = key.ease })
+		table.insert((clip :: any)[hand], { t = key.t, to = { on = piece, at = grab }, ease = key.ease, shoulder = key.shoulder })
 	end
 end
 
@@ -163,7 +165,7 @@ function ClipBuilder.build(clip: Clip, gun: GunRig.Gun, data: GunRig.Data): Keyf
 					local pivot = GunRig.pivot(gun, data, spot.on)
 					position = frame * (pivot * sample(tracks[spot.on], key.t) * pivot:Inverse() * spot.at)
 				end
-				to = rest:Inverse() * frame:Inverse() * GunRig.aimHand(gun, arm, position)
+				to = rest:Inverse() * frame:Inverse() * GunRig.aimHand(gun, arm, position, key.shoulder)
 			end
 			table.insert(track, { t = key.t, to = to, ease = key.ease })
 		end

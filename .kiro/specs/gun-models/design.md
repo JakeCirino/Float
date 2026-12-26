@@ -4,7 +4,8 @@ The 12 guns to model in Blender, split into pieces so that shooting and reloadin
 animated in Roblox Studio, plus the shells, casings and clips those animations need.
 Status: all 12 guns and 7 extras are modeled, pass the file checks, were uploaded on 2026-12-26
 and stand assembled in `Workspace.PropShowcase.Guns`. All 12 are rigged and animated, with 50
-clips, all published, and the game uses them. See
+clips, and the game uses them. All are published, but the Minigun's Reload and Equip have changed
+since: see [Published clips](#published-clips). See also
 [As built](#as-built) and [Animations as built](#animations-as-built).
 
 **42 meshes:** 35 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
@@ -214,8 +215,14 @@ the editor and use **Load**. They are written by `assets/guns/animations`:
 | `ClipBuilder.luau` | Works out the joint poses, so that hands stay on what they hold |
 | `Preview.luau` | Contact sheets of clips as the player sees them, and a check for visible shoulders |
 
-`GunClips.luau` can also turn a gun in its hold (`aim`), and give it another place for the left hand
-(`left`) or for the shoulders its arms point at (`shoulders`). Only the Minigun does.
+`GunClips.luau` can also turn a gun in its hold (`aim`), give it another place for the shoulders its
+arms point at (`shoulders`), and turn a hand around its arm (`rolls`). Only the Minigun does. Avatars'
+fingers close around an upright grip, so a hand on a bar that runs across the gun has to be rolled 90°.
+`GunRig.luau` then also works out how the wrist has to bend for the hand to sit square on the bar, as
+the `Wrist` attribute of the arm. `CharacterArms.luau` bends the character's hand by that, and corrects
+for hands that are modeled leaning forward, going by their attachments. The bend is the same through
+every clip, so the hand stays rolled in all of them. The block arms show none of this: check with real
+characters' arms, of more than one kind.
 
 To run it again, with `rojo serve` connected: `assets/guns/animations/sync.sh on`, then in
 Studio `require(ReplicatedStorage.Shared.GunAnimations:Clone()).build(eyes)`, where `eyes` maps
@@ -352,15 +359,20 @@ Minigun, in Studio axes:
   axis, so it turns around Z only.
 - `Magazine` has to go all the way left (0.6) before it goes down (1), as the box sits on a bracket. That is `via` in
   `Minigun.json`, on the way to `move`. The new one goes back the same way.
-- It is held at the hip, low and to the right, turned 3.5° in and 2° up and leaning 8° to the right.
-  The left hand is under the nose of the housing with the elbow out, not on the carry handle: there, its arm hides the
-  housing and belt from the player. This way the barrels, housing, belt and box all show, and the
-  arm comes in from below, behind the box.
+- It is held at the hip, low and to the right, straight ahead, turned 2° up and leaning only 4° to the right.
+  The left hand is on the carry handle, palm down, with its forearm coming in from right behind the bar,
+  so the wrist only bends 11° to sit square on it. With the elbow further left the wrist has to bend 25° or more,
+  even with the gun leaning 18° to help, and the hand looks twisted. The muzzle, belt and box are in view, and the
+  arm covers much of the housing.
+- **Equip** lifts it by the carry handle, with both hands on it all the way. **Reload** takes the left hand off
+  the bar backward, the way the fingers open, and puts it back the same way. It takes the box by the rim
+  on its left, still palm down. While the hand is off the bar the elbow swings further out (`shoulder` on
+  its keys), or the arm would go through the box and belt.
 - `Eject` is a chute low on the right side, facing 38° down.
 - The carry handle's bar runs across the gun, on two posts standing on the flange. It ran along the gun
   at first, which is the wrong way for a gun held at the hip. The size and position of `Body` did not
-  change, so the rig and clips still fit. **The new `Body` is not uploaded yet:** the IDs below are
-  still the old one.
+  change. The new one was uploaded on 2026-12-26, and the game uses it. The old one, model
+  `123306248849883`, isn't used anymore.
 
 SKS clip, relative to `Handle` in Studio axes, with the bolt back: `SksClip` at
 (0, 0.665, -0.755), `SksClipRounds` at (0, 0.665, -0.93), sliding down to (0, 0.022, -0.93).
@@ -402,7 +414,7 @@ palette swatches match.
 | `M4A4_ChargingHandle` | `113312870919073` | `108153173108746` |
 | `M4A4_Magazine` | `109980966356847` | `130199292402659` |
 | `Minigun_Barrels` | `96248892941343` | `100353971136480` |
-| `Minigun_Body` | `123306248849883` | `116951977002410` |
+| `Minigun_Body` | `115492701813944` | `91023114177980` |
 | `Minigun_Magazine` | `109123184700779` | `108916854526767` |
 | `PistolCasing` | `114436444261299` | `114271217292588` |
 | `PumpShotgun_Body` | `84880042033576` | `111646075321139` |
@@ -424,6 +436,10 @@ palette swatches match.
 All 50 were downloaded again after uploading and match their KeyframeSequences. In a playtest, each
 plays from its ID, with the right length, except that the Minigun's 5 were only playtested before
 they were published.
+
+**The Minigun's Reload and Equip are out of date:** they were changed for the new carry handle, and the
+IDs below still have the old ones. Until they are published again, their IDs in the rig are empty,
+and they only play in Studio.
 
 | Clip | Animation ID |
 | --- | --- |
@@ -498,6 +514,7 @@ Left over from putting the guns in the game on 2026-12-26.
 
 - [x] All 50 are on the owner's account, with their IDs in `ReplicatedStorage.GunRigs`. See
   [Published clips](#published-clips).
+- [ ] Publish the Minigun's new Reload and Equip on the IDs they have, and put those back in the rig
 
 ### Still to test
 
