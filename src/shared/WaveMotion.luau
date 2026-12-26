@@ -108,7 +108,7 @@ local function addColumns(
 			totals.dampForce += drag
 			totals.dampTorque += (middle - center):Cross(Vector3.yAxis * drag)
 			-- Water also resists spinning, not just rising and falling. Sideways
-			-- drift is left alone so players can still push things around.
+			-- drift is slowed in pushAssembly.
 			local arm = bottom + up * (waveShare / 2) - center
 			local spin = root.AssemblyAngularVelocity:Cross(arm)
 			totals.dampTorque -= arm:Cross(Vector3.new(spin.X, 0, spin.Z) * wet)
@@ -167,6 +167,16 @@ local function pushAssembly(root: BasePart, parts: { BasePart }, level: number, 
 	local dampScale = if totals.wetVolume > 0 then mass * Config.WaveDamping * dt / totals.wetVolume else 0
 	root:ApplyImpulse(Vector3.yAxis * (totals.liftForce * liftScale + totals.dampForce * dampScale))
 	root:ApplyAngularImpulse(totals.liftTorque * liftScale + totals.dampTorque * dampScale)
+
+	-- A character swimming against something on a raft pushes it without pushing
+	-- back on the deck, so the raft would speed off. This drag grows with the
+	-- square of speed: gentle nudges still work, but hard shoves die down fast.
+	local velocity = root.AssemblyLinearVelocity
+	local drift = Vector3.new(velocity.X, 0, velocity.Z)
+	local afloat = math.min(1, totals.wetVolume * WATER_DENSITY / mass) -- 0 when out of the water
+	local slowing = Config.DriftDrag * afloat * drift.Magnitude * dt
+	-- Dividing by 1 + slowing means it can never overshoot and reverse the raft.
+	root:ApplyImpulse(-drift * (mass * slowing / (1 + slowing)))
 end
 
 -- Moves every raft part (anything with a PartId) inside the folder, including

@@ -194,4 +194,5 @@ return {
 	FloatRatings = FloatRatings,
 	Waves = Waves,
 	WaveDamping = 5, -- how fast rafts settle into the wave's motion, per second
+	DriftDrag = 5, -- how hard water resists rafts moving sideways, per stud; higher makes them harder to shove
 }
