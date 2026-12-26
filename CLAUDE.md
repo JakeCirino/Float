@@ -60,6 +60,8 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   impacts are in `ReplicatedStorage.GunEffects`. The models are Roblox's Weapons Kit,
   without its scripts. Check that toolbox meshes load before using them: many are
   private to whoever uploaded them.
+- `Workspace.PropShowcase` displays every uploaded model. Its `Guns` folder has the new gun
+  models, assembled from their pieces. The game doesn't use them yet.
 - The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
   `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and
   walls tagged `ArenaWall` fade when they block the build camera.
@@ -90,6 +92,30 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   building.
 - Start new modules with `--!strict`. Use `task.wait`/`task.spawn`/`task.delay`,
   not the deprecated globals.
+
+## Uploading models to Roblox
+
+Upload `.glb` files from `assets/` with the Studio MCP tool `open_cloud_invoke`.
+
+- **Use the Windows path.** Studio runs in Wine (Vinegar), and only accepts the path as
+  its settings list it: `C:\users\<user>\Home\roblox\float\assets\guns\AK47_Body.glb`.
+  `Home` there is a link to the Linux home folder. The same file as `/home/...` or
+  `Z:\home\...` fails with "not a file or inside a directory shared with the Assistant",
+  even when the folder is approved.
+- **Don't trust `upload_directories` in `get_permissions`.** It can be empty while uploads
+  work. Try one file with the path above first. Only if that fails, ask the user to check
+  that `assets` is under **Local file access** in the MCP permissions, and how it's written.
+- **Get approval first.** Every upload is permanent on the owner's account.
+- **Upload:** `POST /assets/v1/assets`, with `assetType` `Model`, the owner's `userId` as the
+  creator, and the file as `fileContent`. Then `GET /assets/v1/operations/<id>` until it is
+  done, for the model ID.
+- **Get the mesh:** `AssetService:LoadAssetAsync(<model ID>)` in `execute_luau` returns a
+  model with one MeshPart, which has the mesh ID. Set its `TextureID` to the palette image
+  and its color to white. 1 Blender unit is 1 stud.
+- **Check one model before uploading the rest**, for size, facing and color. If the
+  viewport doesn't draw, compare the mesh with the `.glb` through `EditableMesh`: it
+  should be turned exactly half way round.
+- **Record the IDs** in the "Uploaded assets" table of the model's spec.
 
 ## Commands
 

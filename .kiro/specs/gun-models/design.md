@@ -2,8 +2,9 @@
 
 The 11 guns to model in Blender, split into pieces so that shooting and reloading can be
 animated in Roblox Studio, plus the shells, casings and clips those animations need.
-Status: all 11 guns and 7 extras are modeled and pass the file checks (2026-12-25). Nothing
-is uploaded, assembled in Studio or animated yet. See [As built](#as-built).
+Status: all 11 guns and 7 extras are modeled, pass the file checks and were uploaded on
+2026-12-26. They stand assembled in `Workspace.PropShowcase.Guns`. Nothing is rigged,
+animated or used by the game yet. See [As built](#as-built).
 
 **39 meshes:** 32 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
 same mesh as the AK47's, so only one of them needs uploading. Prices, damage and ammo counts are not here.
@@ -43,7 +44,7 @@ for all of its pieces together. Max is 1.5 × the target, rounded up to 50.
 | Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
 | `Kar98` | 0.45 × 1.15 × 5.55 | 0.45 × 5.55 × 1.15 | 1500 | 2250 | 2 | 2 | Black, Gray, Brown, Steel | Long wood stock, turned-down bolt handle, scope on high mounts |
-| `Barrett50` | 0.5 × 1.8 × 7.25 | 0.5 × 7.25 × 1.8 | 2400 | 3600 | 4 | 3 | Black, Gray, Sand, Mustard | Arrowhead muzzle brake, long box receiver, big scope, carry handle, folded bipod |
+| `Barrett50` | 0.5 × 1.65 × 7.25 | 0.5 × 7.25 × 1.65 | 2400 | 3600 | 4 | 3 | Black, Gray, Steel, Mustard | Arrowhead muzzle brake, slim receiver with vent slots, wedge-shaped magazine housing, open loop stock, big scope, folded bipod |
 
 ### LMGs (2)
 
@@ -217,7 +218,7 @@ against them and writes its files, so change the script and not the `.blend`.
 ## As built
 
 Every gun and extra is over its target and under its max, mostly from the insides that
-moving pieces uncover. Guns average 2,085 triangles, so 12 held guns are about 25k.
+moving pieces uncover. Guns average 2,112 triangles, so 12 held guns are about 25k.
 
 | Gun | Triangles | Notes for assembly and animation |
 | --- | ---: | --- |
@@ -229,11 +230,62 @@ moving pieces uncover. Guns average 2,085 triangles, so 12 held guns are about 2
 | AK47, RPK | 1890, 2352 | Same joints and travel, so they can share clips. Use `pivot` for joints: the magazines' centers differ |
 | M4A4 | 2744 | – |
 | Kar98 | 2060 | The scope is right above the opening, so rounds go in from the side and tip down |
-| Barrett50 | 2738 | The bolt handle sticks out only 0.09, since the muzzle brake fills the width |
+| Barrett50 | 3036 | No carry handle: the real one folds away when a scope is on. The bolt handle slides along the ejection port, and sticks out only 0.08, since the muzzle brake fills the width |
 | M240 | 3498 | Open the cover at least 30° before the belt moves, then lift the belt left and up before it goes down. Casings drop out of the bottom |
 
 SKS clip, relative to `Handle` in Studio axes, with the bolt back: `SksClip` at
 (0, 0.665, -0.755), `SksClipRounds` at (0, 0.665, -0.93), sliding down to (0, 0.022, -0.93).
+
+## Uploaded assets
+
+Set the props' `palette.png` (image `120309854658518`) as the `TextureID` of every mesh,
+with the part color white: the uploads don't carry a texture. Use the mesh ID for
+`MeshId`; the model ID is the asset in the owner's inventory. The RPK uses `AK47_Bolt`.
+
+All 39 were compared with their `.glb` files after uploading: size, facing, triangle
+count and palette swatches match.
+
+| Mesh | Model ID | Mesh ID |
+| --- | --- | --- |
+| `AK47_Body` | `111059982906015` | `134326158948470` |
+| `AK47_Bolt` | `136623506525839` | `126167543183148` |
+| `AK47_Magazine` | `122769285139329` | `118175374329631` |
+| `Barrett50_Barrel` | `82963266304017` | `71065275375997` |
+| `Barrett50_Body` | `139126590828901` | `80979012223184` |
+| `Barrett50_Bolt` | `116688879262005` | `137087991885491` |
+| `Barrett50_Magazine` | `94013442984888` | `134396119688879` |
+| `BigCasing` | `100513638734659` | `71942093159239` |
+| `Glock_Body` | `81129267725084` | `104860631358865` |
+| `Glock_Magazine` | `114875157887264` | `109134966374689` |
+| `Glock_Slide` | `114906663322177` | `92138285941341` |
+| `Kar98_Body` | `107749045133003` | `113472670889862` |
+| `Kar98_Bolt` | `105049933920018` | `119621967591001` |
+| `M1911_Body` | `91265745679343` | `139153902327227` |
+| `M1911_Hammer` | `118403358737763` | `71727899680176` |
+| `M1911_Magazine` | `124042262534684` | `100190130141672` |
+| `M1911_Slide` | `104361492447941` | `108707744109620` |
+| `M240_Belt` | `94792049299443` | `130808340335767` |
+| `M240_Body` | `125985176970613` | `122742003675670` |
+| `M240_Bolt` | `138637190987131` | `125964541361384` |
+| `M240_Cover` | `130899875779447` | `127323103757794` |
+| `M240_Magazine` | `125968204083860` | `92213447024058` |
+| `M4A4_Body` | `72650242629994` | `82416238612305` |
+| `M4A4_ChargingHandle` | `113312870919073` | `108153173108746` |
+| `M4A4_Magazine` | `109980966356847` | `130199292402659` |
+| `PistolCasing` | `114436444261299` | `114271217292588` |
+| `PumpShotgun_Body` | `84880042033576` | `111646075321139` |
+| `PumpShotgun_Pump` | `78840320797599` | `76824938137095` |
+| `RifleCasing` | `135249677911318` | `98091566203117` |
+| `RifleRound` | `92228263290865` | `122756260151090` |
+| `RPK_Body` | `135421996210190` | `96054196641876` |
+| `RPK_Magazine` | `93756533422160` | `121018369221149` |
+| `SemiShotgun_Body` | `131429671427311` | `85653907975355` |
+| `SemiShotgun_Bolt` | `115813923159667` | `128018441956055` |
+| `ShotgunShell` | `135682190570183` | `84216929572073` |
+| `SKS_Body` | `137897758946037` | `121396787339602` |
+| `SKS_Bolt` | `98172173973105` | `125777889763166` |
+| `SksClip` | `80296582145332` | `79289626151269` |
+| `SksClipRounds` | `127795365049859` | `139279922280786` |
 
 ## Done when
 
@@ -247,6 +299,7 @@ SKS clip, relative to `Handle` in Studio axes, with the bolt back: `SksClip` at
    and ejection port line up.
 
 Uploads are permanent on the owner's Roblox account, so get approval before each batch.
+How to upload is in the project's `CLAUDE.md`.
 
 ## To decide
 
