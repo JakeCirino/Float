@@ -54,7 +54,7 @@ for all of its pieces together. Max is 1.5 × the target, rounded up to 50.
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
 | `RPK` | 0.45 × 1.5 × 5.2 | 0.45 × 5.2 × 1.5 | 2000 | 3000 | 3 | 2 | Black, Gray, Rust, Mustard | Drum magazine, long barrel, club-shaped stock, folded bipod |
 | `M240` | 0.8 × 1.5 × 6.3 | 0.8 × 6.3 × 1.5 | 2800 | 4200 | 5 | 3 | Black, Gray, Olive, Mustard | Ammo belt into the left side, olive ammo box, carry handle, folded bipod |
-| `Minigun` | 0.95 × 1.5 × 5.3 | 0.95 × 5.3 × 1.5 | 3200 | 4800 | 3 | 4 | Black, Gray, Steel, Olive, Mustard | Six long barrels in a ring with two clamp discs, fat motor housing behind them, rear grip and a top carry handle, olive ammo box with a belt on the left |
+| `Minigun` | 0.95 × 1.5 × 5.3 | 0.95 × 5.3 × 1.5 | 3200 | 4800 | 3 | 4 | Black, Gray, Steel, Olive, Mustard | Six long barrels in a ring with two clamp discs, fat motor housing behind them, rear grip and a carry handle across the top, olive ammo box with a belt on the left |
 
 Batch 1 is the pilot. Its three guns cover the three main kinds of reload: magazine from
 the grip, one shell at a time, and a magazine that rocks in.
@@ -344,7 +344,7 @@ moving pieces uncover. Guns average 2,275 triangles, so 12 held guns are about 2
 | Kar98 | 2060 | The scope is right above the opening, so rounds go in from the side and tip down |
 | Barrett50 | 3036 | No carry handle: the real one folds away when a scope is on. The bolt handle slides along the ejection port, and sticks out only 0.08, since the muzzle brake fills the width |
 | M240 | 3498 | Open the cover at least 30° before the belt moves, then lift the belt left and up before it goes down. Casings drop out of the bottom |
-| Minigun | 4066 | Notes below |
+| Minigun | 4130 | Notes below |
 
 Minigun, in Studio axes:
 
@@ -357,6 +357,10 @@ Minigun, in Studio axes:
   housing and belt from the player. This way the barrels, housing, belt and box all show, and the
   arm comes in from below, behind the box.
 - `Eject` is a chute low on the right side, facing 38° down.
+- The carry handle's bar runs across the gun, on two posts standing on the flange. It ran along the gun
+  at first, which is the wrong way for a gun held at the hip. The size and position of `Body` did not
+  change, so the rig and clips still fit. **The new `Body` is not uploaded yet:** the IDs below are
+  still the old one.
 
 SKS clip, relative to `Handle` in Studio axes, with the bolt back: `SksClip` at
 (0, 0.665, -0.755), `SksClipRounds` at (0, 0.665, -0.93), sliding down to (0, 0.022, -0.93).

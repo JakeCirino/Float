@@ -1,11 +1,11 @@
 """Handheld minigun, after the M134: six barrels in a ring, a fat round housing with cooling
-grooves, a drive motor slung under it, a pistol grip at the rear, a carry handle on top, and
-an olive ammo box on the left with a short brass belt.
+grooves, a drive motor slung under it, a pistol grip at the rear, a carry handle across the
+top, and an olive ammo box on the left with a short brass belt.
 
 Everything here is modeled around the spin axis at x = 0 and shifted by GUN_X at the very
 end, because the ammo box makes the size box lopsided.
 
-Along the length: grip -2.4, housing -1.78 to -0.3, carry handle -1.66 to -1.0, belt and
+Along the length: grip -2.4, housing -1.78 to -0.3, carry handle across it at -1.15, belt and
 box around -0.78, spinning cluster -0.42 to 2.65 with clamp discs at 1.1 and 2.3.
 """
 
@@ -35,7 +35,7 @@ BELT = [  # (x, z) of each round, from the innermost one down to the box
 BOX_X, BOX_Y, BOX_Z = (-0.65, -0.17), (FEED_Y - 0.3, FEED_Y + 0.3), (-0.72, -0.21)
 MOUTH_X = (-0.61, -0.25)  # opening in the top of the box
 
-HANDLE_Z = 0.69
+HANDLE_Y, HANDLE_Z = -1.15, 0.69
 GRIP_Y = -2.4
 
 
@@ -64,7 +64,7 @@ def stud(r, h, angle, radius, y, color):
 
 g = Gun("Minigun")
 g.point("Grip", (GUN_X, GRIP_Y, -0.16))
-g.point("LeftHand", (GUN_X, -1.33, HANDLE_Z))
+g.point("LeftHand", (GUN_X, HANDLE_Y, HANDLE_Z))
 g.point("Muzzle", (GUN_X, 2.65, AXIS))
 
 # ---------------------------------------------------------------------- Body
@@ -101,12 +101,14 @@ for y in (-1.02, -0.56):  # bolts along the receiver
     for angle in (12, 50, 130):
         body.add(stud(0.03, 0.016, angle, R * 0.985, y, "Steel"))
 
-# carry handle: two posts and a ribbed bar, with room for a hand under it. It is this far
-# back because the left arm would hide the barrels in first person if it were over the belt
-for y, lean in ((-1.655, 0.04), (-1.0, -0.04)):
-    body.add(loft([[(sx * 0.05, y + d + sy * 0.045, z) for sx, sy in ((1, -1), (1, 1), (-1, 1), (-1, -1))]
-                   for z, d in ((AXIS + 0.22, 0), (0.56, 0), (0.75, lean))], "Gray").bevel(0.015, where=lambda c, d: c.z > 0.4))
-body.add(lathe([(0.04, -1.64), (0.04, -1.56), (0.055, -1.54), (0.048, -1.435), (0.055, -1.33), (0.048, -1.225), (0.055, -1.12), (0.04, -1.1), (0.04, -1.02)], 8, "Y", "Black", phase=0.5).move(0, 0, HANDLE_Z))
+# carry handle: a ribbed bar across the gun, so a hand at the hip can hold it, on two posts
+# that stand on the flange either side
+for side in (-1, 1):
+    body.add(loft([[(side * x + sx * 0.032, HANDLE_Y + sy * w, z) for sx, sy in ((1, -1), (1, 1), (-1, 1), (-1, -1))]
+                   for z, x, w in ((AXIS + 0.12, 0.215, 0.065), (0.42, 0.262, 0.06), (0.6, 0.262, 0.05), (0.75, 0.25, 0.045))], "Gray")
+             .bevel(0.015, where=lambda c, d: c.z > 0.3))
+body.add(lathe([(0.04, -0.245), (0.04, -0.21), (0.055, -0.195), (0.048, -0.13), (0.055, -0.065), (0.048, 0), (0.055, 0.065), (0.048, 0.13), (0.055, 0.195), (0.04, 0.21), (0.04, 0.245)],
+               8, "X", "Black", phase=0.5).move(0, HANDLE_Y, HANDLE_Z))
 
 # drive motor under the housing, on a saddle
 MOTOR_X, MOTOR_Z = 0.09, AXIS - 0.37
