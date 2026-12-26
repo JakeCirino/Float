@@ -10,6 +10,8 @@ local templates = ReplicatedStorage:WaitForChild("GunEffects")
 local FLASH_SECONDS = 0.05
 local TRACER_SECONDS = 0.07
 local BURST_SECONDS = 3 -- long enough for the sounds to finish
+local CASING_SECONDS = 1.5
+local CASING_SPEED = 9 -- studs per second
 
 local GunEffects = {}
 
@@ -21,6 +23,26 @@ function GunEffects.fire(handle: any)
 	task.delay(FLASH_SECONDS, function()
 		handle.Flash.Enabled = false
 	end)
+end
+
+-- The trigger of a gun with nothing left to load.
+function GunEffects.click()
+	templates.Click:Play()
+end
+
+-- Throws a casing out of the gun in view, along the X axis of its Eject attachment.
+function GunEffects.eject(handle: any, casing: string, thrower: Model?)
+	local from = handle.Eject.WorldCFrame :: CFrame
+	local part = templates.Casings[casing]:Clone() :: BasePart
+	part.CFrame = from
+	part.Parent = workspace
+	-- It starts out moving with the player, or they would run into it.
+	local root = thrower and thrower.PrimaryPart
+	local carried = if root then root.AssemblyLinearVelocity else Vector3.zero
+	local throw = from.XVector + from.YVector * 0.5 + from.ZVector * (0.4 * math.random())
+	part:ApplyImpulse((carried + throw * CASING_SPEED) * part.AssemblyMass)
+	part:ApplyAngularImpulse(from.YVector * -20 * part.AssemblyMass * part.Size.Z ^ 2)
+	Debris:AddItem(part, CASING_SECONDS)
 end
 
 function GunEffects.tracer(from: Vector3, to: Vector3)

@@ -17,6 +17,7 @@ local GunAnimations = {}
 
 GunAnimations.Defs = GunClips
 GunAnimations.Preview = require(script.Preview)
+GunAnimations.install = require(script.Install)
 
 local function replace(parent: Instance, name: string, class: string): Instance
 	local old = parent:FindFirstChild(name)
@@ -27,6 +28,22 @@ local function replace(parent: Instance, name: string, class: string): Instance
 	new.Name = name
 	new.Parent = parent
 	return new
+end
+
+-- Writes only some of a gun's clips, and leaves its rig and other clips alone.
+function GunAnimations.buildClips(id: string, names: { string })
+	local folder = (ServerStorage :: any).RBX_ANIMSAVES[id]
+	local def = GunClips[id]
+	local data = require((script :: any).data[id]) :: any
+	for _, clip in def.clips do
+		if table.find(names, clip.name) then
+			local old = folder:FindFirstChild(clip.name)
+			if old then
+				old:Destroy()
+			end
+			ClipBuilder.build(clip, def.gun, data).Parent = folder
+		end
+	end
 end
 
 -- `eyes` says where each rig's camera goes. Guns that aren't in it are left alone.

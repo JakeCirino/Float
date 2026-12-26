@@ -1,17 +1,20 @@
 --!strict
--- Shoots the gun the player is holding, and shows everyone's shots.
+-- Shoots and reloads the gun the player is holding, and shows everyone's shots.
 --
--- The flash, sound and kick of the player's own gun happen right away. What it hit is
--- up to the server, so tracers, holes and hit marks wait for its answer: see Guns.
+-- The flash, sound, kick, ammo and animations of the player's own gun don't wait for the
+-- server: GunState runs here as well as there. What a shot hit is up to the server, so
+-- tracers, holes and hit marks wait for its answer: see Guns.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(shared:WaitForChild("Config"))
 local GunEffects = require(script.Parent:WaitForChild("GunEffects"))
 local GunGui = require(script.Parent:WaitForChild("GunGui"))
 local GunRules = require(shared:WaitForChild("GunRules"))
+local GunState = require(shared:WaitForChild("GunState"))
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel"))
 local WaveMotion = require(shared:WaitForChild("WaveMotion"))
 
@@ -19,31 +22,68 @@ local remotes = shared:WaitForChild("Remotes") :: any
 local player = Players.LocalPlayer
 local Result = GunRules.Result
 
-local readyAt = 0 -- os.clock() when the gun can shoot again
-local pressed = false -- a press that hasn't been shot yet, so quick taps count
+-- Every gun this machine has held, by its Tool. The server hands out new Tools with full
+-- ammo, so old ones are forgotten along with theirs.
+local guns: { [Tool]: GunState.Gun } = setmetatable({}, { __mode = "k" }) :: any
+local held: Tool? = nil
+local pressed = false -- a press that hasn't been dealt with yet, so quick taps count
 
 local GunController = {}
 
-local function createShootAction(): (InputContext, InputAction)
-	local context = Instance.new("InputContext")
-	context.Name = "GunContext"
-	context.Enabled = false
+local function addAction(
+	context: InputContext, name: string, keys: { Enum.KeyCode }, button: GuiButton?, type: Enum.InputActionType?
+): InputAction
 	local action = Instance.new("InputAction")
-	action.Name = "Shoot"
-	action.Type = Enum.InputActionType.Bool
-	for _, key in { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 } do
+	action.Name = name
+	action.Type = type or Enum.InputActionType.Bool
+	for _, key in keys do
 		local binding = Instance.new("InputBinding")
 		binding.Name = key.Name
 		binding.KeyCode = key
 		binding.Parent = action
 	end
-	local touch = Instance.new("InputBinding")
-	touch.Name = "Button"
-	touch.UIButton = GunGui.shootButton
-	touch.Parent = action
+	if button then
+		local touch = Instance.new("InputBinding")
+		touch.Name = "Button"
+		touch.UIButton = button
+		touch.Parent = action
+	end
 	action.Parent = context
+	return action
+end
+
+local function createContext(name: string): InputContext
+	local context = Instance.new("InputContext")
+	context.Name = name
+	context.Enabled = false
 	context.Parent = ReplicatedStorage
-	return context, action
+	return context
+end
+
+-- Takes out the next gun, or the one before, cheapest first. The hotbar has no slot for
+-- the 11th gun, so this is the way to it.
+local function switchGun(step: number)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if not humanoid or not backpack then
+		return
+	end
+	local carried: { Tool } = {}
+	local current = 0
+	for _, def in Config.Guns do
+		local inHand = held ~= nil and held.Name == def.id
+		local tool = if inHand then held else backpack:FindFirstChild(def.id) :: Tool?
+		if tool then
+			table.insert(carried, tool)
+			current = if inHand then #carried else current
+		end
+	end
+	if #carried == 0 then
+		return
+	end
+	local index = if current == 0 and step < 0 then #carried else (current - 1 + step) % #carried + 1
+	humanoid:EquipTool(carried[index])
 end
 
 -- The handle to show another player's shot from, or the one in view for our own.
@@ -93,35 +133,117 @@ local function showShot(
 	end
 end
 
+-- Everything about a shot that doesn't depend on what it hits.
+local function fire(gun: GunState.Gun, handle: BasePart)
+	local def = gun.def
+	local look = workspace.CurrentCamera.CFrame
+	remotes.Shoot:FireServer(look.Position, look.LookVector)
+	GunEffects.fire(handle)
+	Viewmodel.kick(def.kick)
+	local shotAt = gun.shotAt
+	task.delay(Viewmodel.getMark("Fire", "Eject") or 0, function()
+		-- Guns that are cycled by hand throw it out well after the shot.
+		if gun.shotAt == shotAt and Viewmodel.getHandle() == handle then
+			GunEffects.eject(handle, def.casing, player.Character)
+		end
+	end)
+end
+
+local function pose(gun: GunState.Gun, now: number)
+	local clip, elapsed = GunState.getClip(gun, now)
+	if clip == "Fire" and gun.def.locksOpen and gun.loaded == 0 then
+		elapsed = math.min(elapsed, Viewmodel.getMark("Fire", "Eject") or 0)
+	end
+	Viewmodel.pose(clip, elapsed)
+end
+
 function GunController.start()
 	GunGui.start()
-	local context, action = createShootAction()
-	action.Pressed:Connect(function()
+	local gunContext = createContext("GunContext")
+	local shootAction = addAction(gunContext, "Shoot", { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 }, GunGui.shootButton)
+	local reloadAction = addAction(gunContext, "Reload", { Enum.KeyCode.R, Enum.KeyCode.ButtonX }, GunGui.reloadButton)
+	-- On even with empty hands, to take out the first gun.
+	local switchContext = createContext("GunSwitchContext")
+	local wheelAction = addAction(switchContext, "Wheel", { Enum.KeyCode.MouseWheel }, nil, Enum.InputActionType.Direction1D)
+	local nextAction = addAction(switchContext, "Next", { Enum.KeyCode.DPadRight })
+	local previousAction = addAction(switchContext, "Previous", { Enum.KeyCode.DPadLeft })
+
+	shootAction.Pressed:Connect(function()
 		pressed = true
 	end)
+	reloadAction.Pressed:Connect(function()
+		local gun = held and guns[held]
+		if gun and GunState.startReload(gun, os.clock()) then
+			remotes.Reload:FireServer()
+		end
+	end)
+	wheelAction.StateChanged:Connect(function(value: any)
+		if value ~= 0 then
+			switchGun(if value > 0 then -1 else 1)
+		end
+	end)
+	nextAction.Pressed:Connect(function()
+		switchGun(1)
+	end)
+	previousAction.Pressed:Connect(function()
+		switchGun(-1)
+	end)
 
-	RunService.Heartbeat:Connect(function()
-		local handle = Viewmodel.getHandle()
-		local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
-		local def = if handle and tool then GunRules.getDef(tool.Name) else nil
-		if context.Enabled ~= (def ~= nil) then
-			context.Enabled = def ~= nil
-			GunGui.setShown(def ~= nil)
+	-- Before animations are worked out, so that a pose shows in this very frame.
+	RunService.PreAnimation:Connect(function()
+		local now = os.clock()
+		local character = player.Character
+		local tool = character and character:FindFirstChildOfClass("Tool")
+		local def = if tool and player:GetAttribute("InRound") then GunRules.getDef(tool.Name) else nil
+		local current = if def then tool else nil
+		if current ~= held then
+			local old = held and guns[held]
+			if old then
+				GunState.putAway(old, now)
+			end
+			held = current
+			if current and def then
+				guns[current] = guns[current] or GunState.create(def)
+				GunState.draw(guns[current], now)
+			end
 		end
 
-		local wantsShot = pressed or (def ~= nil and def.automatic and action:GetState() :: boolean)
+		local gun = held and guns[held]
+		local handle = gun and Viewmodel.getHandle()
+		switchContext.Enabled = player:GetAttribute("InRound") == true
+		if gunContext.Enabled ~= (handle ~= nil) then
+			gunContext.Enabled = handle ~= nil
+			GunGui.setShown(handle ~= nil)
+		end
+		local tapped = pressed
 		pressed = false
-		if not def or not wantsShot or os.clock() < readyAt then
+		if not gun or not handle then
 			return
 		end
-		readyAt = os.clock() + def.cooldown
-		local look = workspace.CurrentCamera.CFrame
-		remotes.Shoot:FireServer(look.Position, look.LookVector)
-		GunEffects.fire(handle)
-		Viewmodel.kick(def.kick)
+
+		GunState.advance(gun, now)
+		local wantsShot = tapped or (gun.def.automatic and shootAction:GetState() :: boolean)
+		if wantsShot and GunState.shoot(gun, now, 0) then
+			fire(gun, handle)
+		elseif tapped then
+			local rounds = GunState.stopReload(gun, now)
+			if rounds then
+				remotes.StopReload:FireServer(rounds)
+			elseif gun.loaded == 0 and not gun.reload and now >= gun.readyAt then
+				GunEffects.click()
+			end
+		end
+		pose(gun, now)
+		GunGui.setAmmo(gun.loaded, gun.spare)
 	end)
 
 	remotes.ShotFired.OnClientEvent:Connect(showShot)
+	remotes.SyncGun.OnClientEvent:Connect(function(tool: Tool?, packed: GunState.Packed)
+		local gun = tool and guns[tool]
+		if gun then
+			GunState.apply(gun, packed, os.clock())
+		end
+	end)
 end
 
 return GunController

@@ -1,6 +1,6 @@
 --!strict
--- The crosshair, the mark that shows a hit, and the touch Shoot button. The layouts are
--- StarterGui.CrosshairGui and StarterGui.ShootGui in the place.
+-- The crosshair, the mark that shows a hit, the ammo count, and the touch buttons. The
+-- layouts are StarterGui.CrosshairGui, AmmoGui and ShootGui in the place.
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -9,22 +9,27 @@ local GunRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local crosshairGui = playerGui:WaitForChild("CrosshairGui") :: any
+local ammoGui = playerGui:WaitForChild("AmmoGui") :: any
 local shootGui = playerGui:WaitForChild("ShootGui") :: any
 local hitMarker = crosshairGui.HitMarker
 
 local HIT_SECONDS = 0.12
 local DAMAGED_COLOR = Color3.fromHex("#F2F2EC")
 local DESTROYED_COLOR = Color3.fromHex("#FF6B62")
+local EMPTY_COLOR = DESTROYED_COLOR
 
 local shown = false
 local hits = 0
+local ammoColor = ammoGui.Ammo.TextColor3 :: Color3
 
 local GunGui = {}
 
 GunGui.shootButton = shootGui.Shoot :: GuiButton
+GunGui.reloadButton = shootGui.Reload :: GuiButton
 
 local function update()
 	crosshairGui.Enabled = shown
+	ammoGui.Enabled = shown
 	shootGui.Enabled = shown and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	UserInputService.MouseIconEnabled = not shown -- it would cover the crosshair
 end
@@ -32,6 +37,11 @@ end
 function GunGui.setShown(on: boolean)
 	shown = on
 	update()
+end
+
+function GunGui.setAmmo(loaded: number, spare: number)
+	ammoGui.Ammo.Text = `{loaded} / {spare}`
+	ammoGui.Ammo.TextColor3 = if loaded == 0 then EMPTY_COLOR else ammoColor
 end
 
 -- Marks what a shot did, going by its best pellet.

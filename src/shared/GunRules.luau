@@ -2,10 +2,7 @@
 -- The rules of guns that don't need Roblox.
 
 local Config = require("./Config")
-
--- Seconds a shot may arrive early, since messages from a player don't arrive as evenly
--- as they were sent.
-local EARLY_SECONDS = 0.1
+local GunState = require("./GunState")
 
 local defsById: { [string]: Config.GunDef } = {}
 for _, def in Config.Guns do
@@ -27,18 +24,20 @@ function GunRules.getDef(id: string): Config.GunDef?
 	return defsById[id]
 end
 
-function GunRules.damagePerSecond(def: Config.GunDef): number
-	return def.damage * def.pellets / def.cooldown
+-- What one shot does if every pellet hits.
+function GunRules.damagePerShot(def: Config.GunDef): number
+	return def.damage * def.pellets
 end
 
--- Checks a shot against the time the player can next shoot. Returns when they can
--- shoot after it, or nil if it is too soon. Shots that come early push the next one
--- back, so nobody can shoot faster than the cooldown for long.
-function GunRules.tryShot(now: number, readyAt: number, cooldown: number): number?
-	if now < readyAt - EARLY_SECONDS then
-		return nil
-	end
-	return math.max(now, readyAt) + cooldown
+-- Until the magazine is empty.
+function GunRules.burstDamage(def: Config.GunDef): number
+	return GunRules.damagePerShot(def) / def.cooldown
+end
+
+-- Per second, counting the reload after every magazine.
+function GunRules.sustainedDamage(def: Config.GunDef): number
+	local seconds = def.magazine * def.cooldown + GunState.reloadSeconds(def, def.magazine)
+	return GunRules.damagePerShot(def) * def.magazine / seconds
 end
 
 return GunRules

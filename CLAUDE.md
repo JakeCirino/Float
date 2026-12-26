@@ -18,10 +18,12 @@ A round has two phases:
 Before each round, players wait in the lobby. Players who die go back there.
 Being in the water slowly drains health, and health never comes back during a round.
 
-Two things should stay true as features are added:
+Three things should stay true as features are added:
 
 - **The raft is the player's lifeline.** Damage to a raft should matter: losing
   parts makes it float worse, and losing enough of them sinks it.
+- **Weapons only hurt rafts.** Shots pass through players and never cost them health.
+  Players can carry as many guns as they can pay for.
 - **Money is a trade-off.** Spending on weapons means spending less on the raft.
   Neither should be the right answer every time.
 
@@ -36,7 +38,6 @@ Ask before building something that depends on one of these. Once one is
 decided, move it into the rules above.
 
 - Where money comes from, and whether anything carries over between rounds
-- Whether weapons hurt players directly, or only their rafts
 - Whether running out of time is the final answer to a stalemate, and the length of
   the flood (60 seconds for now)
 
@@ -53,17 +54,19 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
 
 - Raft part meshes are in `ReplicatedStorage.PropMeshes` in the place, not in `src/`.
   Every part in `Config.luau` needs one.
-- The first person arms are `ReplicatedStorage.Viewmodel` in the place. Its `Eye` part
-  is where the camera goes, looking along -Z. Move the arms relative to it.
-- Guns are the Tools in `ReplicatedStorage.Guns`, one for each gun in `Config.luau`. They
-  sit where they are held in first person, relative to the same `Eye`. Their tracers and
-  impacts are in `ReplicatedStorage.GunEffects`. The models are Roblox's Weapons Kit,
-  without its scripts. Check that toolbox meshes load before using them: many are
-  private to whoever uploaded them.
-- `Workspace.PropShowcase` displays every uploaded model. Its `Guns` folder has the new gun
-  models, assembled from their pieces, and `GunRigs` has them rigged with first person arms.
-  Their animations are in `ServerStorage.RBX_ANIMSAVES`, written by `assets/guns/animations`.
-  The game doesn't use any of these yet.
+- The first person arms are `ReplicatedStorage.Viewmodel` in the place, for empty hands. Its
+  `Eye` part is where the camera goes, looking along -Z.
+- Each gun in `Config.luau` has two models in the place: a rig in `ReplicatedStorage.GunRigs`,
+  with the gun, both arms and its `Clips`, for first person, and a Tool in
+  `ReplicatedStorage.Guns`, for everyone else. Don't edit them by hand:
+  `assets/guns/animations` makes both (`install`), from the rigs in
+  `Workspace.PropShowcase.GunRigs`, the clips in `ServerStorage.RBX_ANIMSAVES`, and
+  `GunLook.luau` for sounds and flashes.
+- `GunState.luau` counts ammo and times reloads. The server and the player's machine both run
+  it, so change it there and never in only one of them.
+- Tracers, impacts, casings and the empty click are in `ReplicatedStorage.GunEffects`. Check
+  that toolbox assets load before using them: many are private to whoever uploaded them.
+- `Workspace.PropShowcase` displays every uploaded model.
 - The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
   `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and
   walls tagged `ArenaWall` fade when they block the build camera.

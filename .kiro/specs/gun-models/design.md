@@ -4,11 +4,11 @@ The 11 guns to model in Blender, split into pieces so that shooting and reloadin
 animated in Roblox Studio, plus the shells, casings and clips those animations need.
 Status: all 11 guns and 7 extras are modeled, pass the file checks and were uploaded on
 2026-12-26. They stand assembled in `Workspace.PropShowcase.Guns`. All 11 are rigged and
-animated too, with 39 clips, but the clips aren't published and the game doesn't use any
-of it yet. See [As built](#as-built) and [Animations as built](#animations-as-built).
+animated too, with 45 clips, and the game uses them. The clips aren't published yet. See [As built](#as-built) and [Animations as built](#animations-as-built).
 
 **39 meshes:** 32 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
-same mesh as the AK47's, so only one of them needs uploading. Prices, damage and ammo counts are not here.
+same mesh as the AK47's, so only one of them needs uploading. Prices, damage and ammo
+counts are in [gun-stats](../gun-stats/requirements.md).
 
 Guns follow every rule in [the raft prop spec](../raft-props/design.md) (axes, watertight
 meshes, quads, flat palette colors) except where this file says otherwise.
@@ -230,7 +230,9 @@ Seconds. A gun's `cooldown` can't be shorter than its Fire.
   `MagIn`, `ShellIn`, `BoltBack`, `BoltForward` and so on. `MagDrop` on the pistols is when
   the old magazine is out of view, so a loose one can be dropped from there.
 - **Empty guns:** the M1911, Glock, Semi Shotgun and SKS start reloading with the slide or
-  bolt already back. To match, freeze Fire at its `Eject` marker on the last shot.
+  bolt already back. To match, the game freezes Fire at its `Eject` marker on the last shot.
+  With rounds left it plays `EarlyReload` (or `EarlyReloadStart` and so on), as long as the usual
+  clip but with the slide or bolt closed.
 - **One at a time:** play `ReloadStart`, `ReloadLoop` once per round, then `ReloadEnd`.
 - **M1911 hammer:** the rig's rest is cocked, unlike the model's. Fire drops it, and the
   slide cocks it again.
@@ -238,16 +240,25 @@ Seconds. A gun's `cooldown` can't be shorter than its Fire.
 - **Spare rounds and clips** are inside the stock until a hand has them, so nothing has to
   be hidden by code.
 
-### Code this will need
+### In the game
 
-Not part of the modeling work:
+`Install.luau` puts a gun in `ReplicatedStorage.GunRigs` and `ReplicatedStorage.Guns`, with the
+sound and flash from `GunLook.luau`. After changing a clip, with `sync.sh on`:
 
-- `Viewmodel.luau` places every gun part itself each frame, which would override the
-  joints. It should move only the rig's root, with the other parts unanchored.
-- It also stretches the arms to reach the gun. They need a fixed length, long enough for
-  the shoulders to stay out of view.
-- Guns have no ammo or reload yet: the server would have to count rounds and time reloads.
-- The guns in `ReplicatedStorage.Guns` use WeldConstraints, which can't be animated.
+```lua
+local GA = require(game.ReplicatedStorage.Shared.GunAnimations:Clone())
+GA.buildClips("SKS", { "EarlyReload" }) -- only these clips, unlike build()
+GA.install("SKS")
+```
+
+`Viewmodel.luau` moves only the rig's root, and poses the clip that `GunState.luau` says.
+
+**The clips aren't published.** Each is an `Animation` with an empty `AnimationId` and its
+KeyframeSequence inside. Studio plays that, but a live game can't: guns would work without
+moving. Publish all 45 and fill in the IDs before release. Installing a gun again empties them.
+
+Known flaws: the Pump Shotgun's stock pokes through the right forearm, a round sticks out of the
+Kar98's stock for a moment at the start of each `ReloadLoop`, and reloads are silent.
 
 ## Files
 
@@ -355,7 +366,6 @@ How to upload is in the project's `CLAUDE.md`.
 - **RPK drum:** it faces sideways, to fit the 0.45 width. The real one faces forward and
   would need a width of about 0.8.
 
-- **SMG:** the game has one now, but it isn't on this list. Drop it, or add a 12th gun?
 - **Scopes:** the Kar98 and Barrett have them, but the game has no aiming or zoom. They
   are decoration until it does.
 - **Other players' view:** should they see reloads? That needs a second set of

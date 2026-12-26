@@ -76,8 +76,62 @@ end
 
 ---------------------------------------------------------------------- pistols
 
--- `out` is how far the magazine slides along the grip to come clear of it.
-local function pistol(def: { hold: Vector3, cocked: { [string]: number }?, travel: number, out: Vector3, grab: Vector3, fire: number }): Def
+type Pistol = {
+	hold: Vector3,
+	cocked: { [string]: number }?,
+	travel: number,
+	out: Vector3, -- how far the magazine slides along the grip to come clear of it
+	grab: Vector3,
+	fire: number,
+}
+
+-- Reload starts with the slide locked back. EarlyReload is for when rounds remain: the
+-- slide stays shut, so only the magazine is swapped.
+local function pistolReload(def: Pistol, early: boolean): Clip
+	local reload = new(if early then "EarlyReload" else "Reload", 1.6)
+	local up = tilt(v(-0.1, 0.5, 0), 16, 22, -52)
+	reload.gun = {
+		{ t = 0, to = REST },
+		{ t = 0.22, to = up },
+		{ t = 0.86, to = up, ease = "Out" },
+		{ t = 0.92, to = up * tilt(v(0, 0.07, 0), 3, 0, 0) }, -- the magazine slams home
+		{ t = 1.6, to = REST },
+	}
+	reload.marks = { MagOut = 0.14, MagDrop = 0.45, MagIn = 0.9 }
+	if early then
+		table.insert(reload.gun, { t = 1.25, to = tilt(v(-0.04, 0.1, 0.02), 4, 5, -7) })
+	else
+		local lowered = tilt(v(-0.08, 0.22, 0.03), 9, 12, -14)
+		table.insert(reload.gun, { t = 1.06, to = lowered, ease = "InOut" })
+		table.insert(reload.gun, { t = 1.2, to = lowered, ease = "Out" })
+		table.insert(reload.gun, { t = 1.25, to = tilt(v(-0.07, 0.19, -0.03), 5, 10, -11) }) -- the slide too
+		reload.pieces.Slide = {
+			{ t = 0, to = move(0, 0, def.travel), ease = "Hold" },
+			{ t = 1.2, to = move(0, 0, def.travel), ease = "In" },
+			{ t = 1.25, to = REST },
+		}
+		reload.marks.SlideForward = 1.25
+	end
+	local clear = CFrame.new(def.out)
+	reload.left = { { t = 0 }, { t = 0.3, to = { eye = POCKET } } }
+	reload.pieces.Magazine = {
+		{ t = 0, to = REST, ease = "Hold" },
+		{ t = 0.14, to = REST, ease = "In" },
+		{ t = 0.28, to = clear, ease = "Linear" },
+		{ t = 0.45, to = { eye = v(0.5, -4, -1.9), grab = def.grab }, ease = "Hold" }, -- falls out of view
+	}
+	carry(reload, "Magazine", "left", def.grab, {
+		{ t = 0.5, to = { eye = POCKET, grab = def.grab }, ease = "Out" },
+		{ t = 0.76, to = clear * move(0, -0.08, 0.02), ease = "InOut" },
+		{ t = 0.9, to = REST },
+	})
+	-- Out from under the grip, then back to holding it.
+	table.insert(reload.left, { t = 1.0, to = def.grab + v(-0.15, -0.15, 0.05) })
+	table.insert(reload.left, { t = 1.25 })
+	return reload
+end
+
+local function pistol(def: Pistol): Def
 	local fire = new("Fire", def.fire)
 	local open = if def.cocked then 1 / 60 else 0 -- after the hammer has fallen
 	fire.pieces.Slide = {
@@ -98,42 +152,10 @@ local function pistol(def: { hold: Vector3, cocked: { [string]: number }?, trave
 	end
 	fire.marks.Eject = open + 2 / 60
 
-	local reload = new("Reload", 1.6)
-	local up = tilt(v(-0.1, 0.5, 0), 16, 22, -52)
-	reload.gun = {
-		{ t = 0, to = REST },
-		{ t = 0.22, to = up },
-		{ t = 0.86, to = up, ease = "Out" },
-		{ t = 0.92, to = up * tilt(v(0, 0.07, 0), 3, 0, 0) }, -- the magazine slams home
-		{ t = 1.06, to = tilt(v(-0.08, 0.22, 0.03), 9, 12, -14), ease = "InOut" },
-		{ t = 1.2, to = tilt(v(-0.08, 0.22, 0.03), 9, 12, -14), ease = "Out" },
-		{ t = 1.25, to = tilt(v(-0.07, 0.19, -0.03), 5, 10, -11) }, -- the slide too
-		{ t = 1.6, to = REST },
+	return {
+		gun = { hold = def.hold, cocked = def.cocked },
+		clips = { fire, pistolReload(def, false), pistolReload(def, true), equip(0.4, true) },
 	}
-	-- Empty, so the slide starts locked back.
-	reload.pieces.Slide = {
-		{ t = 0, to = move(0, 0, def.travel), ease = "Hold" },
-		{ t = 1.2, to = move(0, 0, def.travel), ease = "In" },
-		{ t = 1.25, to = REST },
-	}
-	local clear = CFrame.new(def.out)
-	reload.left = { { t = 0 }, { t = 0.3, to = { eye = POCKET } } }
-	reload.pieces.Magazine = {
-		{ t = 0, to = REST, ease = "Hold" },
-		{ t = 0.14, to = REST, ease = "In" },
-		{ t = 0.28, to = clear, ease = "Linear" },
-		{ t = 0.45, to = { eye = v(0.5, -4, -1.9), grab = def.grab }, ease = "Hold" }, -- falls out of view
-	}
-	carry(reload, "Magazine", "left", def.grab, {
-		{ t = 0.5, to = { eye = POCKET, grab = def.grab }, ease = "Out" },
-		{ t = 0.76, to = clear * move(0, -0.08, 0.02), ease = "InOut" },
-		{ t = 0.9, to = REST },
-	})
-	-- Out from under the grip, then back to holding it.
-	table.insert(reload.left, { t = 1.0, to = def.grab + v(-0.15, -0.15, 0.05) })
-	table.insert(reload.left, { t = 1.25 })
-	reload.marks = { MagOut = 0.14, MagDrop = 0.45, MagIn = 0.9, SlideForward = 1.25 }
-	return { gun = { hold = def.hold, cocked = def.cocked }, clips = { fire, reload, equip(0.4, true) } }
 end
 
 ---------------------------------------------------------------------- box magazines
@@ -284,13 +306,26 @@ local function semiShotgun(): Def
 	cycle(fire, "Bolt", 0.45, 0.05, 0.2)
 
 	local rest = CFrame.new(0, 0.47, 0.55)
-	local start, loop, finish = shells({
-		port = v(0, 0.23, -1.05),
-		tube = v(0, 0.38, -1.55),
-		rest = rest,
-		tilt = tilt(v(-0.2, 0.05, 0.1), 16, 14, -62),
-	})
+	local function load(): (Clip, Clip, Clip)
+		return shells({
+			port = v(0, 0.23, -1.05),
+			tube = v(0, 0.38, -1.55),
+			rest = rest,
+			tilt = tilt(v(-0.2, 0.05, 0.1), 16, 14, -62),
+		})
+	end
+	-- With shells left the bolt is closed, so the gun just goes back to the left hand.
+	local earlyStart, earlyLoop, earlyFinish = load()
+	for _, clip in { earlyStart, earlyLoop, earlyFinish } do
+		clip.name = "Early" .. clip.name
+	end
+	table.insert(earlyFinish.left, { t = 0.34 })
+	table.insert(earlyFinish.gun, { t = 0.34, to = tilt(v(-0.07, 0.02, 0.03), 5, 5, -16), ease = "Out" })
+	table.insert(earlyFinish.gun, { t = 0.52, to = tilt(v(0, -0.03, 0.02), -1, 0, 2) })
+	table.insert(earlyFinish.gun, { t = 0.8, to = REST })
+
 	-- Empty, so the bolt is locked open until the right hand hits its release.
+	local start, loop, finish = load()
 	local back = move(0, 0, 0.45)
 	start.pieces.Bolt = { { t = 0, to = back, ease = "Hold" }, { t = 0.35, to = back } }
 	loop.pieces.Bolt = { { t = 0, to = back, ease = "Hold" }, { t = 0.55, to = back } }
@@ -309,7 +344,7 @@ local function semiShotgun(): Def
 	finish.marks.BoltForward = 0.39
 	return {
 		gun = { hold = v(0.75, -1.15, -1.95), spares = { Shell = { mesh = "ShotgunShell", rest = rest } } },
-		clips = { fire, start, loop, finish, equip(0.5, true) },
+		clips = { fire, start, loop, finish, earlyStart, earlyLoop, earlyFinish, equip(0.5, true) },
 	}
 end
 
@@ -406,16 +441,22 @@ end
 
 ---------------------------------------------------------------------- the others
 
-local function sks(): Def
-	local fire = new("Fire", 0.15)
-	cycle(fire, "Bolt", 0.5, 2 / 60, 0.15)
+-- The SKS's clip and its rounds lie along the stock, inside it, until they are needed.
+local SKS_CLIP = CFrame.new(0, -0.14, 0.7) * turn(-90, 0, 0)
+local SKS_ROUNDS = CFrame.new(0, -0.16, 0.74) * turn(-102, 0, 0)
 
-	-- The clip and its rounds lie along the stock, inside it, until they are needed.
-	local clipRest = CFrame.new(0, -0.14, 0.7) * turn(-90, 0, 0)
-	local roundsRest = CFrame.new(0, -0.16, 0.74) * turn(-102, 0, 0)
+-- `early` is with rounds still in the gun: the bolt starts closed, so the right hand opens
+-- it first. The left hand holds the gun until then, and has less time to get the clip.
+local function sksReload(early: boolean): Clip
+	local pocketAt = if early then 0.44 else 0.26
+	local raisedAt = if early then 0.46 else 0.3
+	local aboveAt = if early then 0.7 else 0.6
+	local inAt = if early then 0.83 else 0.76
+
+	local clipRest, roundsRest = SKS_CLIP, SKS_ROUNDS
 	local clipIn, roundsIn, roundsDown = move(0, 0.665, -0.755), move(0, 0.665, -0.93), move(0, 0.022, -0.93)
 
-	local reload = new("Reload", 2.2)
+	local reload = new(if early then "EarlyReload" else "Reload", 2.2)
 	local down = tilt(v(-0.05, -0.05, 0.1), 0, 26, -20)
 	reload.gun = {
 		{ t = 0, to = REST },
@@ -436,20 +477,23 @@ local function sks(): Def
 		return roundsRest:Inverse() * place
 	end
 	local above = move(-0.05, 0.55, 0)
-	reload.left = { { t = 0 }, { t = 0.26, to = { eye = POCKET } } }
+	reload.left = { { t = 0 }, { t = pocketAt, to = { eye = POCKET } } }
+	if early then
+		table.insert(reload.left, 2, { t = 0.28 })
+	end
 	reload.pieces.Clip = { { t = 0, to = REST, ease = "Hold" } }
 	carry(reload, "Clip", "left", grab, {
-		{ t = 0.3, to = { eye = POCKET, grab = grab, turn = clipRest.Rotation:Inverse() }, ease = "Out" },
-		{ t = 0.6, to = clipAt(above * clipIn) },
-		{ t = 0.76, to = clipAt(clipIn) },
+		{ t = raisedAt, to = { eye = POCKET, grab = grab, turn = clipRest.Rotation:Inverse() }, ease = "Out" },
+		{ t = aboveAt, to = clipAt(above * clipIn) },
+		{ t = inAt, to = clipAt(clipIn) },
 	})
 	-- The rounds come along on the clip.
 	local onClip = clipIn:Inverse() * roundsIn
 	reload.pieces.Rounds = {
 		{ t = 0, to = REST, ease = "Hold" },
-		{ t = 0.3, to = { eye = POCKET, grab = roundsRest * (onClip:Inverse() * held), turn = roundsRest.Rotation:Inverse() }, ease = "Out" },
-		{ t = 0.6, to = roundsAt(above * roundsIn) },
-		{ t = 0.76, to = roundsAt(roundsIn), ease = "Hold" },
+		{ t = raisedAt, to = { eye = POCKET, grab = roundsRest * (onClip:Inverse() * held), turn = roundsRest.Rotation:Inverse() }, ease = "Out" },
+		{ t = aboveAt, to = roundsAt(above * roundsIn) },
+		{ t = inAt, to = roundsAt(roundsIn), ease = "Hold" },
 		{ t = 0.94, to = roundsAt(roundsIn), ease = "InOut" },
 		{ t = 1.1, to = roundsAt(roundsDown), ease = "Hold" },
 		{ t = 1.8, to = REST }, -- the bolt has just closed over them
@@ -467,20 +511,34 @@ local function sks(): Def
 	table.insert(reload.pieces.Clip, { t = 1.6, to = REST })
 	reload.left[#reload.left].ease = "InOut"
 	table.insert(reload.left, { t = 1.84 })
-	-- Empty, so the bolt starts locked back.
+	local handle = v(0.36, 0.33, -1.22)
+	local locked = move(0, 0, 0.47)
 	reload.right = { { t = 0 }, { t = 1.34 } }
-	reload.pieces.Bolt = { { t = 0, to = move(0, 0, 0.47), ease = "Hold" } }
-	local shut = pull(reload, "Bolt", "right", v(0.36, 0.33, -1.22), 0.5, 1.6, true)
+	if early then
+		reload.pieces.Bolt = { { t = 0, to = REST, ease = "Hold" } }
+		carry(reload, "Bolt", "right", handle, { { t = 0.14, to = REST }, { t = 0.3, to = move(0, 0, 0.5) } })
+		table.insert(reload.pieces.Bolt, { t = 0.36, to = locked, ease = "Hold" })
+		table.insert(reload.right, { t = 0.54 }) -- back to the grip
+	else
+		reload.pieces.Bolt = { { t = 0, to = locked, ease = "Hold" } }
+	end
+	local shut = pull(reload, "Bolt", "right", handle, 0.5, 1.6, true)
 	table.insert(reload.right, { t = shut + 0.22 })
-	reload.marks.ClipIn = 0.76
+	reload.marks.ClipIn = inAt
 	reload.marks.RoundsIn = 1.1
 	reload.marks.ClipOut = 1.56
+	return reload
+end
+
+local function sks(): Def
+	local fire = new("Fire", 0.15)
+	cycle(fire, "Bolt", 0.5, 2 / 60, 0.15)
 	return {
 		gun = {
 			hold = v(0.72, -0.98, -2.05),
-			spares = { Clip = { mesh = "SksClip", rest = clipRest }, Rounds = { mesh = "SksClipRounds", rest = roundsRest } },
+			spares = { Clip = { mesh = "SksClip", rest = SKS_CLIP }, Rounds = { mesh = "SksClipRounds", rest = SKS_ROUNDS } },
 		},
-		clips = { fire, reload, equip(0.5, true) },
+		clips = { fire, sksReload(false), sksReload(true), equip(0.5, true) },
 	}
 end
 

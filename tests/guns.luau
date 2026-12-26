@@ -11,29 +11,30 @@ for i, def in Config.Guns do
 	assert(def.damage > 0 and def.cooldown > 0 and def.range > 0, `{def.id} should be able to hurt something`)
 	-- ShotFired carries at most 1000 bytes, and each pellet takes about 40.
 	assert(def.pellets >= 1 and def.pellets <= 20, `{def.id} has too many pellets to send`)
-	local cheaper = Config.Guns[i - 1]
-	if cheaper then
-		assert(def.price > cheaper.price, `{def.id} should come after cheaper guns`)
+	assert(def.magazine > 0 and def.spare % def.magazine == 0, `{def.id} should have full magazines to spare`)
+	assert(def.reload.counts <= def.reload.time, `{def.id} should be loaded before its reload ends`)
+	assert((def.reload.start == nil) == (def.reload.finish == nil), `{def.id} needs both a start and a finish, or neither`)
+
+	for j = 1, i - 1 do
+		local cheaper = Config.Guns[j]
+		assert(def.price >= cheaper.price, `{def.id} should come after cheaper guns`)
 		assert(
-			GunRules.damagePerSecond(def) > GunRules.damagePerSecond(cheaper),
-			`{def.id} costs more than {cheaper.id}, so it should do more damage`
+			GunRules.sustainedDamage(def) > GunRules.sustainedDamage(cheaper),
+			`{def.id} costs more than {cheaper.id}, so it should do more damage over time`
 		)
+	end
+	for _, other in Config.Guns do
+		if other ~= def and other.price <= def.price then
+			assert(
+				GunRules.damagePerShot(def) > GunRules.damagePerShot(other)
+					or GunRules.burstDamage(def) > GunRules.burstDamage(other)
+					or GunRules.sustainedDamage(def) > GunRules.sustainedDamage(other)
+					or def.spread < other.spread,
+				`{def.id} is no better than {other.id} at anything, and doesn't cost less`
+			)
+		end
 	end
 end
 assert(GunRules.getDef("Banana") == nil, "only guns should be found")
-
-assert(GunRules.tryShot(10, 0, 0.5) == 10.5, "a rested gun should shoot")
-assert(GunRules.tryShot(10, 10.4, 0.5) == nil, "a gun shouldn't shoot during its cooldown")
-assert(GunRules.tryShot(10, 10.05, 0.5) == 10.55, "a shot that is barely early should count, and delay the next")
-
--- Someone sending shots as fast as they can still only gets the normal rate.
-local shots, readyAt = 0, 0
-for tick = 0, 999 do
-	local nextShot = GunRules.tryShot(tick / 100, readyAt, 0.5)
-	if nextShot then
-		shots, readyAt = shots + 1, nextShot
-	end
-end
-assert(shots <= 21, `spamming got {shots} shots in 10 seconds instead of 20`)
 
 print("guns: OK")

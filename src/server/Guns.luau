@@ -6,17 +6,20 @@
 -- where they are looking. The server checks that, finds what is hit, and tells everyone
 -- through ShotFired so that they can draw it.
 --
+-- Ammo and reloads are counted here and on the player's own machine at once: see GunState.
+-- When a shot is turned down, SyncGun tells that machine what the gun is really doing.
+--
 -- Bullets are instant, so there is nothing to simulate until they land. Then they push
--- what they hit.
+-- what they hit. They go straight through players: weapons only hurt rafts.
 --
 -- Money isn't decided yet, so everyone gets every gun: charge for them in give().
--- Whether weapons hurt players isn't either: for now shots go straight through them.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GunRules = require(ReplicatedStorage.Shared.GunRules)
+local GunState = require(ReplicatedStorage.Shared.GunState)
 local RaftDamage = require(script.Parent.RaftDamage)
 local WaveMotion = require(ReplicatedStorage.Shared.WaveMotion)
 
@@ -27,9 +30,13 @@ local templates = ReplicatedStorage:WaitForChild("Guns")
 -- little ahead of it on their own screen, more so on a moving raft.
 local MAX_EYE_ERROR = 8
 
+-- Seconds a shot may arrive early, since messages from a player don't arrive as evenly
+-- as they were sent.
+local EARLY_SECONDS = 0.1
+
 local Result = GunRules.Result
 local random = Random.new()
-local readyAt: { [Player]: number } = {} -- when each player can shoot again
+local guns: { [Tool]: GunState.Gun } = {}
 
 local Guns = {}
 
@@ -37,6 +44,7 @@ local function take(player: Player)
 	for _, holder in { player:FindFirstChildOfClass("Backpack") :: Instance?, player.Character } do
 		for _, tool in holder:GetChildren() do
 			if tool:IsA("Tool") and GunRules.getDef(tool.Name) then
+				guns[tool] = nil
 				tool:Destroy()
 			end
 		end
@@ -51,7 +59,19 @@ local function give(player: Player)
 	end
 	for _, def in Config.Guns do
 		local tool = templates[def.id]:Clone() :: Tool
+		local gun = GunState.create(def)
+		guns[tool] = gun
 		tool.ToolTip = def.name
+		tool.Equipped:Connect(function()
+			GunState.draw(gun, os.clock())
+		end)
+		tool.Unequipped:Connect(function()
+			GunState.putAway(gun, os.clock())
+		end)
+		-- A character that is removed takes the gun in its hand along.
+		tool.Destroying:Connect(function()
+			guns[tool] = nil
+		end)
 		tool.Parent = backpack
 	end
 end
@@ -64,8 +84,8 @@ local function update(player: Player)
 	end
 end
 
--- Returns the gun the player is holding, if they are in a state to shoot it.
-local function getHeldGun(player: Player): (Config.GunDef?, BasePart?)
+-- Returns the gun the player is holding, if they are in a state to use it.
+local function getHeldGun(player: Player): (GunState.Gun?, Tool?, BasePart?)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or not player:GetAttribute("InRound") then
@@ -76,7 +96,11 @@ local function getHeldGun(player: Player): (Config.GunDef?, BasePart?)
 	if not tool or not head or not head:IsA("BasePart") then
 		return nil
 	end
-	return GunRules.getDef(tool.Name), head
+	return guns[tool], tool, head
+end
+
+local function sync(player: Player, tool: Tool, gun: GunState.Gun)
+	remotes.SyncGun:FireClient(player, tool, GunState.pack(gun, os.clock()))
 end
 
 local function stray(aim: CFrame, degrees: number): Vector3
@@ -87,19 +111,19 @@ end
 
 -- Both arguments come from the client, so nothing about them can be assumed.
 local function shoot(player: Player, origin: unknown, direction: unknown)
-	local def, head = getHeldGun(player)
-	if not def or not head or typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3" then
+	local gun, tool, head = getHeldGun(player)
+	if not gun or not tool or not head or typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3" then
 		return
 	end
 	-- Written so that NaN, which fails every comparison, is turned down too.
 	if not ((origin - head.Position).Magnitude <= MAX_EYE_ERROR and math.abs(direction.Magnitude - 1) < 0.01) then
 		return
 	end
-	local nextShot = GunRules.tryShot(os.clock(), readyAt[player] or 0, def.cooldown)
-	if not nextShot then
+	if not GunState.shoot(gun, os.clock(), EARLY_SECONDS) then
+		sync(player, tool, gun)
 		return
 	end
-	readyAt[player] = nextShot
+	local def = gun.def
 
 	local characters = {}
 	for _, other in Players:GetPlayers() do
@@ -141,8 +165,25 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 	remotes.ShotFired:FireAllClients(player, def.id, ends, normals, parts, results)
 end
 
+local function reload(player: Player)
+	local gun, tool = getHeldGun(player)
+	if gun and tool and not GunState.startReload(gun, os.clock()) then
+		sync(player, tool, gun)
+	end
+end
+
+-- `rounds` is how many the player's machine stopped the reload at.
+local function stopReload(player: Player, rounds: unknown)
+	local gun = getHeldGun(player)
+	if gun and typeof(rounds) == "number" and rounds % 1 == 0 then
+		GunState.stopReload(gun, os.clock(), rounds)
+	end
+end
+
 function Guns.start()
 	remotes.Shoot.OnServerEvent:Connect(shoot)
+	remotes.Reload.OnServerEvent:Connect(reload)
+	remotes.StopReload.OnServerEvent:Connect(stopReload)
 
 	local function join(player: Player)
 		player.CharacterAdded:Connect(function()
@@ -157,9 +198,6 @@ function Guns.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(join, player)
 	end
-	Players.PlayerRemoving:Connect(function(player)
-		readyAt[player] = nil
-	end)
 end
 
 return Guns

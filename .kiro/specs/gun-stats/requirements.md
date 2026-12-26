@@ -1,0 +1,211 @@
+# Gun stats
+
+Damage, fire rate, ammo, reload and price for the 11 guns in
+[gun-models](../gun-models/design.md), to build them from.
+Status: all 11 are in the game since 2026-12-26. See [As built](#as-built). The balance is not
+playtested yet.
+
+These 11 replaced the first four guns (Pistol, Submachine Gun, Shotgun and Auto Rifle), which
+are gone from the config and the place.
+
+- **Fixed by the animations:** reload and equip times, and the shortest possible cooldown.
+  Changing one means changing its clip in `assets/guns/animations/GunClips.luau`.
+- **Free to tune:** everything else, in `src/shared/Config.luau`. Keep the tables here in step
+  with it.
+
+Decided:
+
+- **Guns only hurt rafts.** Shots pass through players and never cost them health.
+- **No limit on guns.** Players can carry as many as they can pay for. Each has its own
+  ammo, so switching guns instead of reloading is a fair use of the money.
+
+## Main stats
+
+Cheapest first. Damage is to one raft part.
+
+| Gun | Price | Damage | Cooldown | Shots per minute | Mode | Magazine | Full reload | Burst DPS | Sustained DPS |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| M1911 | 60 | 16 | 0.3 | 200 | Semi | 7 | 1.6 | 53 | 30 |
+| Glock | 75 | 10 | 0.2 | 300 | Semi | 17 | 1.6 | 50 | 34 |
+| Pump Shotgun | 140 | 8 × 8 | 0.8 | 75 | Pump | 6 | 4.45 | 80 | 42 |
+| Kar98 | 160 | 90 | 1.2 | 50 | Bolt | 5 | 4.6 | 75 | 42 |
+| SKS | 180 | 22 | 0.25 | 240 | Semi | 10 | 2.2 | 88 | 47 |
+| Semi Shotgun | 220 | 7 × 8 | 0.4 | 150 | Semi | 7 | 5.0 | 140 | 50 |
+| M4A4 | 230 | 9 | 0.1 | 600 | Auto | 30 | 2.05 | 90 | 53 |
+| AK47 | 240 | 11 | 0.12 | 500 | Auto | 30 | 2.4 | 92 | 55 |
+| RPK | 340 | 11 | 0.12 | 500 | Auto | 75 | 2.7 | 92 | 71 |
+| Barrett .50 | 420 | 130 | 1.2 | 50 | Semi | 5 | 3.0 | 108 | 72 |
+| M240 | 450 | 12 | 0.1 | 600 | Auto | 100 | 3.7 | 120 | 88 |
+
+- Times are in seconds. Shotgun damage is per pellet × pellets.
+- **Burst DPS** is damage per shot ÷ cooldown: the rate until the magazine is empty.
+- **Sustained DPS** counts reloading: magazine damage ÷ (magazine × cooldown + full reload).
+- Both assume that every shot and pellet hits.
+- **Magazines** are the real gun's, except the Barrett's: 5 instead of 10, because 10
+  would put it at 87 sustained DPS, level with the M240, with far better accuracy.
+
+## Ammo
+
+Every gun has a cap on how much ammo it gets for the whole flood.
+
+| Gun | Magazine | Spare | Total | Total damage | Typical rafts | Seconds of shooting |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| M1911 | 7 | 49 | 56 | 896 | 0.7 | 28 |
+| Glock | 17 | 85 | 102 | 1020 | 0.8 | 28 |
+| Pump Shotgun | 6 | 18 | 24 | 1536 | 1.3 | 33 |
+| Kar98 | 5 | 15 | 20 | 1800 | 1.5 | 38 |
+| SKS | 10 | 70 | 80 | 1760 | 1.4 | 35 |
+| Semi Shotgun | 7 | 28 | 35 | 1960 | 1.6 | 34 |
+| M4A4 | 30 | 180 | 210 | 1890 | 1.5 | 33 |
+| AK47 | 30 | 150 | 180 | 1980 | 1.6 | 34 |
+| RPK | 75 | 150 | 225 | 2475 | 2.0 | 32 |
+| Barrett .50 | 5 | 15 | 20 | 2600 | 2.1 | 33 |
+| M240 | 100 | 200 | 300 | 3600 | 3.0 | 37 |
+
+- **Total** is the cap: the loaded magazine plus the spare rounds.
+- **Total damage** is if every shot and pellet hits.
+- **Typical rafts** is how many rafts of 610 health that destroys with half the shots
+  hitting. The cheapest guns can't finish one alone, and the M240 can finish three.
+- **Seconds of shooting** is how long the ammo lasts without a pause, reloads included.
+  The flood is 60 seconds, so holding the trigger throughout runs any gun dry.
+
+## Handling
+
+| Gun | Spread | Always hits within | Range | Push | Push per second | Kick | Equip |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| M1911 | 0.5 | 200 | 200 | 55 | 183 | 4.5 | 0.4 |
+| Glock | 0.8 | 143 | 200 | 35 | 175 | 3.5 | 0.4 |
+| Pump Shotgun | 4.5 | 25 | 150 | 40 × 8 | 400 | 9 | 0.5 |
+| Kar98 | 0.1 | Anywhere | 400 | 200 | 167 | 8 | 0.55 |
+| SKS | 0.5 | 229 | 400 | 50 | 200 | 4 | 0.5 |
+| Semi Shotgun | 5 | 23 | 150 | 20 × 8 | 400 | 6 | 0.5 |
+| M4A4 | 0.8 | 143 | 400 | 22 | 220 | 2 | 0.45 |
+| AK47 | 1.2 | 95 | 400 | 30 | 250 | 2.8 | 0.5 |
+| RPK | 1.5 | 76 | 400 | 30 | 250 | 2.5 | 0.6 |
+| Barrett .50 | 0.1 | Anywhere | 400 | 400 | 333 | 12 | 0.75 |
+| M240 | 2 | 57 | 400 | 35 | 350 | 2.5 | 0.75 |
+
+- **Spread** is the most degrees a shot can stray from the crosshair.
+- **Always hits within** is how many studs away a 4-stud-wide part can be and still catch
+  every shot aimed at its middle: 2 ÷ tan(spread), up to the range. Twice as far, about a
+  quarter hit.
+- **Range** is in studs. The flooded area is 200 × 168, so 400 reaches everything. Rooms
+  are 36 apart, middle to middle.
+- **Push** is the impulse on whatever is hit, per pellet. A small raft weighs about 100.
+- **Kick** only moves the gun on screen, not the aim.
+- Damage doesn't drop with distance. Spread does that job.
+
+## Reload timing
+
+| Gun | Loads | Full reload | Ammo counts from |
+| --- | --- | ---: | ---: |
+| M1911 | Magazine | 1.6 | 0.9 |
+| Glock | Magazine | 1.6 | 0.9 |
+| Pump Shotgun | One shell at a time | 0.35 + 0.55 per shell + 0.8 | 0.36 into each shell |
+| Kar98 | One round at a time | 0.75 + 0.6 per round + 0.85 | 0.42 into each round |
+| SKS | 10-round clip | 2.2 | 1.1 |
+| Semi Shotgun | One shell at a time | 0.35 + 0.55 per shell + 0.8 | 0.36 into each shell |
+| M4A4 | Magazine | 2.05 | 1.12 |
+| AK47 | Magazine | 2.4 | 1.34 |
+| RPK | Drum | 2.7 | 1.61 |
+| Barrett .50 | Magazine | 3.0 | 1.81 |
+| M240 | Box and belt | 3.7 | 2.12 |
+
+**Ammo counts from** is the clip's `MagIn`, `RoundsIn` or `ShellIn` marker.
+
+Rules:
+
+1. The server counts ammo and times reloads. Clients only ask to reload.
+2. Every gun starts the flood with its full ammo cap. There is no way to get more.
+3. An empty gun reloads by itself. Players can also reload early. Either way, it takes only
+   the missing rounds from the spare ones, so none are wasted.
+4. A gun can't shoot until its Equip or reload clip ends.
+5. Switching guns cancels a reload. Rounds are kept only if they had already counted.
+6. Shooting during a one-at-a-time reload stops it after the current round. The gun can
+   shoot once `ReloadEnd` has played.
+7. With too few spare rounds to fill the magazine, a reload loads what is left. With none,
+   the gun can't reload, and an empty one only clicks.
+8. The screen shows rounds loaded and rounds spare, such as 30 / 150.
+
+## What the numbers mean for rafts
+
+Shots to destroy a part, and seconds from the first shot to the last. Reloads are included
+and every shot hits.
+
+| Gun | Barrel (50) | Couch (120) | Dock Section (240) | Blast Door (900) | Typical raft (610) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| M1911 | 4, 0.9 s | 8, 3.7 s | 15, 7.4 s | 57, 29.6 s | 19.4 s |
+| Glock | 5, 0.8 s | 12, 2.2 s | 24, 6.2 s | 90, 25.8 s | 16.8 s |
+| Pump Shotgun | 1, 0 s | 2, 0.8 s | 4, 2.4 s | 15, 20.1 s | 11.7 s |
+| Kar98 | 1, 0 s | 2, 1.2 s | 3, 2.4 s | 10, 15.4 s | 11.8 s |
+| SKS | 3, 0.5 s | 6, 1.2 s | 11, 4.7 s | 41, 18.8 s | 11.2 s |
+| Semi Shotgun | 1, 0 s | 3, 0.8 s | 5, 1.6 s | 17, 16.4 s | 9.0 s |
+| M4A4 | 6, 0.5 s | 14, 1.3 s | 27, 2.6 s | 100, 16.1 s | 10.8 s |
+| AK47 | 5, 0.5 s | 11, 1.2 s | 22, 2.5 s | 82, 14.5 s | 9.0 s |
+| RPK | 5, 0.5 s | 11, 1.2 s | 22, 2.5 s | 82, 12.4 s | 6.6 s |
+| Barrett .50 | 1, 0 s | 1, 0 s | 2, 1.2 s | 7, 10.2 s | 4.8 s |
+| M240 | 5, 0.4 s | 10, 0.9 s | 20, 1.9 s | 75, 7.4 s | 5.0 s |
+
+**Typical raft** is 610 health in one lump, the median of the 15 example rafts in
+`Workspace.Rafts`. They run from 85 to 3010 health and cost 130 to 1775, with a median
+of 595. Real rafts take longer, since damage left over from a destroyed part is lost,
+but they sink well before every part is gone.
+
+## What each gun is for
+
+| Gun | Point of it |
+| --- | --- |
+| M1911 | The cheapest way to be armed. Accurate |
+| Glock | More bullets and less waiting than the M1911, but weaker hits |
+| Pump Shotgun | Shoves rafts, and breaks weak floats in one shot up close |
+| Kar98 | Picks off floats from anywhere: one shot destroys 11 of the 13 |
+| SKS | The accurate mid-price choice for steady aim |
+| Semi Shotgun | The highest burst DPS, for 2.8 seconds, then a 5 second reload |
+| M4A4 | The accurate automatic, with the quicker reload |
+| AK47 | Hits harder than the M4A4, but strays more |
+| RPK | An AK47 that shoots for 9 seconds without stopping |
+| Barrett .50 | Destroys every float but the Pontoon in one shot, and shoves whatever it hits |
+| M240 | The most damage, but it strays, and costs three quarters of a typical raft |
+
+Two rules to keep when tuning, which `tests/guns.luau` enforces:
+
+- **Sustained DPS rises with price.** Burst DPS doesn't have to: the Glock has less than the
+  M1911.
+- **No gun is beaten by one at the same price or less** on damage per shot, burst DPS,
+  sustained DPS and spread all at once.
+
+Past the pistols, damage per coin falls as price rises. Expensive guns pay for doing more
+at once, which leaves less for the raft.
+
+## As built
+
+- **Rules:** `src/shared/GunState.luau` does the ammo and reload rules above, on the server and
+  on the player's machine at once. `tests/gun-state.luau` checks them.
+- **Carrying every gun:** the hotbar shows 10 at most, so the mouse wheel and the D-pad's left
+  and right also go through all of them, cheapest first.
+- **Reload** is R, X on a gamepad, or a touch button.
+- **Switching away and back** doesn't skip a cooldown.
+- **Shooting stops a one-at-a-time reload** only once a round is in the gun. Before that there
+  is nothing to shoot, and clicking right after the last shell would always load just one.
+- **Reloading early** has its own clips on the M1911, Glock, SKS and Semi Shotgun, with the
+  slide or bolt closed.
+- **Fast guns** reach their full rate: a late frame is taken off the wait for the next shot.
+- **Everyone gets every gun** until money is decided.
+
+Playtested in Studio on 2026-12-26. Shot timing, reload timing and damage were measured on the
+AK47, M4A4, Kar98, RPK, Barrett, M240 and Semi Shotgun, and match the tables. The other four
+use the same code. Nobody has judged the balance, the sounds, or the push on real rafts yet,
+and gamepad and touch are untested.
+
+## To decide
+
+- **Money:** how much players get isn't decided, so prices are only set against raft
+  parts. A typical raft costs about 595.
+- **Two of the same gun:** can players buy a second one? It would be a way around that
+  gun's ammo cap.
+- **Scopes:** the Kar98 and Barrett are priced without zoom. If aiming is added, they get
+  stronger.
+- **Holding the button:** pistol cooldowns are a lot of tapping, most of all on touch. Should
+  every gun keep shooting while it is held?
+- **Overall damage:** if rafts sink too fast in playtests, lower all damage together. If
+  players run dry too early, raise spare ammo and leave damage alone.

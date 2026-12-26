@@ -2,15 +2,18 @@
 -- Puts the player in first person, with a pair of arms in view, while they are in
 -- the flood. When they hold a gun, the arms hold it too.
 --
--- The arms are ReplicatedStorage.Viewmodel in the place, wearing the player's own
--- skin color and shirt. Only this player sees them, and they touch nothing. They
--- are carried by the camera, so springs give them weight instead of the physics
--- engine: see Viewmodel in Config.
+-- Empty arms are ReplicatedStorage.Viewmodel in the place. Every gun has a rig of its own
+-- in ReplicatedStorage.GunRigs, with the gun and both arms in it, so that one animation
+-- can move all of them. They wear the player's own skin color and shirt. Only this player
+-- sees them, and they touch nothing. They are carried by the camera, so springs give them
+-- weight instead of the physics engine: see Viewmodel in Config.
 --
--- Guns are copied from ReplicatedStorage.Guns, where they sit as they should be held:
--- move them there, relative to the Eye. The right hand goes to the Handle and the left
--- hand to its LeftHand attachment.
+-- A rig's Root is where the camera goes, and its joints do the rest. GunController says
+-- which moment of which clip to show. Clips are Animations in the rig's Clips folder, with
+-- their Length and markers as attributes. All of it is made by assets/guns/animations.
 
+local ContentProvider = game:GetService("ContentProvider")
+local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,17 +28,28 @@ local BOB_FADE = 8 -- how fast the walking motion starts and stops, per second
 local FIRST_PERSON_ZOOM = 1 -- studs from the camera to the head, at most
 local WIDE_SCREEN = 4 / 3 -- on narrower screens than this the arms move inward to fit
 local KICK_TURN = 0.4 -- radians the gun tips up for each stud it kicks back
+local HIDDEN = Vector3.new(0, -50, 0) -- where guns wait, from the camera, until they are posed
 
 local player = Players.LocalPlayer
 
 type Spring = { offset: Vector3, velocity: Vector3 }
-type View = {
+type Rig = {
 	model: Model,
-	eye: CFrame, -- where the camera goes in the place
+	root: BasePart,
+	handle: BasePart,
+	clips: Instance,
+	joints: { Motor6D },
+	side: number, -- studs the gun is held to the right of the camera
+	tracks: { [string]: AnimationTrack },
+	playing: AnimationTrack?,
+	posed: boolean, -- false until it shows the right moment of a clip
+}
+type View = {
+	model: Model, -- the empty arms
 	arms: { [BasePart]: CFrame }, -- where each empty arm rests, from the camera
-	rests: { [BasePart]: CFrame }, -- where everything rests right now
+	rigs: { [string]: Rig }, -- of every gun held so far, by name
 	tool: Tool?, -- what the player is holding
-	handle: BasePart?, -- of the gun in view
+	rig: Rig?, -- of the gun in view
 	turn: Spring, -- radians the arms are behind the camera: X is pitch, Y is yaw
 	move: Spring, -- studs the arms are out of place
 	lastLook: CFrame,
@@ -57,33 +71,53 @@ local function stepSpring(spring: Spring, limit: number, dt: number)
 	end
 end
 
--- Points an arm from its shoulder to a spot the hand should be on, stretching it if
--- it is too short. The shoulders are out of view, so it doesn't show.
-local function reach(arm: BasePart, rest: CFrame, hand: Vector3): (Vector3, CFrame)
-	local shoulder = rest * Vector3.new(0, arm.Size.Y / 2, 0)
-	local up = (shoulder - hand).Unit
-	local length = (shoulder - hand).Magnitude
-	local right = (rest.XVector - up * rest.XVector:Dot(up)).Unit
-	return Vector3.new(arm.Size.X, length, arm.Size.Z), CFrame.fromMatrix((shoulder + hand) / 2, right, up)
+-- Gives a pair of arms the character's skin or shirt.
+local function wear(model: Model, item: Instance)
+	if item:IsA("Shirt") or item:IsA("BodyColors") then
+		local old = model:FindFirstChildOfClass(item.ClassName)
+		if old then
+			old:Destroy()
+		end
+		item:Clone().Parent = model
+	end
+end
+
+local function createRig(name: string): Rig?
+	local template = ReplicatedStorage.GunRigs:FindFirstChild(name)
+	if not template then
+		return nil
+	end
+	local model = template:Clone() :: any
+	local joints = {}
+	for _, joint in model:GetDescendants() do
+		if joint:IsA("Motor6D") then
+			table.insert(joints, joint)
+		end
+	end
+	return {
+		model = model,
+		root = model.Root,
+		handle = model.Handle,
+		clips = model.Clips,
+		joints = joints,
+		side = model.Root.CFrame:PointToObjectSpace(model.Handle.Position).X,
+		tracks = {},
+		posed = false,
+	}
 end
 
 -- Puts a gun in the arms, or takes it away.
 local function hold(current: View, tool: Tool?)
-	for part in current.rests do
-		if not current.arms[part] then
-			part:Destroy()
-		end
-	end
-	local template = ReplicatedStorage.Viewmodel
-	for arm in current.arms do
-		arm.Size = template[arm.Name].Size
+	if current.rig then
+		current.rig.model.Parent = nil
 	end
 	current.tool = tool
-	current.handle = nil
-	current.rests = table.clone(current.arms)
-
-	local gun = tool and ReplicatedStorage.Guns:FindFirstChild(tool.Name)
-	if not tool or not gun then
+	current.rig = nil
+	if not tool then
+		return
+	end
+	local rig = current.rigs[tool.Name] or createRig(tool.Name)
+	if not rig then
 		return
 	end
 	for _, part in tool:GetDescendants() do
@@ -91,26 +125,12 @@ local function hold(current: View, tool: Tool?)
 			part.LocalTransparencyModifier = 1 -- this is the one other players see
 		end
 	end
-	for _, original in gun:GetChildren() do
-		if original:IsA("BasePart") then
-			local part = original:Clone()
-			local weld = part:FindFirstChildOfClass("WeldConstraint")
-			if weld then
-				weld:Destroy() -- it would still hold on to the original
-			end
-			part.Anchored = true
-			part.Parent = current.model
-			current.rests[part] = current.eye:ToObjectSpace(original.CFrame)
-			if part.Name == "Handle" then
-				current.handle = part
-			end
-		end
+	for _, item in (player.Character :: Model):GetChildren() do
+		wear(rig.model, item)
 	end
-	local rest = current.rests[current.handle :: BasePart]
-	local hands = { ["Right Arm"] = rest.Position, ["Left Arm"] = rest * gun.Handle.LeftHand.Position }
-	for arm, armRest in current.arms do
-		arm.Size, current.rests[arm] = reach(arm, armRest, hands[arm.Name])
-	end
+	rig.posed = false
+	current.rigs[tool.Name] = rig
+	current.rig = rig
 end
 
 -- Moves the arms to the camera, trailing behind by however far the springs let them.
@@ -127,6 +147,9 @@ local function update(dt: number)
 	local zoom = (look.Position - camera.Focus.Position).Magnitude
 	if not humanoid or not root or humanoid.Health <= 0 or zoom > FIRST_PERSON_ZOOM then
 		current.model.Parent = nil
+		if current.rig then
+			current.rig.model.Parent = nil
+		end
 		return
 	end
 	dt = math.min(dt, MAX_STEP)
@@ -158,28 +181,31 @@ local function update(dt: number)
 	local lag = current.turn.offset
 	local carried = look * CFrame.Angles(lag.X, lag.Y, 0) * CFrame.new(current.move.offset + bob)
 	local fit = math.min(camera.ViewportSize.X / camera.ViewportSize.Y / WIDE_SCREEN, 1)
-	-- Hands on a gun move in with it, or they would let go.
-	local gunX = if current.handle then current.rests[current.handle].X else nil
-	for part, rest in current.rests do
-		part.CFrame = carried * CFrame.new((gunX or rest.X) * (fit - 1), 0, 0) * rest
+	local rig = current.rig
+	if rig then
+		local hidden = if rig.posed then CFrame.identity else CFrame.new(HIDDEN)
+		rig.root.CFrame = carried * CFrame.new(rig.side * (fit - 1), 0, 0) * hidden
+		rig.model.Parent = camera
+		current.model.Parent = nil
+		return
+	end
+	for part, rest in current.arms do
+		part.CFrame = carried * CFrame.new(rest.X * (fit - 1), 0, 0) * rest
 	end
 	current.model.Parent = camera
 end
 
--- Gives the arms the character's skin and shirt, now and as they load.
+-- Dresses the arms like the character, now and as its clothes load.
 local function dress(current: View, character: Model)
-	local function wear(item: Instance)
-		if item:IsA("Shirt") or item:IsA("BodyColors") then
-			local old = current.model:FindFirstChildOfClass(item.ClassName)
-			if old then
-				old:Destroy()
-			end
-			item:Clone().Parent = current.model
+	local function add(item: Instance)
+		wear(current.model, item)
+		if current.rig then
+			wear(current.rig.model, item)
 		end
 	end
-	table.insert(current.connections, character.ChildAdded:Connect(wear))
+	table.insert(current.connections, character.ChildAdded:Connect(add))
 	for _, item in character:GetChildren() do
-		wear(item)
+		add(item)
 	end
 end
 
@@ -194,6 +220,9 @@ local function hide()
 		connection:Disconnect()
 	end
 	current.model:Destroy()
+	for _, rig in current.rigs do
+		rig.model:Destroy()
+	end
 	player.CameraMode = Enum.CameraMode.Classic
 	BuildCamera.resetZoom() -- or the camera would stay zoomed in
 end
@@ -208,16 +237,14 @@ local function show()
 			arms[arm] = eye.CFrame:ToObjectSpace(arm.CFrame)
 		end
 	end
-	local eyeFrame = eye.CFrame
 	eye:Destroy()
 	-- It is only there for the arms to show a shirt.
 	model.Humanoid.EvaluateStateMachine = false
 
 	local current: View = {
 		model = model,
-		eye = eyeFrame,
 		arms = arms,
-		rests = table.clone(arms),
+		rigs = {},
 		turn = { offset = Vector3.zero, velocity = Vector3.zero },
 		move = { offset = Vector3.zero, velocity = Vector3.zero },
 		lastLook = workspace.CurrentCamera.CFrame,
@@ -240,7 +267,70 @@ end
 
 -- The handle of the gun in view, or nil if there is none.
 function Viewmodel.getHandle(): BasePart?
-	return if view and view.model.Parent then view.handle else nil
+	local rig = view and view.rig
+	return if rig and rig.model.Parent then rig.handle else nil
+end
+
+-- Clips that aren't published yet only play in Studio, from the KeyframeSequence inside.
+local function getTrack(rig: Rig, name: string): AnimationTrack?
+	local track = rig.tracks[name]
+	local clip = rig.clips:FindFirstChild(name)
+	if track or not clip or not clip:IsA("Animation") then
+		return track
+	end
+	if clip.AnimationId == "" then
+		local source = clip:FindFirstChildOfClass("KeyframeSequence")
+		if not source or not RunService:IsStudio() then
+			return nil
+		end
+		clip.AnimationId = KeyframeSequenceProvider:RegisterKeyframeSequence(source)
+	end
+	local animator = (rig.model :: any).Humanoid.Animator :: Animator
+	rig.tracks[name] = animator:LoadAnimation(clip)
+	return rig.tracks[name]
+end
+
+-- Shows the gun as it is `elapsed` seconds into a clip, or at rest once that is over.
+function Viewmodel.pose(name: string?, elapsed: number)
+	local rig = view and view.rig
+	if not rig or not rig.model.Parent then
+		return
+	end
+	local clip = name and rig.clips:FindFirstChild(name)
+	local length = clip and clip:GetAttribute("Length") :: number or 0
+	-- All of them the first time, or each would hold the gun up when it is first needed.
+	if next(rig.tracks) == nil then
+		for _, each in rig.clips:GetChildren() do
+			getTrack(rig, each.Name)
+		end
+	end
+	local track = if name and elapsed < length then getTrack(rig, name) else nil
+	if track and track.Length == 0 then
+		return -- still loading, so leave the gun as it is
+	end
+	if rig.playing and rig.playing ~= track then
+		rig.playing:Stop(0)
+		-- Joints stay where a clip left them, and its last frame is hardly ever drawn. The
+		-- next clip only moves the ones that it needs.
+		for _, joint in rig.joints do
+			joint.Transform = CFrame.identity
+		end
+	end
+	rig.playing = track
+	if track then
+		if not track.IsPlaying then
+			track:Play(0, 1, 0)
+		end
+		track.TimePosition = math.min(elapsed, track.Length - 0.001) -- the very end counts as stopped
+	end
+	rig.posed = true
+end
+
+-- When something happens in a clip of the gun in view, in seconds. See GunClips.
+function Viewmodel.getMark(name: string, mark: string): number?
+	local rig = view and view.rig
+	local clip = rig and rig.clips:FindFirstChild(name)
+	return clip and clip:GetAttribute(mark) :: number?
 end
 
 -- Knocks the arms back and up, as studs per second. The springs bring them back.
@@ -261,6 +351,10 @@ function Viewmodel.start()
 	end
 	player:GetAttributeChangedSignal("InRound"):Connect(check)
 	check()
+	-- Or guns would pop in the first time they are drawn.
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ ReplicatedStorage:WaitForChild("GunRigs") })
+	end)
 end
 
 return Viewmodel
