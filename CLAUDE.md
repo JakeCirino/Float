@@ -61,7 +61,9 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   without its scripts. Check that toolbox meshes load before using them: many are
   private to whoever uploaded them.
 - `Workspace.PropShowcase` displays every uploaded model. Its `Guns` folder has the new gun
-  models, assembled from their pieces. The game doesn't use them yet.
+  models, assembled from their pieces, and `GunRigs` has them rigged with first person arms.
+  Their animations are in `ServerStorage.RBX_ANIMSAVES`, written by `assets/guns/animations`.
+  The game doesn't use any of these yet.
 - The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
   `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and
   walls tagged `ArenaWall` fade when they block the build camera.
