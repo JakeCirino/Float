@@ -10,6 +10,12 @@ export type Look = {
 	flash: number, -- studs across
 	icon: number, -- model asset of its Body, from the "Uploaded assets" table in gun-models
 	eject: Vector3?, -- which way casings fly, in gun space; right if left out
+	motor: Motor?,
+}
+-- A sound that goes on for as long as some clips play, and gets higher and lower with them.
+export type Motor = {
+	sound: Sound, -- the part to repeat
+	clips: { [string]: Vector3 }, -- by name: pitch at the start, pitch at the end, seconds in between
 }
 export type Sound = {
 	asset: number,
@@ -32,6 +38,8 @@ local ROUND_IN: Sound = { asset = PPSH_LATCH, from = 0.67, to = 0.8, volume = 1.
 local BOLT_BACK: Sound = { asset = BOLT_3, from = 0.115, to = 0.255, volume = 0.9 }
 local BOLT_FORWARD: Sound = { asset = BOLT_2, from = 0.08, to = 0.3, volume = 0.5 }
 local COVER: Sound = { asset = BOLT_4, from = 0.08, to = 0.4, volume = 0.5 }
+-- A cordless drill, steady all the way through this part.
+local DRILL: Sound = { asset = 9114241060, from = 1, to = 3.5, volume = 0.8 }
 local Sounds: { [string]: Sound } = {
 	MagOut = MAG_OUT,
 	MagIn = MAG_IN,
@@ -47,6 +55,7 @@ local Sounds: { [string]: Sound } = {
 	PumpForward = { asset = BOLT_1, from = 0.25, to = 0.4, volume = 1.4 },
 	CoverOpen = BOLT_BACK,
 	CoverClosed = COVER,
+	BarrelsTurned = COVER,
 }
 
 local Guns: { [string]: Look } = {
@@ -61,6 +70,17 @@ local Guns: { [string]: Look } = {
 	RPK = { sound = RIFLE, volume = 0.6, pitch = 0.86, handling = 0.92, flash = 1.5, icon = 135421996210190 },
 	Barrett50 = { sound = RIFLE, volume = 1, pitch = 0.6, handling = 0.8, flash = 2.4, icon = 139126590828901 },
 	M240 = { sound = RIFLE, volume = 0.75, pitch = 0.7, handling = 0.82, flash = 1.8, icon = 125985176970613, eject = Vector3.new(0, -1, 0) },
+	Minigun = {
+		sound = RIFLE, volume = 0.5, pitch = 1.1, handling = 0.78, flash = 1.5, icon = 123306248849883,
+		eject = Vector3.new(0.788, -0.616, 0), -- out of its chute
+		motor = {
+			sound = DRILL,
+			clips = {
+				SpinUp = Vector3.new(0.3, 0.85, 0.5), Fire = Vector3.new(0.85, 0.85, 0.05),
+				SpinDown = Vector3.new(0.85, 0.3, 0.6),
+			},
+		},
+	},
 }
 
 return { Guns = Guns, Sounds = Sounds }

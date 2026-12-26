@@ -79,7 +79,7 @@ Why these amounts:
   enough for a raft and a pistol.
 - **Winning is worth less than double.** Winners get ahead, but not out of reach.
 - **The spending limit** keeps regulars from outspending new players by more than 2.5 times,
-  however much they have saved. All 11 guns cost $2515, so nobody can own them all.
+  however much they have saved. All 12 guns cost $3115, so nobody can own them all.
 - **Damage can't be farmed.** At $0.15, destroying a part always pays less than it cost, so two
   friends can't make money by shooting each other's rafts. The Toilet is the closest, at $13.50
   for a $15 part. A test should hold every part to this.

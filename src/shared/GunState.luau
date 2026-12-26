@@ -4,6 +4,9 @@
 -- The server runs this to decide, and the player's machine runs the same thing so that
 -- nobody waits for an answer. Each uses its own clock: pass `now` in seconds. If they
 -- ever disagree, the server sends pack() and the player's machine takes it with apply().
+--
+-- Guns with a windUp only shoot while they are spinning. windUp() starts that and release()
+-- ends it, as do reloading, running empty and putting the gun away.
 
 local Config = require("./Config")
 
@@ -12,6 +15,10 @@ export type Reload = {
 	rounds: number, -- how many it will load
 	loaded: number, -- how many of those are in the gun
 	early: boolean, -- the gun wasn't empty
+}
+export type Spin = {
+	woundAt: number, -- when it is at full speed and can shoot
+	slowsAt: number?, -- when it starts to slow down, once the trigger is let go
 }
 export type Gun = {
 	def: Config.GunDef,
@@ -22,13 +29,22 @@ export type Gun = {
 	drawnAt: number,
 	shotAt: number?, -- kept while the gun is away only if it still has to be cycled
 	reload: Reload?,
+	spin: Spin?, -- only for guns with a windUp; kept while it slows down
 }
 -- A gun with times counted from now, to send to a machine with another clock.
-export type Packed = { loaded: number, spare: number, readyIn: number, reload: Reload? }
+export type Packed = { loaded: number, spare: number, readyIn: number, reload: Reload?, woundIn: number? }
 
 -- Frames rarely land on the moment a gun is ready. Up to this many seconds late, the next
 -- shot is timed from that moment, or fast guns would lose part of a frame on every shot.
 local CATCH_UP = 1 / 30
+
+-- A burst is over if the next shot is more than this many seconds late, and the gun has to
+-- spin up again. The server isn't told when the trigger is let go, so this is how it knows.
+-- Much shorter, and a hiccup in the player's connection would end their burst.
+local BURST_GAP = 0.25
+
+-- Seconds a gun takes to stop spinning: the length of its SpinDown clip.
+local SPIN_DOWN = 0.6
 
 local GunState = {}
 
@@ -75,6 +91,48 @@ local function advance(gun: Gun, now: number)
 end
 GunState.advance = advance
 
+-- Whether the gun is spinning up or at full speed.
+local function isSpinning(gun: Gun): boolean
+	return gun.spin ~= nil and gun.spin.slowsAt == nil
+end
+
+-- Starts spinning up a gun that has to, and returns whether it did. Asking up to `early`
+-- seconds too soon is fine, but it only counts from when the gun is ready.
+function GunState.windUp(gun: Gun, now: number, early: number): boolean
+	local windUp = gun.def.windUp
+	if not windUp or isSpinning(gun) or now < gun.readyAt - early then
+		return false
+	end
+	local from = math.max(now, gun.readyAt)
+	advance(gun, from)
+	if gun.loaded <= 0 then
+		return false
+	end
+	gun.spin = { woundAt = from + windUp }
+	return true
+end
+
+-- Lets go of the trigger, which only matters to guns that spin.
+function GunState.release(gun: Gun, now: number)
+	local spin, windUp = gun.spin, gun.def.windUp
+	if not spin or not windUp or spin.slowsAt then
+		return
+	end
+	if now >= spin.woundAt then
+		spin.slowsAt = math.max(gun.readyAt, spin.woundAt) -- once the last shot's turn is over
+		return
+	end
+	-- SpinDown takes over where its speed is the same. The barrels have to be in the same
+	-- place too, or they would jump, so wait for the next moment that they are. They look the
+	-- same after every shot's worth of turning. Speed changes evenly, so at a share `speed` of
+	-- full speed, the two clips are speed ^ 2 * turns of those apart.
+	local startedAt = spin.woundAt - windUp
+	local turns = (windUp + SPIN_DOWN) / (2 * gun.def.cooldown)
+	local speed = math.clamp((now - startedAt) / windUp, 0, 1)
+	speed = math.min(math.sqrt(math.ceil(speed ^ 2 * turns) / turns), 1)
+	spin.slowsAt = startedAt + windUp * speed
+end
+
 -- Returns whether a reload began. It waits for the gun to be ready first.
 function GunState.startReload(gun: Gun, now: number): boolean
 	advance(gun, now)
@@ -82,6 +140,7 @@ function GunState.startReload(gun: Gun, now: number): boolean
 	if gun.reload or rounds <= 0 then
 		return false
 	end
+	GunState.release(gun, now)
 	local startsAt = math.max(now, gun.readyAt)
 	gun.reload = { startsAt = startsAt, rounds = rounds, loaded = 0, early = gun.loaded > 0 }
 	gun.readyAt = startsAt + GunState.reloadSeconds(gun.def, rounds)
@@ -113,26 +172,38 @@ end
 -- after that starts to reload. Shots can be up to `early` seconds too soon. They push the
 -- next one back, so nobody can shoot faster than the cooldown for long.
 function GunState.shoot(gun: Gun, now: number, early: number): boolean
-	if now < gun.readyAt - early then
+	local readyAt = gun.readyAt
+	if gun.def.windUp then
+		if not gun.spin or not isSpinning(gun) then
+			return false
+		end
+		readyAt = math.max(readyAt, gun.spin.woundAt)
+		if now > readyAt + BURST_GAP then
+			GunState.release(gun, now)
+			return false
+		end
+	end
+	if now < readyAt - early then
 		return false
 	end
-	advance(gun, math.max(now, gun.readyAt))
+	advance(gun, math.max(now, readyAt))
 	if gun.loaded <= 0 then
 		return false
 	end
 	gun.loaded -= 1
 	gun.shotAt = now
-	local from = if now - gun.readyAt < CATCH_UP then gun.readyAt else now
+	local from = if now - readyAt < CATCH_UP then readyAt else now
 	gun.readyAt = from + gun.def.cooldown
 	gun.cooledAt = gun.readyAt
-	if gun.loaded == 0 then
-		GunState.startReload(gun, now)
+	if gun.loaded == 0 and not GunState.startReload(gun, now) then
+		GunState.release(gun, now)
 	end
 	return true
 end
 
 function GunState.draw(gun: Gun, now: number)
 	gun.reload = nil
+	gun.spin = nil
 	gun.drawnAt = now
 	local drawn = now + gun.def.equip
 	if gun.shotAt then
@@ -150,15 +221,34 @@ end
 function GunState.putAway(gun: Gun, now: number)
 	advance(gun, now)
 	gun.reload = nil
+	gun.spin = nil
 	if gun.shotAt and now - gun.shotAt >= (gun.def.cycles or 0) then
 		gun.shotAt = nil
 	end
 end
 
+-- Seconds into SpinDown, for a gun that is still slowing down or done with it.
+local function getSlowed(gun: Gun, now: number): number?
+	local spin, windUp = gun.spin, gun.def.windUp
+	if not spin or not windUp or not spin.slowsAt or now < spin.slowsAt then
+		return nil
+	end
+	local speed = math.min((spin.slowsAt - (spin.woundAt - windUp)) / windUp, 1)
+	return now - spin.slowsAt + SPIN_DOWN * (1 - speed)
+end
+
+-- Reloading doesn't wait for a gun to stop spinning. Until it has, this returns how many
+-- seconds into SpinDown it is, to show along with the reload.
+function GunState.getSpinDown(gun: Gun, now: number): number?
+	local slowed = if gun.reload and now >= gun.reload.startsAt then getSlowed(gun, now) else nil
+	return if slowed and slowed < SPIN_DOWN then slowed else nil
+end
+
 -- Returns the animation the gun should be showing and how many seconds into it. Fire
--- goes on after its clip is over, so check that.
+-- and SpinDown go on after their clip is over, so check that. While a gun spins at full
+-- speed, Fire starts over every cooldown, whether or not a shot is late.
 function GunState.getClip(gun: Gun, now: number): (string?, number)
-	local reload, def = gun.reload, gun.def.reload
+	local reload, def, spin = gun.reload, gun.def.reload, gun.spin
 	if reload and now >= reload.startsAt then
 		-- The usual clips of these guns start with the slide or bolt locked back.
 		local early = if reload.early and gun.def.locksOpen then "Early" else ""
@@ -175,6 +265,14 @@ function GunState.getClip(gun: Gun, now: number): (string?, number)
 		return early .. "ReloadEnd", elapsed - def.time * reload.rounds
 	elseif now < gun.drawnAt + gun.def.equip then
 		return "Equip", now - gun.drawnAt
+	elseif spin and gun.def.windUp then
+		local slowed = getSlowed(gun, now)
+		if slowed then
+			return "SpinDown", slowed
+		elseif now < spin.woundAt then
+			return "SpinUp", math.max(now - (spin.woundAt - gun.def.windUp), 0)
+		end
+		return "Fire", (now - math.max(gun.readyAt, spin.woundAt)) % gun.def.cooldown
 	elseif gun.shotAt then
 		return "Fire", now - gun.shotAt
 	end
@@ -194,10 +292,22 @@ function GunState.pack(gun: Gun, now: number): Packed
 	if reload then
 		reload.startsAt -= now
 	end
-	return { loaded = gun.loaded, spare = gun.spare, readyIn = gun.readyAt - now, reload = reload }
+	return {
+		loaded = gun.loaded,
+		spare = gun.spare,
+		readyIn = gun.readyAt - now,
+		reload = reload,
+		woundIn = if gun.spin and isSpinning(gun) then gun.spin.woundAt - now else nil,
+	}
 end
 
 function GunState.apply(gun: Gun, packed: Packed, now: number)
+	-- Only ever later: the answer may be about the burst before this one.
+	if gun.spin and packed.woundIn then
+		gun.spin.woundAt = math.max(gun.spin.woundAt, now + packed.woundIn)
+	else
+		GunState.release(gun, now)
+	end
 	gun.loaded, gun.spare = packed.loaded, packed.spare
 	gun.readyAt = now + packed.readyIn
 	gun.reload = packed.reload and table.clone(packed.reload)

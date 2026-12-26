@@ -30,8 +30,8 @@ local templates = ReplicatedStorage:WaitForChild("Guns")
 -- little ahead of it on their own screen, more so on a moving raft.
 local MAX_EYE_ERROR = 8
 
--- Seconds a shot may arrive early, since messages from a player don't arrive as evenly
--- as they were sent.
+-- Seconds a shot, or a gun starting to spin, may arrive early, since messages from a
+-- player don't arrive as evenly as they were sent.
 local EARLY_SECONDS = 0.1
 
 local Result = GunRules.Result
@@ -142,6 +142,20 @@ local function stray(aim: CFrame, degrees: number): Vector3
 	return (aim * CFrame.Angles(0, 0, random:NextNumber(0, 2 * math.pi)) * CFrame.Angles(angle, 0, 0)).LookVector
 end
 
+-- The player's machine only asks this after letting go of the trigger, which the server
+-- isn't told. So whatever the gun was doing, it spins up from the start.
+local function windUp(player: Player)
+	local gun, tool = getHeldGun(player)
+	if not gun or not tool or not gun.def.windUp then
+		return
+	end
+	local now = os.clock()
+	GunState.release(gun, now)
+	if not GunState.windUp(gun, now, EARLY_SECONDS) then
+		sync(player, tool, gun)
+	end
+end
+
 -- Both arguments come from the client, so nothing about them can be assumed.
 local function shoot(player: Player, origin: unknown, direction: unknown)
 	local gun, tool, head = getHeldGun(player)
@@ -216,6 +230,7 @@ end
 
 function Guns.start()
 	remotes.ToggleGun.OnServerInvoke = toggle
+	remotes.WindUp.OnServerEvent:Connect(windUp)
 	remotes.Shoot.OnServerEvent:Connect(shoot)
 	remotes.Reload.OnServerEvent:Connect(reload)
 	remotes.StopReload.OnServerEvent:Connect(stopReload)

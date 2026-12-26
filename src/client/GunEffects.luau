@@ -5,13 +5,18 @@
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local settings = Config.GunEffects
 local templates = ReplicatedStorage:WaitForChild("GunEffects")
 
 local FLASH_SECONDS = 0.05
 local TRACER_SECONDS = 0.07
-local BURST_SECONDS = 3 -- long enough for the sounds to finish
 local CASING_SECONDS = 1.5
 local CASING_SPEED = 9 -- studs per second
+
+local shots: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- from each handle
+local thudAt = 0 -- when something last sounded hit
 
 local GunEffects = {}
 
@@ -19,9 +24,15 @@ local GunEffects = {}
 function GunEffects.fire(handle: any)
 	handle.Fired.TimePosition = 0
 	handle.Fired:Play()
-	handle.Flash.Enabled = true
+	local flash = handle.Flash -- the gun can be gone before its flash is
+	flash.Enabled = true
+	local shot = (shots[handle] or 0) + 1
+	shots[handle] = shot
 	task.delay(FLASH_SECONDS, function()
-		handle.Flash.Enabled = false
+		-- Or on fast guns, this would put out the flash of the next shot.
+		if shots[handle] == shot then
+			flash.Enabled = false
+		end
 	end)
 end
 
@@ -58,6 +69,11 @@ end
 
 -- Plays "Impact" or "Break" where something was hit, facing away from the surface.
 function GunEffects.burst(name: string, position: Vector3, normal: Vector3, silent: boolean?)
+	if name == "Impact" and not silent then
+		local now = os.clock()
+		silent = now - thudAt < settings.ThudGap
+		thudAt = if silent then thudAt else now
+	end
 	local burst = templates[name]:Clone() :: Attachment
 	burst.CFrame = CFrame.fromRotationBetweenVectors(Vector3.yAxis, normal) + position
 	burst.Parent = workspace.Terrain
@@ -68,7 +84,7 @@ function GunEffects.burst(name: string, position: Vector3, normal: Vector3, sile
 			item:Play()
 		end
 	end
-	Debris:AddItem(burst, BURST_SECONDS)
+	Debris:AddItem(burst, if silent then settings.QuietBurstSeconds else settings.BurstSeconds)
 end
 
 return GunEffects

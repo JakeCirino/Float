@@ -41,6 +41,7 @@ export type GunDef = {
 	cooldown: number, -- seconds between shots
 	cycles: number?, -- seconds after a shot until a gun worked by hand is; its clip's Eject marker
 	automatic: boolean, -- keeps shooting while the button is held
+	windUp: number?, -- seconds the button is held before the first shot; the length of its SpinUp clip
 	spread: number, -- degrees a pellet can stray from the crosshair
 	range: number, -- studs
 	kick: number, -- how hard the gun jumps in the player's hands
@@ -326,6 +327,20 @@ local Guns: { GunDef } = {
 		magazine = 100, spare = 200, equip = 0.75, reload = { time = 3.7, counts = 2.12 },
 		casing = "RifleCasing",
 	},
+	{
+		id = "Minigun", name = "Minigun", price = 600,
+		damage = 7, pellets = 1, cooldown = 0.05, automatic = true, windUp = 0.5,
+		spread = 3, range = 400, kick = 1.2,
+		magazine = 200, spare = 400, equip = 0.9, reload = { time = 4.5, counts = 2.8 },
+		casing = "RifleCasing",
+	},
+}
+
+-- Keeps the dust and thuds of shots from piling up when several fast guns hit something.
+local GunEffects = {
+	ThudGap = 0.08, -- least seconds between two thuds, from all guns together
+	BurstSeconds = 1.6, -- until a hit's effects are removed; the longest sound is 1.5
+	QuietBurstSeconds = 0.6, -- the same for hits without a sound; their dust lasts 0.5
 }
 
 -- How the arms in first person move. They hang on springs, so they trail behind when
@@ -351,6 +366,7 @@ return {
 	Viewmodel = Viewmodel,
 	RaftParts = RaftParts,
 	Guns = Guns,
+	GunEffects = GunEffects,
 	FloatRatings = FloatRatings,
 	Waves = Waves,
 	WaveDamping = 5, -- how fast rafts settle into the wave's motion, per second

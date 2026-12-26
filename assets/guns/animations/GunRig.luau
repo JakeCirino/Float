@@ -12,7 +12,10 @@
 export type Spare = { mesh: string, rest: CFrame }
 export type Gun = {
 	hold: Vector3, -- where the grip is, from the camera
+	aim: CFrame?, -- how the gun is turned in that place; straight ahead if left out
 	palm: Vector3?, -- where the right hand is, from the grip; on it if left out
+	left: Vector3?, -- where the left hand is; on the model's LeftHand point if left out
+	shoulders: { [string]: Vector3 }?, -- instead of Shoulders below
 	cocked: { [string]: number }?, -- degrees a piece is turned while the gun is ready
 	spares: { [string]: Spare }?, -- rounds and clips, hidden inside the gun until a hand has them
 }
@@ -39,9 +42,15 @@ function GunRig.point(data: Data, name: string): Vector3
 	return vector(data.points[name])
 end
 
+-- Where the gun is when nothing is happening, from the camera.
+function GunRig.hold(gun: Gun): CFrame
+	return CFrame.new(gun.hold) * (gun.aim or CFrame.identity)
+end
+
 -- The frame of a hand at `position`, from the camera: Y runs up the arm.
-function GunRig.aimHand(arm: string, position: Vector3): CFrame
-	local up = (GunRig.Shoulders[arm] - position).Unit
+function GunRig.aimHand(gun: Gun, arm: string, position: Vector3): CFrame
+	local shoulder = gun.shoulders and gun.shoulders[arm] or GunRig.Shoulders[arm]
+	local up = (shoulder - position).Unit
 	local right = (Vector3.xAxis - up * up.X).Unit
 	return CFrame.fromMatrix(position, right, up)
 end
@@ -58,8 +67,9 @@ end
 
 -- The rest frame of a hand on the gun, in gun space.
 function GunRig.restHand(gun: Gun, data: Data, arm: string): CFrame
-	local at = if arm == "Right Arm" then gun.palm or Vector3.zero else GunRig.point(data, "LeftHand")
-	return CFrame.new(-gun.hold) * GunRig.aimHand(arm, gun.hold + at)
+	local at = if arm == "Right Arm" then gun.palm or Vector3.zero else gun.left or GunRig.point(data, "LeftHand")
+	local hold = GunRig.hold(gun)
+	return hold:Inverse() * GunRig.aimHand(gun, arm, hold * at)
 end
 
 local function join(part0: BasePart, part1: BasePart, c0: CFrame, c1: CFrame)
@@ -99,11 +109,11 @@ function GunRig.build(name: string, gun: Gun, data: Data, pieces: Instance, spar
 	root.CFrame = eye
 	model.PrimaryPart = root
 	local handle = invisible("Handle", Vector3.new(0.2, 0.4, 0.2), model)
-	join(root, handle, CFrame.new(gun.hold), CFrame.identity)
+	join(root, handle, GunRig.hold(gun), CFrame.identity)
 	for _, point in { "LeftHand", "Muzzle", "Eject" } do
 		local attachment = Instance.new("Attachment")
 		attachment.Name = point
-		attachment.Position = GunRig.point(data, point)
+		attachment.Position = point == "LeftHand" and gun.left or GunRig.point(data, point)
 		attachment.Parent = handle
 	end
 

@@ -5,6 +5,7 @@
     { "Name": "RemovePart", "ClassName": "RemoteEvent" },
     { "Name": "ToggleGun", "ClassName": "RemoteFunction" },
     { "Name": "FinishRaft", "ClassName": "RemoteEvent" },
+    { "Name": "WindUp", "ClassName": "RemoteEvent" },
     { "Name": "Shoot", "ClassName": "RemoteEvent" },
     { "Name": "Reload", "ClassName": "RemoteEvent" },
     { "Name": "StopReload", "ClassName": "RemoteEvent" },

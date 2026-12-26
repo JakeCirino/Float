@@ -62,8 +62,8 @@ local function createContext(name: string): InputContext
 	return context
 end
 
--- Takes out the next gun, or the one before, cheapest first. The hotbar has no slot for
--- the 11th gun, so this is the way to it.
+-- Takes out the next gun, or the one before, cheapest first. The hotbar only has
+-- slots for 10 guns, so this is the way to the rest.
 local function switchGun(step: number)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -142,9 +142,10 @@ local function pose(gun: GunState.Gun, handle: BasePart, now: number)
 	local clip, elapsed = GunState.getClip(gun, now)
 	if clip == "Fire" then
 		-- Guns that are cycled by hand throw it out well after the shot, or once they are
-		-- taken out again if they were put away before that.
+		-- taken out again if they were put away before that. Guns that spin shoot again so soon
+		-- that a frame may never land after it, so they throw it out right away.
 		local ejects = Viewmodel.getMark("Fire", "Eject") or 0
-		if elapsed >= ejects and ejectedShot ~= gun.shotAt then
+		if (elapsed >= ejects or gun.def.windUp) and ejectedShot ~= gun.shotAt then
 			ejectedShot = gun.shotAt
 			GunEffects.eject(handle, gun.def.casing, player.Character)
 		end
@@ -152,7 +153,8 @@ local function pose(gun: GunState.Gun, handle: BasePart, now: number)
 			elapsed = math.min(elapsed, ejects)
 		end
 	end
-	Viewmodel.pose(clip, elapsed)
+	local slowing = GunState.getSpinDown(gun, now)
+	Viewmodel.pose(clip, elapsed, if slowing then "SpinDown" else nil, slowing)
 end
 
 -- `zoom` is that of the gun in view, or nil if it has no scope.
@@ -229,12 +231,21 @@ function GunController.start()
 		local tapped = pressed
 		pressed = false
 		if not gun or not handle then
+			if gun then
+				GunState.release(gun, now)
+			end
 			setScope(nil, false, dt)
 			return
 		end
 
 		GunState.advance(gun, now)
-		local wantsShot = tapped or (gun.def.automatic and shootAction:GetState() :: boolean)
+		local holding = shootAction:GetState() :: boolean
+		if not holding then
+			GunState.release(gun, now)
+		elseif GunState.windUp(gun, now, 0) then
+			remotes.WindUp:FireServer()
+		end
+		local wantsShot = tapped or (gun.def.automatic and holding)
 		if wantsShot and GunState.shoot(gun, now, 0) then
 			fire(gun, handle)
 		elseif tapped then

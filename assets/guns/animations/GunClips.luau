@@ -671,6 +671,122 @@ local function m240(): Def
 	return { gun = { hold = v(0.85, -1.3, -2.1) }, clips = { fire, reload, equip(0.75, true) } }
 end
 
+-- Its barrels only ever turn one way: clockwise, as the player sees them. Six barrels look the
+-- same every 60 degrees, and clips start and end on a multiple of that, so any can follow any.
+local function minigun(): Def
+	local RATE = 1200 -- degrees per second at full speed: 60 for every shot
+	local STEP = 1 / 30 -- between keys, while the speed changes. No easing is an even speed-up
+	local function spun(degrees: number): CFrame
+		return turn(0, 0, -degrees)
+	end
+	-- Keys the barrels along `angle`, which gives degrees by seconds since `from`.
+	local function spin(clip: Clip, from: number, seconds: number, angle: (number) -> number)
+		local track = clip.pieces.Barrels or {}
+		clip.pieces.Barrels = track
+		local steps = math.round(seconds / STEP)
+		for i = 0, steps do
+			local t = seconds * i / steps
+			table.insert(track, { t = from + t, to = spun(angle(t)), ease = "Linear" })
+		end
+	end
+
+	local fire = new("Fire", 0.05)
+	fire.pieces.Barrels = { { t = 0, to = REST, ease = "Linear" }, { t = 0.05, to = spun(60) } }
+	fire.marks.Eject = 0
+	local up = new("SpinUp", 0.5)
+	spin(up, 0, 0.5, function(t)
+		return RATE * t ^ 2 / (2 * 0.5)
+	end)
+	local down = new("SpinDown", 0.6)
+	spin(down, 0, 0.6, function(t)
+		return RATE * (t - t ^ 2 / (2 * 0.6))
+	end)
+
+	-- The box hangs on a bracket, so it goes all the way out to the left before it goes down.
+	local reload = new("Reload", 4.5)
+	local box = v(-0.78, -0.35, -1.62)
+	local aside, below = move(-0.6, 0, 0), move(-0.6, -1, 0)
+	local pocket = { eye = v(-1.7, -3.7, -2.9), grab = box }
+	local tilted = tilt(v(-0.22, 0.22, 0.05), 3, 5, -12)
+	local shown = tilt(v(-0.12, 0.1, 0.05), 2, 3, -6)
+	reload.left = { { t = 0 }, { t = 0.3, to = box + v(-0.35, -0.25, -0.1) } }
+	carry(reload, "Magazine", "left", box, {
+		{ t = 0.5, to = REST },
+		{ t = 0.6, to = REST, ease = "InOut" },
+		{ t = 0.95, to = aside, ease = "InOut" },
+		{ t = 1.3, to = below, ease = "In" },
+		{ t = 1.5, to = pocket },
+		{ t = 1.75, to = pocket, ease = "Out" },
+		{ t = 2.05, to = below, ease = "InOut" },
+		{ t = 2.4, to = aside },
+		{ t = 2.52, to = aside, ease = "In" },
+		{ t = 2.8, to = REST },
+	})
+	reload.marks.MagOut = 0.6
+	reload.marks.MagIn = 2.8
+
+	-- Then the hand turns the barrels over to feed the belt, and they run on for a bit.
+	local TURN_AT, LET_GO, STILL = 3.2, 3.5, 4.1
+	local PUSH, RUN = 100, 140 -- degrees
+	local axis = v(0, 0.29, -2.62)
+	reload.pieces.Barrels = { { t = 0, to = REST, ease = "Hold" } }
+	spin(reload, TURN_AT, LET_GO - TURN_AT, function(t)
+		return PUSH * (t / (LET_GO - TURN_AT)) ^ 2
+	end)
+	table.remove(reload.pieces.Barrels) -- the next one starts with the same key
+	spin(reload, LET_GO, STILL - LET_GO, function(t)
+		return PUSH + RUN * (1 - (1 - t / (STILL - LET_GO)) ^ 2)
+	end)
+	local held = axis + v(-0.24, -0.2, 0)
+	table.insert(reload.left, { t = 2.9, to = box })
+	table.insert(reload.left, { t = TURN_AT - 0.06, to = held + v(-0.03, -0.03, 0) })
+	for i = 0, 5 do
+		local share = i / 5
+		table.insert(reload.left, {
+			t = TURN_AT + (LET_GO - TURN_AT) * share,
+			to = axis + spun(PUSH * share ^ 2) * (held - axis),
+			ease = if i < 5 then "Linear" else "InOut",
+		})
+	end
+	table.insert(reload.left, { t = LET_GO + 0.14, to = axis + v(-0.45, 0.35, 0.1) })
+	table.insert(reload.left, { t = LET_GO + 0.3, to = v(-0.75, -0.1, -2.3) })
+	table.insert(reload.left, { t = LET_GO + 0.5 })
+	reload.marks.BarrelsTurned = TURN_AT
+	reload.gun = {
+		{ t = 0, to = REST },
+		{ t = 0.45, to = tilted },
+		{ t = 0.6, to = tilted },
+		{ t = 0.72, to = tilted * tilt(v(-0.05, 0, 0), 0, 0, 2) }, -- the pull tugs at it
+		{ t = 0.98, to = tilted * tilt(v(0, 0.05, 0), 0.5, 0, 0) }, -- and it is lighter without a box
+		{ t = 2.77, to = tilted, ease = "Out" },
+		{ t = 2.86, to = tilted * tilt(v(0.07, -0.03, 0), -0.5, -1, -2) }, -- the new one is slammed on
+		{ t = 3.12, to = shown },
+		{ t = LET_GO, to = shown * tilt(v(0.02, 0.02, 0), 0, 0, -2.5) },
+		{ t = 3.8, to = shown },
+		{ t = 4.5, to = REST },
+	}
+
+	-- Too heavy to swing up: it is heaved up, sinks back into the arms and settles.
+	local draw = new("Equip", 0.9)
+	draw.gun = {
+		{ t = 0, to = tilt(v(-0.1, -2, 0.6), -36, 10, -12), ease = "InOut" },
+		{ t = 0.52, to = tilt(v(0, 0.12, 0), 3.5, 0, 2), ease = "InOut" },
+		{ t = 0.72, to = tilt(v(0, -0.07, 0.02), -1.5, 0, -1), ease = "InOut" },
+		{ t = 0.9, to = REST },
+	}
+	draw.left = { { t = 0, to = { eye = v(-0.6, -4, -3.4) }, ease = "InOut" }, { t = 0.4 } }
+	return {
+		gun = {
+			hold = v(1.15, -1.7, -1.8),
+			aim = turn(2, 3.5, -8), -- it shows more of its left side, and leans away from the belt
+			-- Under the nose, with the elbow out. On the carry handle, the arm would hide the gun.
+			left = v(0.02, -0.24, -2.1),
+			shoulders = { ["Left Arm"] = v(-2, -4.4, -3.7) },
+		},
+		clips = { fire, up, down, reload, draw },
+	}
+end
+
 local GunClips: { [string]: Def } = {
 	M1911 = pistol({
 		hold = v(0.45, -0.85, -2.1), cocked = { Hammer = 45 },
@@ -705,6 +821,7 @@ local GunClips: { [string]: Def } = {
 		bolt = tilt(v(-0.2, 0.08, 0.05), 4, 10, 26),
 	}),
 	M240 = m240(),
+	Minigun = minigun(),
 }
 
 return GunClips

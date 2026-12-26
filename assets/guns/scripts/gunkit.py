@@ -16,7 +16,8 @@ budgets, swatches and the list of pieces are read from .kiro/specs/gun-models/de
 Everything is modeled in place, in gun space: studs, Z up, the muzzle toward +Y, the
 gun's right side at +X, and the origin at the center of the whole gun's size box.
 `turn` and `move` are full travel: the piece turns about its pivot, then moves.
-A positive turn about X lifts the front (+Y) end.
+A positive turn about X lifts the front (+Y) end. A piece that has to go around a corner,
+such as out to the side and then down, passes `via` on its way to `move`.
 
 Extras (casings, shells, clips) are one mesh: g = Gun("RifleCasing"); g.add(...); g.finish().
 
@@ -126,9 +127,10 @@ def cut(shell, *cutters, color=None):
 class Piece(Prop):
     """One rigid part of a gun. `add` shells to it."""
 
-    def __init__(self, gun, name, pivot, turn, move):
+    def __init__(self, gun, name, pivot, turn, move, via=None):
         self.gun, self.name, self.spec = gun, name, gun.spec
         self.pivot, self.turn, self.shift = pivot, turn, Vector(move)
+        self.via = Vector(via) if via else None
         self.shells = []
 
     def at(self, turned, moved):
@@ -136,7 +138,13 @@ class Piece(Prop):
         axis, degrees = self.turn or ("X", 0)
         about = Matrix.Translation(self.pivot)
         spin = about @ Matrix.Rotation(math.radians(degrees * turned), 4, axis) @ about.inverted()
-        return Matrix.Translation(self.shift * moved) @ spin
+        if self.via is None:
+            shift = self.shift * moved
+        elif moved <= 0.5:
+            shift = self.via * (moved * 2)
+        else:
+            shift = self.via.lerp(self.shift, moved * 2 - 1)
+        return Matrix.Translation(shift) @ spin
 
 
 class Gun:
@@ -157,9 +165,9 @@ class Gun:
         assert name in POINTS, name
         self.points[name] = Vector(position)
 
-    def piece(self, name, pivot=None, turn=None, move=(0, 0, 0)):
+    def piece(self, name, pivot=None, turn=None, move=(0, 0, 0), via=None):
         """`pivot` defaults to Grip for the Body, and otherwise to the piece's center."""
-        self.pieces[name] = Piece(self, name, Vector(pivot) if pivot else None, turn, move)
+        self.pieces[name] = Piece(self, name, Vector(pivot) if pivot else None, turn, move, via)
         return self.pieces[name]
 
     def finish(self, smooth_angle=35):
@@ -336,6 +344,7 @@ class Gun:
                     "pivot": studio(p.pivot - grip),
                     **({"turn": {"axis": studio(axes[p.turn[0]]), "degrees": p.turn[1]}} if p.turn else {}),
                     **({"move": studio(p.shift)} if p.shift.length else {}),
+                    **({"via": studio(p.via)} if p.via else {}),
                 }
                 for p in self.pieces.values()
             },

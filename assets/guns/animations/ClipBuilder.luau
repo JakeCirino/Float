@@ -126,7 +126,7 @@ function ClipBuilder.build(clip: Clip, gun: GunRig.Gun, data: GunRig.Data): Keyf
 	local gunKeys = sorted(clip.gun)
 	tracks.Handle = gunKeys
 	local function gunAt(t: number): CFrame -- from the camera
-		return CFrame.new(gun.hold) * sample(gunKeys, t)
+		return GunRig.hold(gun) * sample(gunKeys, t)
 	end
 
 	for piece, keys in clip.pieces do
@@ -163,7 +163,7 @@ function ClipBuilder.build(clip: Clip, gun: GunRig.Gun, data: GunRig.Data): Keyf
 					local pivot = GunRig.pivot(gun, data, spot.on)
 					position = frame * (pivot * sample(tracks[spot.on], key.t) * pivot:Inverse() * spot.at)
 				end
-				to = rest:Inverse() * frame:Inverse() * GunRig.aimHand(arm, position)
+				to = rest:Inverse() * frame:Inverse() * GunRig.aimHand(gun, arm, position)
 			end
 			table.insert(track, { t = key.t, to = to, ease = key.ease })
 		end

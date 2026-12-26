@@ -12,7 +12,8 @@
 -- A rig's Root is where the camera goes, and its joints do the rest. GunController says
 -- which moment of which clip to show. Clips are Animations in the rig's Clips folder, with
 -- their Length and markers as attributes. Markers that make a sound have an AudioPlayer in
--- its Sounds folder. All of it is made by assets/guns/animations.
+-- its Sounds folder. One that repeats goes on for as long as certain clips do, such as the
+-- whir of a motor. All of it is made by assets/guns/animations.
 
 local ContentProvider = game:GetService("ContentProvider")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
@@ -48,6 +49,7 @@ type Rig = {
 	side: number, -- studs the gun is held to the right of the camera
 	tracks: { [string]: AnimationTrack },
 	playing: AnimationTrack?,
+	over: AnimationTrack?, -- playing on top of that one
 	posed: boolean, -- false until it shows the right moment of a clip
 	heardClip: string?, -- the clip whose sounds have been played, and how far into it
 	heardUntil: number,
@@ -117,6 +119,12 @@ end
 -- Puts a gun in the arms, or takes it away.
 local function hold(current: View, tool: Tool?)
 	if current.rig then
+		-- They only pause out of view, and would go on once the gun is taken out again.
+		for _, sound in current.rig.model:GetDescendants() do
+			if sound:IsA("AudioPlayer") then
+				sound:Stop()
+			end
+		end
 		current.rig.model.Parent = nil
 	end
 	current.tool = tool
@@ -314,8 +322,45 @@ local function playSounds(rig: Rig, clip: Instance?, elapsed: number)
 	end
 end
 
--- Shows the gun as it is `elapsed` seconds into a clip, or at rest once that is over.
-function Viewmodel.pose(name: string?, elapsed: number)
+-- Keeps the repeating sounds of a clip going, and stops those of others. They have an
+-- attribute for each of their clips: pitch at the start, pitch at the end, seconds in between.
+local function playMotors(rig: Rig, name: string?, elapsed: number)
+	for _, sound in rig.sounds:GetChildren() :: { any } do
+		if not sound.Looping then
+			continue
+		end
+		local pitches = name and sound:GetAttribute(name) :: Vector3?
+		if pitches and elapsed < pitches.Z then
+			sound.PlaybackSpeed = pitches.X + (pitches.Y - pitches.X) * elapsed / pitches.Z
+			if not sound.IsPlaying then
+				sound.TimePosition = sound.PlaybackRegion.Min
+				sound:Play()
+			end
+		elseif sound.IsPlaying then
+			sound:Stop()
+		end
+	end
+end
+
+-- Shows a second clip on top of the first one, for the pieces that are in it.
+local function poseOver(rig: Rig, name: string?, elapsed: number)
+	local track = if name then getTrack(rig, name) else nil
+	if rig.over and rig.over ~= track then
+		rig.over:Stop(0)
+	end
+	rig.over = track
+	if track and track.Length > 0 then
+		track.Priority = Enum.AnimationPriority.Action2 -- clips have Action
+		if not track.IsPlaying then
+			track:Play(0, 1, 0)
+		end
+		track.TimePosition = math.min(elapsed, track.Length - 0.001)
+	end
+end
+
+-- Shows the gun as it is `elapsed` seconds into a clip, or at rest once that is over. `over`
+-- is a clip to show on top of it, such as barrels that still spin when a reload begins.
+function Viewmodel.pose(name: string?, elapsed: number, over: string?, overElapsed: number?)
 	local rig = view and view.rig
 	if not rig or not rig.model.Parent then
 		return
@@ -323,6 +368,7 @@ function Viewmodel.pose(name: string?, elapsed: number)
 	local clip = name and rig.clips:FindFirstChild(name)
 	local length = clip and clip:GetAttribute("Length") :: number or 0
 	playSounds(rig, if elapsed < length then clip else nil, elapsed)
+	playMotors(rig, over or name, if over then overElapsed or 0 else elapsed)
 	-- All of them the first time, or each would hold the gun up when it is first needed.
 	if next(rig.tracks) == nil then
 		for _, each in rig.clips:GetChildren() do
@@ -348,6 +394,7 @@ function Viewmodel.pose(name: string?, elapsed: number)
 		end
 		track.TimePosition = math.min(elapsed, track.Length - 0.001) -- the very end counts as stopped
 	end
+	poseOver(rig, over, overElapsed or 0)
 	rig.posed = true
 end
 

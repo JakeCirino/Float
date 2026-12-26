@@ -72,6 +72,19 @@ end
 -- One AudioPlayer for each marker that makes a sound, which Viewmodel plays.
 local function addSounds(rig: any, look: GunLook.Look)
 	local folder = create("Folder", "Sounds", rig, {})
+	if look.motor then
+		-- The only one that repeats. It has the pitches of each clip as attributes.
+		local sound = look.motor.sound
+		local region = NumberRange.new(sound.from, sound.to)
+		local player = create("AudioPlayer", "Motor", folder, {
+			Asset = `rbxassetid://{sound.asset}`, Volume = sound.volume, Looping = true,
+			PlaybackRegion = region, LoopRegion = region,
+		})
+		for clip, pitches in look.motor.clips do
+			player:SetAttribute(clip, pitches)
+		end
+		create("Wire", "Wire", player, { SourceInstance = player, TargetInstance = rig.Handle.FiredEmitter })
+	end
 	for _, clip in rig.Clips:GetChildren() do
 		for mark in clip:GetAttributes() do
 			local sound = GunLook.Sounds[mark]

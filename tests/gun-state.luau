@@ -163,6 +163,208 @@ for frame = 24, 624 do
 end
 assert(shots >= 83, `holding the button got {shots} shots in 10 seconds instead of 83`)
 
+-- Guns that spin: 0.5 seconds before the first shot, and nothing for a quick tap.
+local spinner = table.clone(base)
+spinner.automatic, spinner.cooldown, spinner.windUp = true, 0.05, 0.5
+spinner.magazine, spinner.spare, spinner.reload = 200, 400, { time = 4.5, counts = 2.8 }
+
+local function spinning(def: Config.GunDef): GunState.Gun
+	local gun = drawn(def)
+	assert(GunState.windUp(gun, 1, 0) and not GunState.windUp(gun, 1.1, 0), "it should start spinning once")
+	return gun
+end
+local function shows(gun: GunState.Gun, now: number, clip: string?, elapsed: number)
+	local gotClip, gotElapsed = GunState.getClip(gun, now)
+	assert(
+		gotClip == clip and near(gotElapsed, elapsed),
+		`at {now} it shows {gotClip} {gotElapsed} instead of {clip} {elapsed}`
+	)
+end
+
+assert(not GunState.windUp(drawn(base), 1, 0), "other guns don't spin")
+assert(not GunState.windUp(drawn(spinner), 0.3, 0), "nor does one that is being drawn")
+gun = drawn(spinner)
+assert(not GunState.shoot(gun, 1, 0.1), "it shouldn't shoot without spinning")
+gun = spinning(spinner)
+assert(not GunState.shoot(gun, 1.45, 0), "it shouldn't shoot before it is at full speed")
+assert(not GunState.shoot(gun, 1.39, 0.1), "nor far too early")
+shows(gun, 1.2, "SpinUp", 0.2)
+assert(GunState.shoot(gun, 1.5, 0) and GunState.shoot(gun, 1.55, 0) and gun.loaded == 198)
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.42, 0.1) and near(gun.readyAt, 1.55), "a barely early first shot should delay the next")
+gun = spinning(spinner)
+GunState.release(gun, 1.1)
+assert(not GunState.shoot(gun, 1.6, 0) and gun.loaded == 200, "a quick tap shouldn't shoot")
+
+-- Frames that miss the exact moment don't show: Fire never ends, or gives way, in a burst.
+gun = spinning(spinner)
+shots = 0
+for frame = 0, 599 do
+	local now = 1.5 + frame / 60
+	if GunState.shoot(gun, now, 0) then
+		shots += 1
+	end
+	if gun.loaded > 0 then
+		local clip, elapsed = GunState.getClip(gun, now)
+		local phase = (now - 1.5) % 0.05
+		assert(clip == "Fire" and elapsed >= 0 and elapsed < 0.05, `{clip} {elapsed} during a burst`)
+		local off = math.abs(elapsed - phase)
+		assert(math.min(off, 0.05 - off) < 1e-6, "the barrels should turn evenly")
+	end
+end
+assert(shots >= 199, `holding the button got {shots} shots in 10 seconds instead of 200`)
+
+-- Letting go in a burst finishes the turn, then slows down. The next burst spins up again.
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.5, 0))
+GunState.release(gun, 1.52)
+shows(gun, 1.53, "Fire", 0.03)
+shows(gun, 1.56, "SpinDown", 0.01)
+assert(not GunState.shoot(gun, 1.56, 0), "letting go should end the burst")
+assert(GunState.windUp(gun, 1.6, 0) and not GunState.shoot(gun, 2.05, 0) and GunState.shoot(gun, 2.1, 0))
+
+-- Letting go while it spins up carries on in SpinDown at the same speed and angle.
+local function angle(clip: string, elapsed: number): number
+	if clip == "SpinUp" then
+		return 1200 * elapsed ^ 2
+	end
+	return 1200 * elapsed - 1000 * elapsed ^ 2
+end
+for tenths = 0, 49 do
+	gun = spinning(spinner)
+	local letGo = 1 + tenths / 100
+	GunState.release(gun, letGo)
+	local at = (gun.spin :: any).slowsAt :: number
+	assert(at >= letGo - 1e-6 and at <= letGo + 0.16, "it should slow down soon after")
+	local down, from = GunState.getClip(gun, at)
+	local up = at - 1
+	assert(down == "SpinDown" and near(2 * up, 1 - from / 0.6), `the speed jumps after {letGo}`)
+	local jump = (angle("SpinUp", up) - angle("SpinDown", from)) % 60
+	assert(math.min(jump, 60 - jump) < 1e-3, `the barrels jump {jump} degrees after {letGo}`)
+	if at > letGo + 1e-3 then
+		shows(gun, letGo, "SpinUp", letGo - 1)
+	end
+end
+
+-- Reloading, putting it away and running empty stop it.
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.5, 0) and GunState.startReload(gun, 1.55))
+shows(gun, 1.6, "Reload", 0.05)
+assert(not GunState.shoot(gun, 6.1, 0) and GunState.windUp(gun, 6.1, 0) and gun.loaded == 200)
+gun = spinning(spinner)
+GunState.putAway(gun, 1.2)
+GunState.draw(gun, 1.3)
+shows(gun, 1.4, "Equip", 0.1)
+assert(not GunState.shoot(gun, 1.75, 0) and GunState.windUp(gun, 1.75, 0))
+gun = drawn(spinner)
+gun.loaded, gun.spare = 1, 0
+assert(GunState.windUp(gun, 1, 0) and GunState.shoot(gun, 1.5, 0) and gun.reload == nil)
+shows(gun, 1.52, "Fire", 0.02)
+shows(gun, 1.65, "SpinDown", 0.1)
+assert(not GunState.windUp(gun, 3, 0), "an empty gun shouldn't spin")
+
+-- A pause ends the burst even if nobody says that the trigger was let go.
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.5, 0.1) and GunState.shoot(gun, 1.75, 0.1), "a hiccup shouldn't end a burst")
+assert(not GunState.shoot(gun, 2.1, 0.1) and not GunState.shoot(gun, 2.11, 0.1), "a pause should")
+gun = spinning(spinner)
+assert(not GunState.shoot(gun, 5, 0.1), "nobody can stay ready to shoot")
+
+-- Asking to spin a moment before the gun is ready counts from when it is.
+gun = drawn(spinner)
+assert(GunState.windUp(gun, 0.35, 0.1) and near((gun.spin :: any).woundAt, 0.9))
+
+-- Someone sending shots as fast as they can gets the normal rate, and still has to spin up.
+gun = spinning(spinner)
+shots = 0
+for tick = 0, 5000 do
+	local now = 1 + tick / 1000
+	if GunState.shoot(gun, now, 0.1) then
+		assert(now >= 1.4 - 1e-6, `it shot after {now - 1} seconds of spinning`)
+		shots += 1
+	end
+end
+assert(shots <= 93, `spamming got {shots} shots in 5 seconds instead of 90`)
+
+-- An honest player's shots all count, on a connection with up to 50 ms of jitter. Both
+-- machines run at 60 frames a second, and messages arrive in order.
+local seed = 1
+local function random(): number
+	seed = (seed * 16807) % 2147483647
+	return seed / 2147483647
+end
+for _ = 1, 20 do
+	local mine, theirs = drawn(spinner), drawn(spinner)
+	local messages: { { at: number, shot: boolean } } = {}
+	local arrivedAt, sent, counted = 0, 0, 0
+	local offset = random() / 60
+	for frame = 60, 1200 do
+		local now = frame / 60
+		-- Bursts of 2 seconds with short breaks, down to a single frame.
+		local held = frame % 121 >= 1 + math.floor(frame / 121)
+		if not held then
+			GunState.release(mine, now)
+		end
+		local spins = held and GunState.windUp(mine, now, 0)
+		local shoots = held and GunState.shoot(mine, now, 0)
+		if spins or shoots then
+			arrivedAt = math.max(arrivedAt, now + 0.08 + random() * 0.05)
+			table.insert(messages, { at = arrivedAt, shot = shoots })
+			sent += if shoots then 1 else 0
+		end
+		local serverNow = now + offset
+		while messages[1] and messages[1].at <= serverNow do
+			local message = table.remove(messages, 1) :: any
+			if message.shot then
+				assert(GunState.shoot(theirs, serverNow, 0.1), `an honest shot was refused at {serverNow}`)
+				counted += 1
+			else
+				GunState.release(theirs, serverNow)
+				assert(GunState.windUp(theirs, serverNow, 0.1), `spinning up was refused at {serverNow}`)
+			end
+		end
+	end
+	assert(sent > 150 and sent - counted <= 5, `only {counted} of {sent} shots arrived`)
+end
+
+-- When the server disagrees, the player's machine spins up again or waits, but never shoots sooner.
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.5, 0))
+GunState.apply(gun, GunState.pack(drawn(spinner), 1.52), 1.52)
+assert(not GunState.shoot(gun, 1.6, 0) and GunState.windUp(gun, 1.6, 0), "it should have to spin up again")
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.5, 0))
+local other = spinning(spinner)
+assert(GunState.shoot(other, 1.5, 0) and GunState.startReload(other, 1.55))
+GunState.apply(gun, GunState.pack(other, 1.6), 1.6)
+shows(gun, 1.7, "Reload", 0.15)
+GunState.advance(gun, 6.1)
+assert((GunState.getClip(gun, 6.1)) == "SpinDown" and select(2, GunState.getClip(gun, 6.1)) > 0.6, "it should be at rest")
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.5, 0))
+GunState.apply(gun, GunState.pack(drawn(spinner), 1.52), 1.52)
+assert(GunState.windUp(gun, 1.6, 0))
+other = spinning(spinner)
+GunState.apply(gun, GunState.pack(other, 1.9), 1.7)
+assert(near((gun.spin :: any).woundAt, 2.1), "an answer about the last burst shouldn't cut this one short")
+other = drawn(spinner)
+assert(GunState.windUp(other, 1.9, 0))
+GunState.apply(gun, GunState.pack(other, 1.9), 1.7)
+assert(near((gun.spin :: any).woundAt, 2.2))
+
+-- A reload starts right away, so the barrels slow down while it plays.
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.5, 0) and GunState.startReload(gun, 1.52))
+assert(GunState.getSpinDown(gun, 1.54) == nil, "the last shot isn't over yet")
+shows(gun, 1.65, "Reload", 0.1)
+assert(near(GunState.getSpinDown(gun, 1.65) or -1, 0.1), "the barrels should slow down from full speed")
+assert(GunState.getSpinDown(gun, 2.2) == nil, "the barrels should have stopped")
+gun = spinning(spinner)
+assert(GunState.shoot(gun, 1.5, 0))
+GunState.release(gun, 1.52)
+assert(GunState.getSpinDown(gun, 1.7) == nil, "without a reload, the clip is SpinDown itself")
+assert(GunState.startReload(gun, 1.7) and near(GunState.getSpinDown(gun, 1.75) or -1, 0.2), "it should carry on from there")
+
 -- Scopes: not while drawing or reloading, but working the bolt is fine.
 local scopedDef = table.clone(base)
 scopedDef.zoom = 4
