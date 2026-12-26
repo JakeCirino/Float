@@ -54,8 +54,9 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
 
 - Raft part meshes are in `ReplicatedStorage.PropMeshes` in the place, not in `src/`.
   Every part in `Config.luau` needs one.
-- The first person arms are `ReplicatedStorage.Viewmodel` in the place, for empty hands. Its
-  `Eye` part is where the camera goes, looking along -Z.
+- The first person arms are copied from the player's character by `CharacterArms.luau`, onto
+  block arms that only say where they go. For empty hands those are `ReplicatedStorage.Viewmodel`
+  in the place. Its `Eye` part is where the camera goes, looking along -Z.
 - Each gun in `Config.luau` has two models in the place: a rig in `ReplicatedStorage.GunRigs`,
   with the gun, both arms and its `Clips`, for first person, and a Tool in
   `ReplicatedStorage.Guns`, for everyone else. Don't edit them by hand:

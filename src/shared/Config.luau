@@ -319,6 +319,9 @@ local Guns: { GunDef } = {
 -- How the arms in first person move. They hang on springs, so they trail behind when
 -- the player turns, jumps or lands. Where they rest is ReplicatedStorage.Viewmodel.
 local Viewmodel = {
+	ArmWidth = 0.6, -- studs across everyone's forearm, whatever the size of the player's avatar
+	ArmLength = 3.6, -- studs from the palm; much shorter and the M240 shows where the left arm ends
+	WristBend = 45, -- degrees a hand on a gun's grip tips down from the forearm, to sit square on it
 	Stiffness = 160, -- how hard the springs pull the arms back into place
 	Damping = 18, -- how fast they stop swinging; below 2 * sqrt(Stiffness) they overshoot
 	TurnLag = 0.25, -- share of each turn the arms are left behind by

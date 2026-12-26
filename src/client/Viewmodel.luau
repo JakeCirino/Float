@@ -1,12 +1,13 @@
 --!strict
--- Puts the player in first person, with a pair of arms in view, while they are in
+-- Puts the player in first person, with their character's arms in view, while they are in
 -- the flood. When they hold a gun, the arms hold it too.
 --
 -- Empty arms are ReplicatedStorage.Viewmodel in the place. Every gun has a rig of its own
 -- in ReplicatedStorage.GunRigs, with the gun and both arms in it, so that one animation
--- can move all of them. They wear the player's own skin color and shirt. Only this player
--- sees them, and they touch nothing. They are carried by the camera, so springs give them
--- weight instead of the physics engine: see Viewmodel in Config.
+-- can move all of them. The arms in both are plain stand-ins: CharacterArms puts the
+-- character's own on them. Only this player sees them, and they touch nothing. They are
+-- carried by the camera, so springs give them weight instead of the physics engine: see
+-- Viewmodel in Config.
 --
 -- A rig's Root is where the camera goes, and its joints do the rest. GunController says
 -- which moment of which clip to show. Clips are Animations in the rig's Clips folder, with
@@ -20,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BuildCamera = require(script.Parent.BuildCamera)
+local CharacterArms = require(script.Parent.CharacterArms)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local settings = Config.Viewmodel
@@ -54,6 +56,7 @@ type View = {
 	model: Model, -- the empty arms
 	arms: { [BasePart]: CFrame }, -- where each empty arm rests, from the camera
 	rigs: { [string]: Rig }, -- of every gun held so far, by name
+	dressed: { [Model]: true }, -- which of these models have the character's arms as they are now
 	tool: Tool?, -- what the player is holding
 	rig: Rig?, -- of the gun in view
 	turn: Spring, -- radians the arms are behind the camera: X is pitch, Y is yaw
@@ -78,14 +81,10 @@ local function stepSpring(spring: Spring, limit: number, dt: number)
 	end
 end
 
--- Gives a pair of arms the character's skin or shirt.
-local function wear(model: Model, item: Instance)
-	if item:IsA("Shirt") or item:IsA("BodyColors") then
-		local old = model:FindFirstChildOfClass(item.ClassName)
-		if old then
-			old:Destroy()
-		end
-		item:Clone().Parent = model
+-- Gives a model the character's arms, unless it has them already.
+local function dress(current: View, model: Model, character: Model)
+	if not current.dressed[model] and CharacterArms.wear(model, character) then
+		current.dressed[model] = true
 	end
 end
 
@@ -133,9 +132,6 @@ local function hold(current: View, tool: Tool?)
 		if part:IsA("BasePart") then
 			part.LocalTransparencyModifier = 1 -- this is the one other players see
 		end
-	end
-	for _, item in (player.Character :: Model):GetChildren() do
-		wear(rig.model, item)
 	end
 	rig.posed = false
 	rig.heardClip = nil
@@ -195,6 +191,7 @@ local function update(dt: number)
 	if rig then
 		local hidden = if not rig.posed then HIDDEN elseif scoped then SCOPED else Vector3.zero
 		rig.root.CFrame = carried * CFrame.new(rig.side * (fit - 1), 0, 0) * CFrame.new(hidden)
+		dress(current, rig.model, character :: Model)
 		rig.model.Parent = camera
 		current.model.Parent = nil
 		return
@@ -202,21 +199,18 @@ local function update(dt: number)
 	for part, rest in current.arms do
 		part.CFrame = carried * CFrame.new(rest.X * (fit - 1), 0, 0) * rest
 	end
+	dress(current, current.model, character :: Model)
 	current.model.Parent = camera
 end
 
--- Dresses the arms like the character, now and as its clothes load.
-local function dress(current: View, character: Model)
-	local function add(item: Instance)
-		wear(current.model, item)
-		if current.rig then
-			wear(current.rig.model, item)
+-- Has the arms copied again whenever the character gets other ones, or another shirt.
+local function watch(current: View, character: Model)
+	table.clear(current.dressed)
+	table.insert(current.connections, character.ChildAdded:Connect(function(item)
+		if item:IsA("BasePart") or item:IsA("Shirt") or item:IsA("BodyColors") then
+			table.clear(current.dressed)
 		end
-	end
-	table.insert(current.connections, character.ChildAdded:Connect(add))
-	for _, item in character:GetChildren() do
-		add(item)
-	end
+	end))
 end
 
 local function hide()
@@ -248,13 +242,14 @@ local function show()
 		end
 	end
 	eye:Destroy()
-	-- It is only there for the arms to show a shirt.
+	-- It is only there for the arms to show their shirt.
 	model.Humanoid.EvaluateStateMachine = false
 
 	local current: View = {
 		model = model,
 		arms = arms,
 		rigs = {},
+		dressed = {},
 		turn = { offset = Vector3.zero, velocity = Vector3.zero },
 		move = { offset = Vector3.zero, velocity = Vector3.zero },
 		lastLook = workspace.CurrentCamera.CFrame,
@@ -265,10 +260,10 @@ local function show()
 	}
 	view = current
 	table.insert(current.connections, player.CharacterAdded:Connect(function(character)
-		dress(current, character)
+		watch(current, character)
 	end))
 	if player.Character then
-		dress(current, player.Character)
+		watch(current, player.Character)
 	end
 	player.CameraMode = Enum.CameraMode.LockFirstPerson
 	-- After anything else that moves the camera, or the arms would shake.

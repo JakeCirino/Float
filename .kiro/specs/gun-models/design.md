@@ -151,7 +151,7 @@ that they show up. All point forward, with the length along Z in Studio.
 | Loaded into the SKS | `SksClip`, `SksClipRounds` |
 
 Not needed: dropped magazines are copies of the gun's own `Magazine`, muzzle flashes
-exist already, and the arms stay plain parts so that they can wear the player's shirt.
+exist already, and the arms are copied from the player's character.
 
 ## Animations
 
@@ -252,6 +252,12 @@ GA.install("SKS")
 ```
 
 `Viewmodel.luau` moves only the rig's root, and poses the clip that `GunState.luau` says.
+
+The rig's block arms are stand-ins that the clips move. In the game `CharacterArms.luau` hides
+them and welds on copies of the character's own hands, forearms and upper arms, with the palm
+where the block ends. Hands on the grip bend at the wrist by `WristBend`: the right one, and on
+pistols the left one too. `ArmWidth` and `ArmLength` in `Config.luau` size them. Clips reach at most
+3.3 studs from the palm before the arm is out of view, so check that if a new one reaches further.
 
 **The clips are published**, and their IDs are in [Published clips](#published-clips). Installing
 a gun empties the IDs in its rig, and then its clips only play in Studio. So afterwards, put the IDs
