@@ -77,15 +77,15 @@ local Waves: { WaveDef } = {
 -- from .kiro/specs/raft-props.
 local RaftParts: { RaftPartDef } = {
 	-- Floats: lots of lift, mostly easy to destroy
-	{ id = "PoolFloat", name = "Pool Float", price = 12, density = 0.05, health = 5, size = { 4, 1, 4 }, shape = "Block", material = "SmoothPlastic" },
+	{ id = "PoolFloat", name = "Pool Float", price = 12, density = 0.2, health = 5, size = { 4, 1, 4 }, shape = "Block", material = "SmoothPlastic" },
 	{ id = "WaterJug", name = "Water Jug", price = 20, density = 0.15, health = 12, size = { 3, 2, 2 }, shape = "Cylinder", material = "Plastic" },
-	{ id = "SwimRing", name = "Swim Ring", price = 25, density = 0.05, health = 10, size = { 1, 4, 4 }, shape = "Cylinder", material = "SmoothPlastic" },
+	{ id = "SwimRing", name = "Swim Ring", price = 25, density = 0.2, health = 10, size = { 1, 4, 4 }, shape = "Cylinder", material = "SmoothPlastic" },
 	{ id = "Cooler", name = "Cooler", price = 35, density = 0.2, health = 45, size = { 4, 2, 2 }, shape = "Block", material = "Plastic" },
 	{ id = "FuelDrum", name = "Fuel Drum", price = 50, density = 0.25, health = 30, size = { 4, 3, 3 }, shape = "Cylinder", material = "Metal", mesh = "Drum", color = "#D13B34" },
 	{ id = "Barrel", name = "Barrel", price = 60, density = 0.2, health = 50, size = { 4, 3, 3 }, shape = "Cylinder", material = "Plastic", mesh = "Drum", color = "#2F6FB5" },
 	{ id = "PlasticDrum", name = "Plastic Drum", price = 60, density = 0.15, health = 40, size = { 4, 3, 3 }, shape = "Cylinder", material = "Plastic", mesh = "Drum", color = "#8CCBE8" },
 	{ id = "BeachBall", name = "Beach Ball", price = 65, density = 0.05, health = 5, size = { 4, 4, 4 }, shape = "Ball", material = "SmoothPlastic" },
-	{ id = "AirMattress", name = "Air Mattress", price = 65, density = 0.05, health = 10, size = { 4, 1, 8 }, shape = "Block", material = "SmoothPlastic" },
+	{ id = "AirMattress", name = "Air Mattress", price = 65, density = 0.2, health = 10, size = { 4, 1, 8 }, shape = "Block", material = "SmoothPlastic" },
 	{ id = "MooringBuoy", name = "Mooring Buoy", price = 80, density = 0.15, health = 90, size = { 4, 4, 4 }, shape = "Ball", material = "Plastic" },
 	{ id = "DockFloat", name = "Dock Float", price = 140, density = 0.25, health = 120, size = { 6, 2, 6 }, shape = "Block", material = "Plastic" },
 	{ id = "TractorTube", name = "Tractor Tube", price = 150, density = 0.1, health = 50, size = { 2, 7, 7 }, shape = "Cylinder", material = "Rubber" },

@@ -37,8 +37,8 @@ Lots of lift, mostly fragile.
 | Prop | Shape | Size | Density | Floatability | Health | Price | Material | Note |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
 | Beach Ball | Ball | 4 × 4 × 4 | 0.05 | 32 | 5 | 65 | SmoothPlastic | Pops in one hit |
-| Swim Ring | Cylinder | 1 × 4 × 4 | 0.05 | 12 | 10 | 25 | SmoothPlastic | Cheap emergency lift |
-| Air Mattress | Block | 4 × 1 × 8 | 0.05 | 30 | 10 | 65 | SmoothPlastic | Large, cheap, very fragile |
+| Swim Ring | Cylinder | 1 × 4 × 4 | 0.2 | 10 | 10 | 25 | SmoothPlastic | Cheap emergency lift |
+| Air Mattress | Block | 4 × 1 × 8 | 0.2 | 26 | 10 | 65 | SmoothPlastic | Large, cheap, very fragile |
 | Mooring Buoy | Ball | 4 × 4 × 4 | 0.15 | 28 | 90 | 80 | Plastic | A tougher ball float |
 | Water Jug | Cylinder | 3 × 2 × 2 | 0.15 | 8 | 12 | 20 | Plastic | Fits in small gaps |
 | Plastic Drum | Cylinder | 4 × 3 × 3 | 0.15 | 24 | 40 | 60 | Plastic | Lighter, weaker Barrel |
