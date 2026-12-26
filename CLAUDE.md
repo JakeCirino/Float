@@ -127,6 +127,34 @@ Upload `.glb` files from `assets/` with the Studio MCP tool `open_cloud_invoke`.
   should be turned exactly half way round.
 - **Record the IDs** in the "Uploaded assets" table of the model's spec.
 
+## Testing rounds quickly
+
+A normal round takes about 90 seconds. Don't sit through it: before a playtest, change the
+game loop in `src/shared/Config.luau` to get to what you're testing, then put it back.
+
+| To test | Change |
+| --- | --- |
+| The whole loop, clean up, results | `Round`: `LobbySeconds = 1`, `BuildSeconds = 3`, `FloodSeconds = 12`, `RiseSeconds = 4` |
+| Building or the shop | `LobbySeconds = 1`, `BuildSeconds = 600` |
+| Rafts afloat, shooting, damage | `LobbySeconds = 1`, `FloodSeconds = 600`, `WaterDamage = 0`, and enough `BuildSeconds` to build |
+| Guns or the first person view alone | `Round.Enabled = false`: no rounds, and every gun in the lobby |
+| Expensive parts and guns | `Money.PerRound = 1700`, which lets a new player spend the whole `MaxSpend` |
+| Winning, or anything between players | `MinPlayers = 2`, and a Studio test server with 2 players. Nobody wins alone |
+
+- **Change the file, then start the playtest.** `rojo serve` has to be running and connected.
+  A running playtest keeps its old values, and setting them on `Config` with `execute_luau`
+  does nothing, because it gets its own copy of the module.
+- **Keep `RiseSeconds` at its normal value when testing how rafts float.** Faster water throws
+  them around in ways players never see.
+- **Check progress from the server** with the attributes on `ReplicatedStorage.Shared.RoundState`
+  (`Phase`, `EndsAt`, `Result`) and on each player (`InRound`, `Money`, `Earned`).
+- **Put every value back when done**, and check with `git diff src/shared/Config.luau`. Undo only
+  the test values, as the file may have other changes in it. Never commit them.
+- **Don't add test switches** to the game code for this. If `Config` can't get you there, move
+  the number that's in the way into it.
+- Some test values fail the tests in `tests/`, such as `WaterDamage = 0`. Run those after
+  putting the values back.
+
 ## Commands
 
 ```sh
