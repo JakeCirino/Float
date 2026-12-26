@@ -2,7 +2,7 @@
 -- Puts a finished gun where the game uses it, from its rig in PropShowcase.GunRigs, its
 -- clips in ServerStorage.RBX_ANIMSAVES and its look in GunLook:
 --
---   ReplicatedStorage.GunRigs.<id>  the gun and arms in first person, with a Clips folder
+--   ReplicatedStorage.GunRigs.<id>  the gun and arms in first person, with its Clips and Sounds
 --   ReplicatedStorage.Guns.<id>     the Tool other players see
 --
 -- Installing a gun again replaces both. Its clips have to be published again too: that is
@@ -69,6 +69,23 @@ local function addClips(rig: Instance, saves: Instance)
 	end
 end
 
+-- One AudioPlayer for each marker that makes a sound, which Viewmodel plays.
+local function addSounds(rig: any, look: GunLook.Look)
+	local folder = create("Folder", "Sounds", rig, {})
+	for _, clip in rig.Clips:GetChildren() do
+		for mark in clip:GetAttributes() do
+			local sound = GunLook.Sounds[mark]
+			if sound and not folder:FindFirstChild(mark) then
+				local player = create("AudioPlayer", mark, folder, {
+					Asset = `rbxassetid://{sound.asset}`, Volume = sound.volume, PlaybackSpeed = look.handling,
+					PlaybackRegion = NumberRange.new(sound.from, sound.to),
+				})
+				create("Wire", "Wire", player, { SourceInstance = player, TargetInstance = rig.Handle.FiredEmitter })
+			end
+		end
+	end
+end
+
 local function buildTool(id: string, rig: any, look: GunLook.Look): Tool
 	local tool = Instance.new("Tool")
 	tool.Name = id
@@ -101,7 +118,7 @@ local function buildTool(id: string, rig: any, look: GunLook.Look): Tool
 end
 
 return function(id: string)
-	local look = assert(GunLook[id], `{id} has no look`)
+	local look = assert(GunLook.Guns[id], `{id} has no look`)
 	local shown = (workspace :: any).PropShowcase.GunRigs[id]
 	local rigs = ReplicatedStorage:FindFirstChild("GunRigs") or create("Folder", "GunRigs", ReplicatedStorage, {})
 	local guns = (ReplicatedStorage :: any).Guns
@@ -118,6 +135,7 @@ return function(id: string)
 	rig.Root.CFrame = CFrame.identity
 	addEffects(rig.Handle, look)
 	addClips(rig, (ServerStorage :: any).RBX_ANIMSAVES[id])
+	addSounds(rig, look)
 	rig.Parent = rigs
 	buildTool(id, rig, look).Parent = guns
 end

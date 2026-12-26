@@ -12,6 +12,7 @@
 export type Spare = { mesh: string, rest: CFrame }
 export type Gun = {
 	hold: Vector3, -- where the grip is, from the camera
+	palm: Vector3?, -- where the right hand is, from the grip; on it if left out
 	cocked: { [string]: number }?, -- degrees a piece is turned while the gun is ready
 	spares: { [string]: Spare }?, -- rounds and clips, hidden inside the gun until a hand has them
 }
@@ -57,7 +58,7 @@ end
 
 -- The rest frame of a hand on the gun, in gun space.
 function GunRig.restHand(gun: Gun, data: Data, arm: string): CFrame
-	local at = if arm == "Right Arm" then Vector3.zero else GunRig.point(data, "LeftHand")
+	local at = if arm == "Right Arm" then gun.palm or Vector3.zero else GunRig.point(data, "LeftHand")
 	return CFrame.new(-gun.hold) * GunRig.aimHand(arm, gun.hold + at)
 end
 

@@ -184,7 +184,10 @@ at once, which leaves less for the raft.
 - **Carrying every gun:** the hotbar shows 10 at most, so the mouse wheel and the D-pad's left
   and right also go through all of them, cheapest first.
 - **Reload** is R, X on a gamepad, or a touch button.
-- **Switching away and back** doesn't skip a cooldown.
+- **Switching away and back** doesn't skip a cooldown. The Kar98 and Pump Shotgun also have to be
+  cycled by hand: put away within `cycles` seconds of a shot (0.56 and 0.32), they do it when they
+  come back, so the full cooldown starts after the Equip clip. On an empty gun, that is before
+  the reload.
 - **Shooting stops a one-at-a-time reload** only once a round is in the gun. Before that there
   is nothing to shoot, and clicking right after the last shell would always load just one.
 - **Reloading early** has its own clips on the M1911, Glock, SKS and Semi Shotgun, with the

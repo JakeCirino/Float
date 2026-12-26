@@ -253,12 +253,23 @@ GA.install("SKS")
 
 `Viewmodel.luau` moves only the rig's root, and poses the clip that `GunState.luau` says.
 
-**The clips aren't published.** Each is an `Animation` with an empty `AnimationId` and its
-KeyframeSequence inside. Studio plays that, but a live game can't: guns would work without
-moving. Publish all 45 and fill in the IDs before release. Installing a gun again empties them.
+**The clips aren't published**, so they only play in Studio. See
+[Continuation work](#continuation-work).
 
-Known flaws: the Pump Shotgun's stock pokes through the right forearm, a round sticks out of the
-Kar98's stock for a moment at the start of each `ReloadLoop`, and reloads are silent.
+### Sounds
+
+`Viewmodel.luau` plays a sound as a clip passes a marker, for the player holding the gun only,
+since nobody else sees the clips. `Sounds` in `GunLook.luau` says which part of which recording
+goes with each marker, and `handling` sets their pitch for each gun. `Install.luau` puts them in
+the rig's `Sounds` folder.
+
+- Fire clips have them too, for the Kar98's bolt and the Pump Shotgun's pump.
+- All of them are from Pro Sound Effects on the Creator Store. Many other gun sounds there are
+  taken from other games, so don't use those.
+- `Eject` and `MagDrop` are silent.
+- A Barrett shot alone peaks at 1.21 times full volume, and the Kar98 and M240 are just under it.
+  So everything 3D goes through `SoundService.Limiter`, or it would crackle: see
+  `SoundOutput.luau`. `SoundService.DefaultListenerLocation` has to stay on None for that.
 
 ## Files
 
@@ -346,6 +357,39 @@ count and palette swatches match.
 | `SKS_Bolt` | `98172173973105` | `125777889763166` |
 | `SksClip` | `80296582145332` | `79289626151269` |
 | `SksClipRounds` | `127795365049859` | `139279922280786` |
+
+## Continuation work
+
+Left over from putting the guns in the game on 2026-12-26.
+
+### Flaws, fixed on 2026-12-26
+
+- [x] **Right arm through the stock:** the Pump Shotgun, and also the Kar98 and SKS, which have
+  the same straight stock. The hand is now 0.2 lower on all three, so the stock lies on top of
+  the forearm: `UNDER_STOCK` in `GunClips.luau`, through `palm` in `GunRig.luau`.
+- [x] **Kar98, `ReloadLoop`:** the hand and the round go around the right of the stock.
+- [x] **Kar98 and Pump Shotgun, casing:** put away before they are cycled, they are cycled when they
+  come back, casing included. See `cycles` in [gun-stats](../gun-stats/requirements.md#as-built).
+- [x] **Ammo counter:** moved to the bottom left, which reloads hardly ever cover. Touch screens
+  have the thumbstick there, so theirs is above the shoot button, in `StarterGui.ShootGui`.
+- [x] **Reload sounds:** see [Sounds](#sounds).
+
+### Then publish the clips
+
+- [ ] Each of the 45 is an `Animation` with an empty `AnimationId` and its KeyframeSequence inside.
+  A live game can't play those: guns would shoot and reload without moving. Publish them with
+  the owner's approval, fill in the IDs in `ReplicatedStorage.GunRigs`, and list them here.
+  Installing a gun again empties its IDs. `AssetService:CreatePlatformContentAsync` publishes a
+  KeyframeSequence, and with `UpdateTarget` puts a changed clip on the same ID.
+
+### Still to test
+
+- [ ] Gamepad controls, and touch on a real phone. On a simulated iPhone 7, shooting and reloading
+  work and nothing overlaps
+- [ ] How the guns sound, reloads included: everything in `GunLook.luau` was picked without
+  listening, from waveforms at best
+- [ ] How hard shots push real rafts
+- [ ] The balance, in a real round
 
 ## Done when
 

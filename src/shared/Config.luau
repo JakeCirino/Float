@@ -39,6 +39,7 @@ export type GunDef = {
 	damage: number, -- to one raft part, per pellet
 	pellets: number, -- per shot
 	cooldown: number, -- seconds between shots
+	cycles: number?, -- seconds after a shot until a gun worked by hand is; its clip's Eject marker
 	automatic: boolean, -- keeps shooting while the button is held
 	spread: number, -- degrees a pellet can stray from the crosshair
 	range: number, -- studs
@@ -251,14 +252,14 @@ local Guns: { GunDef } = {
 	},
 	{
 		id = "PumpShotgun", name = "Pump Shotgun", price = 140,
-		damage = 8, pellets = 8, cooldown = 0.8, automatic = false,
+		damage = 8, pellets = 8, cooldown = 0.8, cycles = 0.32, automatic = false,
 		spread = 4.5, range = 150, push = 40, kick = 9,
 		magazine = 6, spare = 18, equip = 0.5, reload = { start = 0.35, time = 0.55, counts = 0.36, finish = 0.8 },
 		casing = "ShotgunShell",
 	},
 	{
 		id = "Kar98", name = "Kar98", price = 160,
-		damage = 90, pellets = 1, cooldown = 1.2, automatic = false,
+		damage = 90, pellets = 1, cooldown = 1.2, cycles = 0.56, automatic = false,
 		spread = 0.1, range = 400, push = 200, kick = 8,
 		magazine = 5, spare = 15, equip = 0.55, reload = { start = 0.75, time = 0.6, counts = 0.42, finish = 0.85 },
 		casing = "RifleCasing",

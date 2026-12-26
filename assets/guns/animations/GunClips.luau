@@ -19,6 +19,10 @@ local REST = CFrame.identity
 local POCKET = v(-0.7, -3.3, -1.7)
 local RIGHT_POCKET = v(1.3, -3, -1.6)
 
+-- Straight stocks run back along the forearm. This far down, the stock lies on top of it
+-- instead of poking out through it.
+local UNDER_STOCK = v(0.05, -0.2, 0)
+
 local function move(x: number, y: number, z: number): CFrame
 	return CFrame.new(x, y, z)
 end
@@ -296,7 +300,7 @@ local function pumpShotgun(): Def
 	table.insert(finish.gun, { t = 0.8, to = REST })
 	table.insert(finish.left, { t = 0.8 })
 	return {
-		gun = { hold = v(0.72, -0.95, -2.1), spares = { Shell = { mesh = "ShotgunShell", rest = rest } } },
+		gun = { hold = v(0.72, -0.95, -2.1), palm = UNDER_STOCK, spares = { Shell = { mesh = "ShotgunShell", rest = rest } } },
 		clips = { fire, start, loop, finish, equip(0.5, true) },
 	}
 end
@@ -405,7 +409,8 @@ local function kar98(): Def
 		return rest:Inverse() * CFrame.new(position) * turn(pitch, yaw, 0)
 	end
 	carry(loop, "Round", "right", grab, {
-		{ t = 0, to = { eye = RIGHT_POCKET, grab = grab }, ease = "Out" },
+		{ t = 0, to = { eye = RIGHT_POCKET, grab = grab }, ease = "In" },
+		{ t = 0.1, to = at(v(0.5, -0.3, -0.55), 10, 6), ease = "Out" }, -- around the stock, not through it
 		{ t = 0.24, to = at(v(0.24, 0.42, -0.78), -8, 12) },
 		{ t = 0.34, to = at(v(0.03, 0.27, -0.83), -8, 0), ease = "In" },
 		{ t = 0.42, to = at(v(0, 0.1, -0.84), 0, 0), ease = "Hold" },
@@ -434,7 +439,7 @@ local function kar98(): Def
 	finish.marks.BoltForward = 0.42
 
 	return {
-		gun = { hold = v(0.72, -0.98, -2.05), spares = { Round = { mesh = "RifleRound", rest = rest } } },
+		gun = { hold = v(0.72, -0.98, -2.05), palm = UNDER_STOCK, spares = { Round = { mesh = "RifleRound", rest = rest } } },
 		clips = { fire, start, loop, finish, equip(0.55, true) },
 	}
 end
@@ -517,6 +522,7 @@ local function sksReload(early: boolean): Clip
 	if early then
 		reload.pieces.Bolt = { { t = 0, to = REST, ease = "Hold" } }
 		carry(reload, "Bolt", "right", handle, { { t = 0.14, to = REST }, { t = 0.3, to = move(0, 0, 0.5) } })
+		reload.marks.BoltOpen = 0.3
 		table.insert(reload.pieces.Bolt, { t = 0.36, to = locked, ease = "Hold" })
 		table.insert(reload.right, { t = 0.54 }) -- back to the grip
 	else
@@ -536,6 +542,7 @@ local function sks(): Def
 	return {
 		gun = {
 			hold = v(0.72, -0.98, -2.05),
+			palm = UNDER_STOCK,
 			spares = { Clip = { mesh = "SksClip", rest = SKS_CLIP }, Rounds = { mesh = "SksClipRounds", rest = SKS_ROUNDS } },
 		},
 		clips = { fire, sksReload(false), sksReload(true), equip(0.5, true) },

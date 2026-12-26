@@ -20,7 +20,7 @@ export type Gun = {
 	readyAt: number, -- when it can shoot
 	cooledAt: number, -- when the last shot's cooldown ends, even if the gun is put away
 	drawnAt: number,
-	shotAt: number?,
+	shotAt: number?, -- kept while the gun is away only if it still has to be cycled
 	reload: Reload?,
 }
 -- A gun with times counted from now, to send to a machine with another clock.
@@ -133,9 +133,14 @@ end
 
 function GunState.draw(gun: Gun, now: number)
 	gun.reload = nil
-	gun.shotAt = nil
 	gun.drawnAt = now
-	gun.readyAt = math.max(now + gun.def.equip, gun.cooledAt)
+	local drawn = now + gun.def.equip
+	if gun.shotAt then
+		-- Put away before it was cycled, so that comes first, from the start.
+		gun.shotAt = drawn
+		gun.cooledAt = drawn + gun.def.cooldown
+	end
+	gun.readyAt = math.max(drawn, gun.cooledAt)
 	if gun.loaded == 0 then
 		GunState.startReload(gun, now)
 	end
@@ -145,6 +150,9 @@ end
 function GunState.putAway(gun: Gun, now: number)
 	advance(gun, now)
 	gun.reload = nil
+	if gun.shotAt and now - gun.shotAt >= (gun.def.cycles or 0) then
+		gun.shotAt = nil
+	end
 end
 
 -- Returns the animation the gun should be showing and how many seconds into it. Fire

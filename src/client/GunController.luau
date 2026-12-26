@@ -27,6 +27,7 @@ local Result = GunRules.Result
 local guns: { [Tool]: GunState.Gun } = setmetatable({}, { __mode = "k" }) :: any
 local held: Tool? = nil
 local pressed = false -- a press that hasn't been dealt with yet, so quick taps count
+local ejectedShot: number? = nil -- the shotAt of the last shot whose casing was thrown out
 
 local GunController = {}
 
@@ -140,19 +141,21 @@ local function fire(gun: GunState.Gun, handle: BasePart)
 	remotes.Shoot:FireServer(look.Position, look.LookVector)
 	GunEffects.fire(handle)
 	Viewmodel.kick(def.kick)
-	local shotAt = gun.shotAt
-	task.delay(Viewmodel.getMark("Fire", "Eject") or 0, function()
-		-- Guns that are cycled by hand throw it out well after the shot.
-		if gun.shotAt == shotAt and Viewmodel.getHandle() == handle then
-			GunEffects.eject(handle, def.casing, player.Character)
-		end
-	end)
 end
 
-local function pose(gun: GunState.Gun, now: number)
+local function pose(gun: GunState.Gun, handle: BasePart, now: number)
 	local clip, elapsed = GunState.getClip(gun, now)
-	if clip == "Fire" and gun.def.locksOpen and gun.loaded == 0 then
-		elapsed = math.min(elapsed, Viewmodel.getMark("Fire", "Eject") or 0)
+	if clip == "Fire" then
+		-- Guns that are cycled by hand throw it out well after the shot, or once they are
+		-- taken out again if they were put away before that.
+		local ejects = Viewmodel.getMark("Fire", "Eject") or 0
+		if elapsed >= ejects and ejectedShot ~= gun.shotAt then
+			ejectedShot = gun.shotAt
+			GunEffects.eject(handle, gun.def.casing, player.Character)
+		end
+		if gun.def.locksOpen and gun.loaded == 0 then
+			elapsed = math.min(elapsed, ejects)
+		end
 	end
 	Viewmodel.pose(clip, elapsed)
 end
@@ -233,7 +236,7 @@ function GunController.start()
 				GunEffects.click()
 			end
 		end
-		pose(gun, now)
+		pose(gun, handle, now)
 		GunGui.setAmmo(gun.loaded, gun.spare)
 	end)
 

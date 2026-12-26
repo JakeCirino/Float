@@ -1,6 +1,7 @@
 --!strict
 -- The crosshair, the mark that shows a hit, the ammo count, and the touch buttons. The
--- layouts are StarterGui.CrosshairGui, AmmoGui and ShootGui in the place.
+-- layouts are StarterGui.CrosshairGui, AmmoGui and ShootGui in the place. ShootGui has an
+-- ammo count of its own, because the thumbstick is where the other one goes.
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -20,6 +21,7 @@ local EMPTY_COLOR = DESTROYED_COLOR
 
 local shown = false
 local hits = 0
+local ammoLabels = { ammoGui.Ammo, shootGui.Ammo }
 local ammoColor = ammoGui.Ammo.TextColor3 :: Color3
 
 local GunGui = {}
@@ -28,9 +30,10 @@ GunGui.shootButton = shootGui.Shoot :: GuiButton
 GunGui.reloadButton = shootGui.Reload :: GuiButton
 
 local function update()
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	crosshairGui.Enabled = shown
-	ammoGui.Enabled = shown
-	shootGui.Enabled = shown and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	ammoGui.Enabled = shown and not touch
+	shootGui.Enabled = shown and touch
 	UserInputService.MouseIconEnabled = not shown -- it would cover the crosshair
 end
 
@@ -40,8 +43,10 @@ function GunGui.setShown(on: boolean)
 end
 
 function GunGui.setAmmo(loaded: number, spare: number)
-	ammoGui.Ammo.Text = `{loaded} / {spare}`
-	ammoGui.Ammo.TextColor3 = if loaded == 0 then EMPTY_COLOR else ammoColor
+	for _, label in ammoLabels do
+		label.Text = `{loaded} / {spare}`
+		label.TextColor3 = if loaded == 0 then EMPTY_COLOR else ammoColor
+	end
 end
 
 -- Marks what a shot did, going by its best pellet.

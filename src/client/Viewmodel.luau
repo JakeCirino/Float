@@ -10,7 +10,8 @@
 --
 -- A rig's Root is where the camera goes, and its joints do the rest. GunController says
 -- which moment of which clip to show. Clips are Animations in the rig's Clips folder, with
--- their Length and markers as attributes. All of it is made by assets/guns/animations.
+-- their Length and markers as attributes. Markers that make a sound have an AudioPlayer in
+-- its Sounds folder. All of it is made by assets/guns/animations.
 
 local ContentProvider = game:GetService("ContentProvider")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
@@ -38,11 +39,14 @@ type Rig = {
 	root: BasePart,
 	handle: BasePart,
 	clips: Instance,
+	sounds: Instance,
 	joints: { Motor6D },
 	side: number, -- studs the gun is held to the right of the camera
 	tracks: { [string]: AnimationTrack },
 	playing: AnimationTrack?,
 	posed: boolean, -- false until it shows the right moment of a clip
+	heardClip: string?, -- the clip whose sounds have been played, and how far into it
+	heardUntil: number,
 }
 type View = {
 	model: Model, -- the empty arms
@@ -99,10 +103,12 @@ local function createRig(name: string): Rig?
 		root = model.Root,
 		handle = model.Handle,
 		clips = model.Clips,
+		sounds = model.Sounds,
 		joints = joints,
 		side = model.Root.CFrame:PointToObjectSpace(model.Handle.Position).X,
 		tracks = {},
 		posed = false,
+		heardUntil = 0,
 	}
 end
 
@@ -129,6 +135,7 @@ local function hold(current: View, tool: Tool?)
 		wear(rig.model, item)
 	end
 	rig.posed = false
+	rig.heardClip = nil
 	current.rigs[tool.Name] = rig
 	current.rig = rig
 end
@@ -290,6 +297,25 @@ local function getTrack(rig: Rig, name: string): AnimationTrack?
 	return rig.tracks[name]
 end
 
+-- Plays the sounds of the markers passed since the last call. No clip means that it is over.
+local function playSounds(rig: Rig, clip: Instance?, elapsed: number)
+	local from = rig.heardUntil
+	if not clip or clip.Name ~= rig.heardClip or elapsed < from then
+		from = -1 -- another clip, or the same one again
+	end
+	rig.heardClip, rig.heardUntil = clip and clip.Name, elapsed
+	if not clip then
+		return
+	end
+	for _, sound in rig.sounds:GetChildren() :: { any } do
+		local at = clip:GetAttribute(sound.Name) :: number?
+		if at and at > from and at <= elapsed then
+			sound.TimePosition = sound.PlaybackRegion.Min
+			sound:Play()
+		end
+	end
+end
+
 -- Shows the gun as it is `elapsed` seconds into a clip, or at rest once that is over.
 function Viewmodel.pose(name: string?, elapsed: number)
 	local rig = view and view.rig
@@ -298,6 +324,7 @@ function Viewmodel.pose(name: string?, elapsed: number)
 	end
 	local clip = name and rig.clips:FindFirstChild(name)
 	local length = clip and clip:GetAttribute("Length") :: number or 0
+	playSounds(rig, if elapsed < length then clip else nil, elapsed)
 	-- All of them the first time, or each would hold the gun up when it is first needed.
 	if next(rig.tracks) == nil then
 		for _, each in rig.clips:GetChildren() do

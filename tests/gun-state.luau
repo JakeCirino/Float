@@ -70,6 +70,29 @@ GunState.putAway(gun, 1.1)
 GunState.draw(gun, 1.2)
 assert(not GunState.shoot(gun, 2, 0), "switching back and forth shouldn't skip the cooldown")
 
+-- A gun worked by hand that is put away too soon has to be cycled when it is back.
+bolt.cooldown, bolt.cycles = 1.2, 0.5
+gun = drawn(bolt)
+assert(GunState.shoot(gun, 1, 0))
+GunState.putAway(gun, 1.4)
+GunState.draw(gun, 5)
+assert(GunState.getClip(gun, 5.3) == "Equip" and near(gun.readyAt, 5.4 + 1.2))
+local clip, elapsed = GunState.getClip(gun, 5.5)
+assert(clip == "Fire" and near(elapsed, 0.1), "the bolt should be worked once it is drawn")
+GunState.putAway(gun, 5.2)
+GunState.draw(gun, 6)
+assert(near(gun.readyAt, 6.4 + 1.2), "putting it away while it is drawn shouldn't skip that")
+GunState.putAway(gun, 6.95)
+GunState.draw(gun, 7)
+assert(GunState.getClip(gun, 7.45) == nil and near(gun.readyAt, 7.6), "it is only cycled once, but still cools down")
+-- On its last round, that comes before the reload.
+gun = drawn(bolt)
+gun.loaded = 1
+assert(GunState.shoot(gun, 1, 0) and gun.loaded == 0)
+GunState.putAway(gun, 1.1)
+GunState.draw(gun, 2)
+assert(gun.reload and near(gun.reload.startsAt, 2.4 + 1.2) and GunState.getClip(gun, 2.5) == "Fire")
+
 -- An empty gun reloads when it is taken out again.
 gun = drawn(base)
 gun.loaded = 0
