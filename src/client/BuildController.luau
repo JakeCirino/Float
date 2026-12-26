@@ -1,0 +1,403 @@
+--!strict
+-- Lets the player pick raft parts, aim them on the grid and place them.
+--
+-- The part being aimed is only a local preview. Placed parts come back from the
+-- server as children of the player's raft model.
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local BuildCamera = require(script.Parent.BuildCamera)
+local BuildGui = require(script.Parent.BuildGui)
+local BuildInput = require(script.Parent.BuildInput)
+local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Floatability = require(ReplicatedStorage.Shared.Floatability)
+local RaftPart = require(ReplicatedStorage.Shared.RaftPart)
+
+local remotes = ReplicatedStorage.Shared:WaitForChild("Remotes") :: any
+local rafts = workspace:WaitForChild("Rafts")
+
+local REACH = 500 -- studs from the camera to look for a part to remove
+local ERROR_SECONDS = 2 -- how long a refusal from the server stays up
+
+local GOOD = Color3.fromHex("#8CC63F")
+local LOOSE = Color3.fromHex("#F4C531")
+local BAD = Color3.fromHex("#FF6B62")
+
+type Session = {
+	raft: Model,
+	origin: CFrame, -- corner of the build area
+	boxes: { [Instance]: BuildRules.Box },
+	limits: Part,
+	connections: { RBXScriptConnection },
+}
+type Preview = { id: string, part: Part, outline: SelectionBox }
+
+local session: Session? = nil
+local preview: Preview? = nil -- the part in hand
+local corner: { number }? = nil -- where it would go, if it is allowed there
+local orientation = 1
+local removing = false
+local hovered: Instance? = nil -- the placed part that would be removed
+local touchRay: Ray? = nil -- where a touch player last tapped
+local errorText, errorUntil = "", 0
+
+local raycastParams = RaycastParams.new()
+raycastParams.FilterType = Enum.RaycastFilterType.Include
+
+local removeOutline = Instance.new("SelectionBox")
+removeOutline.Color3 = BAD
+removeOutline.SurfaceColor3 = BAD
+removeOutline.SurfaceTransparency = 0.7
+removeOutline.LineThickness = 0.06
+
+local BuildController = {}
+
+-- Outlines the space the player can build in, which is also the biggest a raft
+-- can be.
+local function showLimits(origin: CFrame): Part
+	local size = Vector3.new(table.unpack(Config.Build.MaxRaftSize))
+	local limits = Instance.new("Part")
+	limits.Name = "BuildLimits"
+	limits.Anchored = true
+	limits.CanCollide = false
+	limits.CanQuery = false
+	limits.CanTouch = false
+	limits.Transparency = 1
+	limits.Size = size
+	limits.CFrame = origin * CFrame.new(size / 2)
+	local outline = Instance.new("SelectionBox")
+	outline.Color3 = Color3.fromHex("#F2F2EC")
+	outline.Transparency = 0.5
+	outline.LineThickness = 0.04
+	outline.Adornee = limits
+	outline.Parent = limits
+	limits.Parent = workspace
+	return limits
+end
+
+local function getBoxes(current: Session): { BuildRules.Box }
+	local boxes = {}
+	for _, box in current.boxes do
+		table.insert(boxes, box)
+	end
+	return boxes
+end
+
+-- The line from the camera through whatever the player is pointing with.
+local function getAimRay(): Ray
+	local camera = workspace.CurrentCamera
+	local input = UserInputService.PreferredInput
+	if input == Enum.PreferredInput.Touch and touchRay then
+		return touchRay
+	elseif input == Enum.PreferredInput.KeyboardAndMouse then
+		local mouse = UserInputService:GetMouseLocation()
+		return camera:ViewportPointToRay(mouse.X, mouse.Y)
+	end
+	local middle = camera.ViewportSize / 2
+	return camera:ViewportPointToRay(middle.X, middle.Y)
+end
+
+-- Works out where a part of this size goes, or nil when aiming at nothing.
+local function aim(current: Session, size: { number }): { number }?
+	local ray = getAimRay()
+	local start = current.origin:PointToObjectSpace(ray.Origin)
+	local direction = current.origin:VectorToObjectSpace(ray.Direction)
+	return BuildRules.aim(
+		getBoxes(current),
+		size,
+		{ start.X, start.Y, start.Z },
+		{ direction.X, direction.Y, direction.Z }
+	)
+end
+
+local function describe(def: Config.RaftPartDef): string
+	return `{def.name}: {Floatability.rate(Floatability.ofPart(def))} float, {def.health} health`
+end
+
+local function updatePreview(current: Session, held: Preview)
+	local def = RaftPart.getDef(held.id) :: Config.RaftPartDef
+	local spot = aim(current, BuildRules.size(def, orientation))
+	corner = nil
+	if not spot then
+		held.part.Parent = nil
+		BuildGui.setMessage(describe(def))
+		return
+	end
+
+	local box = BuildRules.box(def, spot, orientation)
+	local boxes = getBoxes(current)
+	local problem = BuildRules.problem(box, boxes)
+	local color = GOOD
+	if problem then
+		color = BAD
+		BuildGui.setMessage(problem, BAD)
+	else
+		corner = spot
+		local attached = #boxes == 0
+		for _, other in boxes do
+			attached = attached or BuildRules.touches(box, other)
+		end
+		if attached then
+			BuildGui.setMessage(describe(def))
+		else
+			color = LOOSE
+			BuildGui.setMessage("Not touching your raft, so it won't be attached", LOOSE)
+		end
+	end
+	held.outline.Color3 = color
+	held.outline.SurfaceColor3 = color
+	held.part:PivotTo(RaftPart.cframe(current.origin, box, orientation))
+	held.part.Parent = workspace
+end
+
+local function updateRemoving(current: Session)
+	local ray = getAimRay()
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * REACH, raycastParams)
+	-- The walls of hollow parts are inside the part itself.
+	local part = if hit and hit.Instance.Name == "Wall" then hit.Instance.Parent else hit and hit.Instance
+	hovered = if part and current.boxes[part] then part else nil
+	removeOutline.Adornee = if hovered then hovered:FindFirstChild("Mesh") :: any else nil
+	BuildGui.setMessage(if hovered then `Remove {hovered.Name}` else "Point at a part to remove it")
+end
+
+local function update()
+	local current = session
+	if not current then
+		return
+	end
+	if removing then
+		updateRemoving(current)
+	elseif preview then
+		updatePreview(current, preview)
+	else
+		BuildGui.setMessage(if next(current.boxes) then "Pick a part to add" else "Pick a part to start your raft")
+	end
+	if os.clock() < errorUntil then
+		BuildGui.setMessage(errorText, BAD)
+	end
+end
+
+local function setPreview(id: string?)
+	if preview then
+		preview.part:Destroy()
+		preview = nil
+	end
+	corner = nil
+	if id then
+		local part = RaftPart.create(id)
+		part.Name = "BuildPreview"
+		local mesh = part:FindFirstChild("Mesh") :: MeshPart
+		mesh.Transparency = 0.35
+		mesh.CastShadow = false
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		for _, child in part:GetChildren() do
+			if child:IsA("BasePart") then
+				child.CanCollide = false
+				child.CanQuery = false
+				child.CanTouch = false
+			end
+		end
+		local outline = Instance.new("SelectionBox")
+		outline.LineThickness = 0.06
+		outline.SurfaceTransparency = 0.75
+		outline.Adornee = mesh -- the mesh covers all of a hollow part
+		outline.Parent = part
+		preview = { id = id, part = part, outline = outline }
+	end
+	BuildGui.setSelected(id)
+	BuildGui.setPlaceButton(removing or id ~= nil)
+end
+
+local function setRemoving(on: boolean)
+	removing = on
+	hovered = nil
+	removeOutline.Adornee = nil
+	BuildGui.setRemoving(on)
+	if on then
+		setPreview(nil)
+	end
+	BuildGui.setPlaceButton(on or preview ~= nil)
+end
+
+-- Picking the part already in hand puts it away.
+local function pick(id: string)
+	if not session then
+		return
+	end
+	local again = preview ~= nil and preview.id == id
+	setRemoving(false)
+	setPreview(if again then nil else id)
+end
+
+local function cycle(by: number)
+	local index = if by > 0 then 0 else #Config.RaftParts + 1
+	for i, def in Config.RaftParts do
+		if preview and preview.id == def.id then
+			index = i
+		end
+	end
+	pick(Config.RaftParts[(index + by - 1) % #Config.RaftParts + 1].id)
+end
+
+local function confirm()
+	if removing then
+		if hovered then
+			remotes.RemovePart:FireServer(hovered)
+		end
+	elseif preview and corner then
+		local problem = remotes.PlacePart:InvokeServer(preview.id, Vector3.new(table.unpack(corner)), orientation)
+		if problem then
+			errorText, errorUntil = problem, os.clock() + ERROR_SECONDS
+		end
+	end
+end
+
+-- Tips the part away from the camera, around whichever grid line runs closest
+-- to left-right on screen.
+local function tip()
+	if session then
+		local right = session.origin:VectorToObjectSpace(workspace.CurrentCamera.CFrame.RightVector)
+		local axis = if math.abs(right.X) > math.abs(right.Z) then 1 else 3
+		orientation = BuildRules.turn(orientation, axis)
+	end
+end
+
+local function stopBuilding()
+	local current = session
+	if not current then
+		return
+	end
+	session = nil
+	for _, connection in current.connections do
+		connection:Disconnect()
+	end
+	current.limits:Destroy()
+	setRemoving(false)
+	setPreview(nil)
+	orientation = 1
+	touchRay = nil
+	errorUntil = 0
+	BuildInput.setEnabled(false)
+	BuildCamera.stop()
+	BuildGui.setVisible(false)
+end
+
+local function startBuilding(raft: Model)
+	stopBuilding()
+	local origin = raft:GetAttribute("Origin") :: CFrame
+	local current: Session = {
+		raft = raft,
+		origin = origin,
+		boxes = {},
+		limits = showLimits(origin),
+		connections = {},
+	}
+	session = current
+	raycastParams.FilterDescendantsInstances = { raft }
+
+	local function showCount()
+		local boxes = getBoxes(current)
+		BuildGui.setCount(#boxes, BuildRules.countPieces(boxes))
+	end
+	local function add(part: Instance)
+		local def = RaftPart.getDef(part:GetAttribute("PartId") :: string)
+		local at = part:GetAttribute("Corner") :: Vector3?
+		if def and at then
+			current.boxes[part] = BuildRules.box(def, { at.X, at.Y, at.Z }, part:GetAttribute("Orientation") :: number)
+			showCount()
+		end
+	end
+	table.insert(current.connections, raft.ChildAdded:Connect(add))
+	table.insert(current.connections, raft.ChildRemoved:Connect(function(part)
+		current.boxes[part] = nil
+		showCount()
+	end))
+	table.insert(current.connections, raft:GetAttributeChangedSignal("Finished"):Connect(stopBuilding))
+	for _, part in raft:GetChildren() do
+		add(part)
+	end
+
+	showCount()
+	BuildInput.setEnabled(true)
+	BuildCamera.start(origin)
+	BuildGui.setVisible(true)
+end
+
+function BuildController.start()
+	removeOutline.Parent = workspace
+	BuildGui.setVisible(false)
+	BuildGui.createCards(pick)
+
+	local actions = BuildInput.create(BuildGui.buttons)
+	BuildGui.followDevice({
+		[BuildGui.buttons.turn] = actions.turn,
+		[BuildGui.buttons.tip] = actions.tip,
+		[BuildGui.buttons.remove] = actions.remove,
+	})
+	actions.place.Pressed:Connect(function()
+		local input = UserInputService.PreferredInput
+		if input == Enum.PreferredInput.KeyboardAndMouse and BuildGui.isOver(UserInputService:GetMouseLocation()) then
+			return
+		elseif input == Enum.PreferredInput.Gamepad and GuiService.SelectedObject then
+			return -- the button press is for the menu
+		end
+		confirm()
+	end)
+	actions.turn.Pressed:Connect(function()
+		orientation = BuildRules.turn(orientation, 2)
+	end)
+	actions.tip.Pressed:Connect(tip)
+	actions.remove.Pressed:Connect(function()
+		setRemoving(not removing)
+	end)
+	actions.putAway.Pressed:Connect(function()
+		setRemoving(false)
+		setPreview(nil)
+	end)
+	actions.nextPart.Pressed:Connect(function()
+		cycle(1)
+	end)
+	actions.previousPart.Pressed:Connect(function()
+		cycle(-1)
+	end)
+	BuildGui.finishButton.Activated:Connect(function()
+		remotes.FinishRaft:FireServer()
+	end)
+
+	-- Keep the ray rather than the screen point, so the part stays put while the
+	-- player drags to look around it.
+	UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
+		if not processedByUI then
+			-- Unlike other touch positions, this one includes the top bar.
+			touchRay = workspace.CurrentCamera:ViewportPointToRay(position.X, position.Y)
+		end
+	end)
+
+	local function check(raft: Instance)
+		if raft:IsA("Model") and raft:GetAttribute("OwnerId") == Players.LocalPlayer.UserId and not raft:GetAttribute("Finished") then
+			startBuilding(raft)
+		end
+	end
+	rafts.ChildAdded:Connect(check)
+	rafts.ChildRemoved:Connect(function(raft)
+		if session and session.raft == raft then
+			stopBuilding()
+		end
+	end)
+	for _, raft in rafts:GetChildren() do
+		check(raft)
+	end
+
+	-- After the camera moves, or the preview would trail behind the pointer.
+	RunService:BindToRenderStep("BuildPreview", Enum.RenderPriority.Camera.Value + 1, update)
+end
+
+return BuildController

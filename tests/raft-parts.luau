@@ -39,6 +39,20 @@ for _, def in Config.RaftParts do
 	elseif def.shape == "Ball" then
 		assert(def.size[1] == def.size[2] and def.size[2] == def.size[3], `{def.id}: ball X, Y and Z must match`)
 	end
+	if def.colliders then
+		assert(def.shape == "Block", `{def.id}: only blocks can be hollow`)
+		local volume = 0
+		for _, collider in def.colliders do
+			for i = 1, 3 do
+				assert(
+					math.abs(collider.offset[i]) + collider.size[i] / 2 <= def.size[i] / 2 + 1e-9,
+					`{def.id}: a collider sticks out of its size`
+				)
+			end
+			volume += collider.size[1] * collider.size[2] * collider.size[3]
+		end
+		assert(volume > Floatability.ofPart(def), `{def.id}: colliders are too thin to float this well`)
+	end
 end
 
 -- Every part should be worth buying: nothing else may be at least as good on

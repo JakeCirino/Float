@@ -8,12 +8,21 @@ export type RaftPartDef = {
 	-- Density of the physical part, where water is 1. Also the share of the part
 	-- that sits underwater: 0.1 rides high, 1 barely floats, and above 1 sinks.
 	-- The float rating players see also depends on size: see Floatability.luau.
+	-- For hollow parts this is as if they were solid: see RaftPart.create.
 	density: number,
 	health: number,
 	size: { number }, -- X, Y, Z in studs
 	shape: "Block" | "Cylinder" | "Ball", -- cylinders run along X
 	material: string, -- Enum.Material name
-	color: string, -- hex
+	mesh: string?, -- name in ReplicatedStorage.PropMeshes, if it isn't the id
+	color: string?, -- hex, only for meshes without a texture
+	-- Boxes that stand in for `shape` on hollow parts, floor first.
+	colliders: { ColliderDef }?,
+}
+
+export type ColliderDef = {
+	size: { number }, -- X, Y, Z in studs
+	offset: { number }, -- from the middle of the part's size to the middle of the box
 }
 
 export type WaveDef = {
@@ -34,26 +43,130 @@ local Waves: { WaveDef } = {
 	{ height = 0.08, length = 17, period = 2.3, direction = -40 },
 }
 
--- Placeholder parts and numbers, listed cheapest first within each group.
+-- What players can build with, cheapest first within each group. The numbers come
+-- from .kiro/specs/raft-props.
 local RaftParts: { RaftPartDef } = {
-	-- Floats: lots of lift, easy to destroy
-	{ id = "PoolFloat", name = "Pool Float", price = 12, density = 0.05, health = 5, size = { 4, 1, 4 }, shape = "Block", material = "SmoothPlastic", color = "#FF6FAE" },
-	{ id = "FoamBlock", name = "Foam Block", price = 20, density = 0.1, health = 15, size = { 2, 2, 2 }, shape = "Block", material = "Sand", color = "#F2F2EC" },
-	{ id = "Barrel", name = "Barrel", price = 60, density = 0.2, health = 50, size = { 4, 3, 3 }, shape = "Cylinder", material = "Plastic", color = "#2F6FB5" },
-	{ id = "FoamSlab", name = "Foam Slab", price = 70, density = 0.1, health = 40, size = { 8, 1, 4 }, shape = "Block", material = "Sand", color = "#F2F2EC" },
-	{ id = "Pontoon", name = "Pontoon", price = 260, density = 0.25, health = 200, size = { 12, 4, 4 }, shape = "Cylinder", material = "Metal", color = "#D9A426" },
+	-- Floats: lots of lift, mostly easy to destroy
+	{ id = "PoolFloat", name = "Pool Float", price = 12, density = 0.05, health = 5, size = { 4, 1, 4 }, shape = "Block", material = "SmoothPlastic" },
+	{ id = "WaterJug", name = "Water Jug", price = 20, density = 0.15, health = 12, size = { 3, 2, 2 }, shape = "Cylinder", material = "Plastic" },
+	{ id = "SwimRing", name = "Swim Ring", price = 25, density = 0.05, health = 10, size = { 1, 4, 4 }, shape = "Cylinder", material = "SmoothPlastic" },
+	{ id = "Cooler", name = "Cooler", price = 35, density = 0.2, health = 45, size = { 4, 2, 2 }, shape = "Block", material = "Plastic" },
+	{ id = "FuelDrum", name = "Fuel Drum", price = 50, density = 0.25, health = 30, size = { 4, 3, 3 }, shape = "Cylinder", material = "Metal", mesh = "Drum", color = "#D13B34" },
+	{ id = "Barrel", name = "Barrel", price = 60, density = 0.2, health = 50, size = { 4, 3, 3 }, shape = "Cylinder", material = "Plastic", mesh = "Drum", color = "#2F6FB5" },
+	{ id = "PlasticDrum", name = "Plastic Drum", price = 60, density = 0.15, health = 40, size = { 4, 3, 3 }, shape = "Cylinder", material = "Plastic", mesh = "Drum", color = "#8CCBE8" },
+	{ id = "BeachBall", name = "Beach Ball", price = 65, density = 0.05, health = 5, size = { 4, 4, 4 }, shape = "Ball", material = "SmoothPlastic" },
+	{ id = "AirMattress", name = "Air Mattress", price = 65, density = 0.05, health = 10, size = { 4, 1, 8 }, shape = "Block", material = "SmoothPlastic" },
+	{ id = "MooringBuoy", name = "Mooring Buoy", price = 80, density = 0.15, health = 90, size = { 4, 4, 4 }, shape = "Ball", material = "Plastic" },
+	{ id = "DockFloat", name = "Dock Float", price = 140, density = 0.25, health = 120, size = { 6, 2, 6 }, shape = "Block", material = "Plastic" },
+	{ id = "TractorTube", name = "Tractor Tube", price = 150, density = 0.1, health = 50, size = { 2, 7, 7 }, shape = "Cylinder", material = "Rubber" },
+	{ id = "Pontoon", name = "Pontoon", price = 260, density = 0.25, health = 200, size = { 12, 4, 4 }, shape = "Cylinder", material = "Metal" },
 
-	-- Wood: balanced
-	{ id = "Plank", name = "Plank", price = 15, density = 0.6, health = 40, size = { 6, 1, 2 }, shape = "Block", material = "WoodPlanks", color = "#B07B4A" },
-	{ id = "Log", name = "Log", price = 30, density = 0.7, health = 100, size = { 8, 2, 2 }, shape = "Cylinder", material = "Wood", color = "#6E4A2C" },
-	{ id = "Door", name = "Old Door", price = 35, density = 0.65, health = 80, size = { 4, 1, 7 }, shape = "Block", material = "Wood", color = "#8C3B2E" },
-	{ id = "WoodWall", name = "Wood Wall", price = 35, density = 0.65, health = 90, size = { 6, 4, 1 }, shape = "Block", material = "WoodPlanks", color = "#94643A" },
-	{ id = "Crate", name = "Crate", price = 50, density = 0.4, health = 60, size = { 3, 3, 3 }, shape = "Block", material = "WoodPlanks", color = "#C99A5B" },
-	{ id = "Deck", name = "Deck", price = 75, density = 0.6, health = 160, size = { 8, 1, 8 }, shape = "Block", material = "WoodPlanks", color = "#A26F40" },
+	-- Hulls and big pieces: expensive centerpieces, open so players can get in
+	{ id = "Canoe", name = "Canoe", price = 120, density = 0.35, health = 110, size = { 3, 2, 12 }, shape = "Block", material = "Wood", colliders = {
+		{ size = { 3, 1.25, 12 }, offset = { 0, -0.375, 0 } },
+		{ size = { 0.5, 0.75, 12 }, offset = { -1.25, 0.625, 0 } },
+		{ size = { 0.5, 0.75, 12 }, offset = { 1.25, 0.625, 0 } },
+		{ size = { 2, 0.75, 0.5 }, offset = { 0, 0.625, -5.75 } },
+		{ size = { 2, 0.75, 0.5 }, offset = { 0, 0.625, 5.75 } },
+	} },
+	{ id = "PhoneBooth", name = "Phone Booth", price = 125, density = 0.65, health = 150, size = { 4, 8, 4 }, shape = "Block", material = "Glass", colliders = {
+		{ size = { 4, 1, 4 }, offset = { 0, -3.5, 0 } },
+		{ size = { 4, 1, 4 }, offset = { 0, 3.5, 0 } },
+		{ size = { 0.5, 6, 4 }, offset = { -1.75, 0, 0 } },
+		{ size = { 0.5, 6, 4 }, offset = { 1.75, 0, 0 } },
+		{ size = { 3, 6, 0.5 }, offset = { 0, 0, 1.75 } },
+	} },
+	{ id = "Bathtub", name = "Bathtub", price = 130, density = 0.5, health = 180, size = { 4, 3, 7 }, shape = "Block", material = "CeramicTiles", colliders = {
+		{ size = { 4, 2, 7 }, offset = { 0, -0.5, 0 } },
+		{ size = { 0.5, 0.83, 7 }, offset = { -1.75, 0.915, 0 } },
+		{ size = { 0.5, 0.83, 7 }, offset = { 1.75, 0.915, 0 } },
+		{ size = { 3, 0.66, 0.5 }, offset = { 0, 0.83, -3.25 } },
+		{ size = { 3, 1, 0.5 }, offset = { 0, 1, 3.25 } },
+	} },
+	{ id = "Rowboat", name = "Rowboat", price = 190, density = 0.4, health = 180, size = { 5, 2, 12 }, shape = "Block", material = "WoodPlanks", colliders = {
+		{ size = { 5, 1.25, 12 }, offset = { 0, -0.375, 0 } },
+		{ size = { 0.5, 0.5, 12 }, offset = { -2.25, 0.5, 0 } },
+		{ size = { 0.5, 0.5, 12 }, offset = { 2.25, 0.5, 0 } },
+		{ size = { 4, 0.5, 0.5 }, offset = { 0, 0.5, -5.75 } },
+		{ size = { 4, 0.5, 0.5 }, offset = { 0, 0.5, 5.75 } },
+	} },
+	{ id = "HotTub", name = "Hot Tub", price = 240, density = 0.55, health = 260, size = { 8, 3, 8 }, shape = "Block", material = "Plastic", colliders = {
+		{ size = { 8, 1.5, 8 }, offset = { 0, -0.75, 0 } },
+		{ size = { 0.5, 1.5, 8 }, offset = { -3.75, 0.75, 0 } },
+		{ size = { 0.5, 1.5, 8 }, offset = { 3.75, 0.75, 0 } },
+		{ size = { 7, 1.5, 0.5 }, offset = { 0, 0.75, -3.75 } },
+		{ size = { 7, 1.5, 0.5 }, offset = { 0, 0.75, 3.75 } },
+	} },
+	{ id = "Dumpster", name = "Dumpster", price = 305, density = 0.7, health = 500, size = { 6, 5, 10 }, shape = "Block", material = "CorrodedMetal", colliders = {
+		{ size = { 6, 1.5, 10 }, offset = { 0, -1.75, 0 } },
+		{ size = { 0.5, 2.5, 10 }, offset = { -2.75, 0.25, 0 } },
+		{ size = { 0.5, 2.5, 10 }, offset = { 2.75, 0.25, 0 } },
+		{ size = { 5, 2, 0.5 }, offset = { 0, 0, -4.75 } },
+		{ size = { 5, 3, 0.5 }, offset = { 0, 0.5, 4.75 } },
+	} },
+	{ id = "ShippingContainer", name = "Shipping Container", price = 735, density = 0.75, health = 900, size = { 8, 8, 16 }, shape = "Block", material = "CorrodedMetal", colliders = {
+		{ size = { 8, 1, 16 }, offset = { 0, -3.5, 0 } },
+		{ size = { 8, 0.5, 16 }, offset = { 0, 3.75, 0 } },
+		{ size = { 0.5, 6.5, 16 }, offset = { -3.75, 0.25, 0 } },
+		{ size = { 0.5, 6.5, 16 }, offset = { 3.75, 0.25, 0 } },
+		{ size = { 7, 6.5, 0.5 }, offset = { 0, 0.25, 7.75 } },
+	} },
 
-	-- Armor: tough, but drags the raft down
-	{ id = "MetalPlate", name = "Metal Plate", price = 60, density = 1.5, health = 250, size = { 4, 1, 4 }, shape = "Block", material = "DiamondPlate", color = "#8A9099" },
-	{ id = "MetalWall", name = "Metal Wall", price = 90, density = 1.5, health = 400, size = { 6, 4, 1 }, shape = "Block", material = "CorrodedMetal", color = "#7A6A5E" },
+	-- Decks: flat pieces to stand on
+	{ id = "Pallet", name = "Pallet", price = 25, density = 0.55, health = 45, size = { 4, 1, 4 }, shape = "Block", material = "WoodPlanks" },
+	{ id = "Trampoline", name = "Trampoline", price = 45, density = 0.7, health = 60, size = { 1, 8, 8 }, shape = "Cylinder", material = "Fabric" },
+	{ id = "Mattress", name = "Mattress", price = 50, density = 0.5, health = 50, size = { 5, 1, 7 }, shape = "Block", material = "Fabric" },
+	{ id = "PingPongTable", name = "Ping Pong Table", price = 55, density = 0.6, health = 70, size = { 5, 1, 9 }, shape = "Block", material = "Wood" },
+	{ id = "GarageDoor", name = "Garage Door", price = 85, density = 0.9, health = 280, size = { 10, 1, 8 }, shape = "Block", material = "Metal" },
+	{ id = "PicnicTable", name = "Picnic Table", price = 105, density = 0.65, health = 110, size = { 6, 3, 6 }, shape = "Block", material = "WoodPlanks" },
+	{ id = "DockSection", name = "Dock Section", price = 120, density = 0.6, health = 240, size = { 6, 1, 12 }, shape = "Block", material = "WoodPlanks" },
+
+	-- Furniture: mid-price, odd shapes
+	{ id = "OfficeChair", name = "Office Chair", price = 15, density = 0.9, health = 50, size = { 2, 4, 2 }, shape = "Block", material = "Plastic" },
+	{ id = "WoodenChair", name = "Wooden Chair", price = 20, density = 0.6, health = 25, size = { 2, 4, 2 }, shape = "Block", material = "Wood" },
+	{ id = "Armchair", name = "Armchair", price = 40, density = 0.55, health = 60, size = { 3, 3, 3 }, shape = "Block", material = "Leather" },
+	{ id = "ParkBench", name = "Park Bench", price = 40, density = 0.7, health = 80, size = { 6, 3, 2 }, shape = "Block", material = "WoodPlanks" },
+	{ id = "Bookcase", name = "Bookcase", price = 45, density = 0.65, health = 100, size = { 4, 7, 1 }, shape = "Block", material = "Wood" },
+	{ id = "Desk", name = "Desk", price = 60, density = 0.65, health = 90, size = { 6, 3, 3 }, shape = "Block", material = "Wood" },
+	{ id = "BedFrame", name = "Bed Frame", price = 65, density = 0.7, health = 100, size = { 5, 2, 7 }, shape = "Block", material = "Wood" },
+	{ id = "Piano", name = "Piano", price = 80, density = 0.85, health = 220, size = { 6, 5, 3 }, shape = "Block", material = "Wood" },
+	{ id = "Couch", name = "Couch", price = 95, density = 0.55, health = 120, size = { 8, 3, 3 }, shape = "Block", material = "Fabric" },
+	{ id = "Wardrobe", name = "Wardrobe", price = 100, density = 0.6, health = 140, size = { 4, 7, 3 }, shape = "Block", material = "Wood" },
+
+	-- Appliances: sturdy boxes that barely float or slowly sink
+	{ id = "Toilet", name = "Toilet", price = 15, density = 1.3, health = 90, size = { 2, 3, 3 }, shape = "Block", material = "CeramicTiles" },
+	{ id = "OldTV", name = "Old TV", price = 20, density = 0.7, health = 10, size = { 3, 3, 3 }, shape = "Block", material = "Plastic" },
+	{ id = "ArcadeCabinet", name = "Arcade Cabinet", price = 50, density = 0.9, health = 150, size = { 3, 7, 3 }, shape = "Block", material = "Wood" },
+	{ id = "WashingMachine", name = "Washing Machine", price = 55, density = 1.1, health = 240, size = { 3, 4, 3 }, shape = "Block", material = "Metal" },
+	{ id = "Stove", name = "Stove", price = 65, density = 1.2, health = 280, size = { 3, 4, 3 }, shape = "Block", material = "Metal" },
+	{ id = "VendingMachine", name = "Vending Machine", price = 70, density = 1.1, health = 320, size = { 4, 7, 3 }, shape = "Block", material = "Metal" },
+	{ id = "Fridge", name = "Fridge", price = 85, density = 0.8, health = 230, size = { 3, 7, 3 }, shape = "Block", material = "Metal" },
+	{ id = "ChestFreezer", name = "Chest Freezer", price = 90, density = 0.65, health = 200, size = { 6, 3, 3 }, shape = "Block", material = "Metal" },
+
+	-- Walls and armor: tough, but drags the raft down
+	{ id = "ChainLinkFence", name = "Chain-Link Fence", price = 20, density = 1.1, health = 100, size = { 8, 6, 1 }, shape = "Block", material = "Metal" },
+	{ id = "RoadSign", name = "Road Sign", price = 25, density = 1.2, health = 120, size = { 4, 4, 1 }, shape = "Block", material = "Metal" },
+	{ id = "CarDoor", name = "Car Door", price = 40, density = 1.2, health = 170, size = { 4, 4, 1 }, shape = "Block", material = "Metal" },
+	{ id = "Sandbags", name = "Sandbags", price = 60, density = 1.6, health = 300, size = { 6, 2, 2 }, shape = "Block", material = "Fabric" },
+	{ id = "ConcreteBarrier", name = "Concrete Barrier", price = 100, density = 1.8, health = 550, size = { 8, 3, 2 }, shape = "Block", material = "Concrete" },
+	{ id = "BlastDoor", name = "Blast Door", price = 180, density = 1.7, health = 900, size = { 8, 8, 1 }, shape = "Block", material = "DiamondPlate" },
+
+	-- Frames and connectors: joins floats and walls
+	{ id = "Ladder", name = "Ladder", price = 25, density = 0.8, health = 60, size = { 2, 10, 1 }, shape = "Block", material = "Metal" },
+	{ id = "Truss", name = "Truss", price = 50, density = 0.95, health = 180, size = { 8, 2, 2 }, shape = "Block", material = "Metal" },
+	{ id = "SteelIBeam", name = "Steel I-Beam", price = 80, density = 1.6, health = 350, size = { 12, 1, 1 }, shape = "Block", material = "Metal" },
+	{ id = "CableSpool", name = "Cable Spool", price = 125, density = 0.65, health = 180, size = { 4, 6, 6 }, shape = "Cylinder", material = "WoodPlanks" },
+
+	-- Junk and hazards: cheap filler
+	{ id = "Watermelon", name = "Watermelon", price = 5, density = 0.9, health = 5, size = { 2, 2, 2 }, shape = "Ball", material = "SmoothPlastic" },
+	{ id = "GardenGnome", name = "Garden Gnome", price = 5, density = 1.5, health = 20, size = { 1, 2, 1 }, shape = "Block", material = "Plaster" },
+	{ id = "TrafficCone", name = "Traffic Cone", price = 15, density = 0.5, health = 15, size = { 2, 3, 2 }, shape = "Block", material = "Plastic" },
+	{ id = "ShoppingCart", name = "Shopping Cart", price = 20, density = 1.1, health = 110, size = { 3, 4, 5 }, shape = "Block", material = "Metal" },
+	{ id = "PropaneTank", name = "Propane Tank", price = 25, density = 0.4, health = 40, size = { 4, 2, 2 }, shape = "Cylinder", material = "Metal" },
+	{ id = "Door", name = "Old Door", price = 35, density = 0.65, health = 80, size = { 4, 1, 7 }, shape = "Block", material = "Wood" },
+	{ id = "TrashCan", name = "Trash Can", price = 40, density = 0.6, health = 70, size = { 4, 3, 3 }, shape = "Cylinder", material = "Metal" },
+	{ id = "Tire", name = "Tire", price = 45, density = 0.7, health = 140, size = { 1, 4, 4 }, shape = "Cylinder", material = "Rubber" },
+	{ id = "Crate", name = "Crate", price = 50, density = 0.4, health = 60, size = { 3, 3, 3 }, shape = "Block", material = "WoodPlanks" },
 }
 
 -- The words players see instead of a floatability score, worst first. A part
@@ -66,7 +179,18 @@ local FloatRatings: { { name: string, min: number } } = {
 	{ name = "Excellent", min = 50 },
 }
 
+-- Limits on what a player can build. MaxRaftSize is also the space above a build
+-- area that parts can be placed in, so its X and Z must match the BuildArea pads.
+local Build = {
+	GridStep = 1, -- studs between grid lines; part sizes must be multiples of it
+	MaxRaftSize = { 24, 16, 24 }, -- X, Y, Z in studs
+	MaxParts = 30,
+	TouchGap = 0.1, -- studs a curved surface can be from another part and still touch it
+	RequestInterval = 0.05, -- least seconds between build requests from one player
+}
+
 return {
+	Build = Build,
 	RaftParts = RaftParts,
 	FloatRatings = FloatRatings,
 	Waves = Waves,

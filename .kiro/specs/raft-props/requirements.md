@@ -1,8 +1,10 @@
 # Raft props
 
 66 new props for the build phase, inspired by the everyday junk people build with
-in Garry's Mod. They add to the 13 parts already in `src/shared/Config.luau`.
-Status: proposed, nothing here is in the game yet.
+in Garry's Mod.
+Status: the 59 with a mesh are in the shop (`src/shared/Config.luau`), along with the 5
+older parts that got one: Barrel, Pontoon, Crate, Old Door and Pool Float. The other 8
+placeholder parts are gone. The 7 props without a mesh are not in the shop.
 
 [prop-values.xlsx](prop-values.xlsx) has the values for every prop with a mesh, with
 prices and floatability as formulas, for tuning. The labels in `Workspace.PropShowcase`
@@ -157,9 +159,9 @@ Cheap filler, plus parts that are risky to own.
 - **Looks:** the shape is the collision shape. 59 of the 66 props also need a
   mesh to be recognizable; [design.md](design.md) lists them with sizes and
   triangle budgets. Keep colliders simple, because many rafts float at once.
-- **Hollow props** (Bathtub, Rowboat, Dumpster and similar) are solid boxes for
-  lift. Letting players sit inside needs the colliders in
-  [design.md](design.md) instead.
+- **Hollow props** (Bathtub, Rowboat, Dumpster and similar) have open colliders, so
+  players can get inside. The build grid still counts them as solid boxes, so parts
+  can't be placed inside them.
 - **Left out on purpose:** weapons, and engines, fans or sails. Propulsion
   depends on how players reach each other after the flood starts, which is
   undecided.

@@ -5,7 +5,7 @@ colors. Prices, health and density are in [requirements.md](requirements.md).
 Status: all 62 meshes are modeled, pass the file checks and were uploaded on
 2026-12-24. Their sizes, colors and facing were checked in Studio, where they stand
 in `Workspace.PropShowcase`. Only batch 1 (`Drum`, `Bathtub`, `Couch`, `Fridge`) has
-been float-tested, and nothing is wired into the game yet.
+been float-tested one by one. All of them are used by raft building.
 
 **62 meshes** cover 59 of the 66 new props and 5 existing parts (Barrel,
 Pontoon, Crate, Old Door, Pool Float). Barrel, Plastic Drum and Fuel Drum share
@@ -322,8 +322,11 @@ mesh ID for `MeshId`; the model ID is the asset in the owner's inventory.
 The first uploads of `Bathtub` (`130825492687336`), `Couch` (`73267103176373`) and
 `Fridge` (`77123449079278`) face backward. Don't use them.
 
-## Code changes needed later
+## How the game uses them
 
-- Add mesh and texture IDs to `RaftPartDef` in `src/shared/Config.luau`.
-- Add collider lists and collider density for the 7 hollow props.
-- Update `RaftPart.create` to build meshes, and `tests/raft-parts.luau` to match.
+- `ReplicatedStorage.PropMeshes` in the place holds one plain copy of each mesh, named
+  as in the tables. A new mesh has to be added there, since scripts can't set `MeshId`.
+- `src/shared/Config.luau` lists the parts. The 7 hollow ones have a `colliders` list,
+  with walls lowered to the visible rims.
+- `RaftPart.create` builds the colliders, works out the density of hollow parts from
+  their collider volume, and welds on the mesh.

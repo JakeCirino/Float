@@ -20,8 +20,9 @@ Two things should stay true as features are added:
 - **Money is a trade-off.** Spending on weapons means spending less on the raft.
   Neither should be the right answer every time.
 
-Rafts are built with **free placement**: parts go wherever the player puts them,
-with no grid or fixed slots.
+Rafts are built on a **grid**: parts snap to it and turn in quarter turns. A raft
+has a maximum size and part count (`Build` in `Config.luau`). When building ends,
+parts that touch are welded together, and any that don't come loose.
 
 ### Not decided yet
 
@@ -44,6 +45,8 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
 | `src/client` | `StarterPlayerScripts.Client` | Input, UI, camera, build preview, effects |
 | `src/shared` | `ReplicatedStorage.Shared` | Config, types, and rules both sides need |
 
+- Raft part meshes are in `ReplicatedStorage.PropMeshes` in the place, not in `src/`.
+  Every part in `Config.luau` needs one.
 - Files in `src/` are the source of truth for code. Never put scripts in
   `float.rbxl`: it is a binary, so they can't be diffed or reviewed.
 - `Main.server.luau` and `Main.client.luau` are entry points. Keep them small and
