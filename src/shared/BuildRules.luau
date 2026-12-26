@@ -61,6 +61,14 @@ local function moveTo(shape: Shape, center: vector): Shape
 	return moved
 end
 
+-- Parts placed against each other have a hairline gap between them. Growing them a
+-- little closes it, so that pointing at the seam doesn't hit whatever is behind.
+local function grow(shape: Shape, by: number): Shape
+	local grown = table.clone(shape)
+	grown.half = { shape.half[1] + by, shape.half[2] + by, shape.half[3] + by }
+	return grown
+end
+
 local function overlaps(a: Shape, b: Shape): boolean
 	return not Shapes.isFar(a, b, 0) and Shapes.gap(a, b) < -SLACK
 end
@@ -90,11 +98,48 @@ local function slide(shape: Shape, start: vector, finish: vector, other: Shape):
 	return center
 end
 
--- Where a part's center goes when the player points along a line: against the
--- surface of the first part in the way, or else on the floor. If it doesn't fit
--- there it backs off until it does, unless that would take it far from where the
--- player is pointing. Stays inside the build area. Returns nil when pointing at
--- neither. Where `shape` is doesn't matter, only its size and angle.
+-- Moves a part that is in the way of another out of it in the given direction, and
+-- returns where its center ends up: touching, on that side.
+local function pushOut(shape: Shape, center: vector, other: Shape, direction: vector): vector
+	local reach = Shapes.reach(shape, direction) + Shapes.reach(other, direction)
+	local clear = center + direction * (reach + CONTACT / 2 - vector.dot(center - other.center, direction))
+	return slide(shape, clear, center, other) -- between turned or round parts there is still room
+end
+
+-- The ways a part might slide along a surface to get clear of another: square to
+-- the sides of either one, or straight away from its middle.
+local function getWaysAround(shape: Shape, center: vector, other: Shape, surface: vector): { vector }
+	local ways = {}
+	local function add(direction: vector)
+		local along = direction - surface * vector.dot(direction, surface)
+		if vector.magnitude(along) < 0.1 then
+			return
+		end
+		along = vector.normalize(along)
+		for _, way in ways do
+			if vector.dot(way, along) > 0.9999 then
+				return -- parts are often lined up, so this saves a lot of measuring
+			end
+		end
+		table.insert(ways, along)
+	end
+	for i = 1, 3 do
+		add(shape.axes[i])
+		add(-shape.axes[i])
+		add(other.axes[i])
+		add(-other.axes[i])
+	end
+	add(center - other.center)
+	return ways
+end
+
+-- Where a part's center goes when the player points along a line: on the surface
+-- they point at, which is the first part in the way or else the floor. If other
+-- parts are in the way there, it slides along the surface as little as it can to
+-- fit beside them, and if there is no room for that it goes on top. When it doesn't
+-- fit anywhere near the pointer it stays at the pointer, overlapping. Stays inside
+-- the build area. Returns nil when pointing at neither. Where `shape` is doesn't
+-- matter, only its size and angle.
 function BuildRules.aim(placed: { Shape }, shape: Shape, start: vector, direction: vector): vector?
 	local extents = getExtents(shape)
 	local function keepInside(center: vector): vector
@@ -110,50 +155,71 @@ function BuildRules.aim(placed: { Shape }, shape: Shape, start: vector, directio
 		return nil
 	end
 
-	local nearest, target, away = math.huge, nil :: Shape?, UP
+	local nearest, target, surface = math.huge, nil :: Shape?, UP
 	for _, other in placed do
-		local distance, facing = Shapes.cast(other, start, direction)
+		local distance, facing = Shapes.cast(grow(other, CONTACT), start, direction)
 		if distance and distance < nearest then
-			nearest, target, away = distance, other, facing
+			nearest, target, surface = distance, other, facing
 		end
 	end
 
 	local spot
 	if target then
-		spot = keepInside(start + direction * nearest)
+		local point = start + direction * nearest
+		spot = keepInside(pushOut(shape, point, target, surface))
+		-- The edge of the area may have moved it off the surface again.
+		spot = slide(shape, spot, keepInside(point), target)
 	elseif start.y > 0 and direction.y < 0 then
 		spot = keepInside(start + direction * (-start.y / direction.y) + UP * extents.y)
-		target = findBlocker(spot)
-		if not target then
-			return spot
-		end
-		-- Back off along the floor, to the side of the part it is already on.
-		away = (spot - target.center) * vector.create(1, 0, 1)
-		if vector.magnitude(away) < 1e-3 then
-			return spot
-		end
-		away = vector.normalize(away)
 	else
 		return nil
 	end
 
-	local function settle(against: Shape): vector
-		local clear = keepInside(spot + away * (vector.magnitude(spot - against.center) + against.radius + shape.radius))
-		return slide(shape, clear, spot, against)
-	end
-	local first = settle(target)
-	local center = first
-	for _ = 1, 4 do
-		local blocker = findBlocker(center)
-		if not blocker then
-			return center
+	-- The nearest place to `spot` that clears `blocker`, going any of these ways.
+	-- One that clears every other part too beats a nearer one that doesn't.
+	local function getClear(center: vector, blocker: Shape, ways: { vector }): vector?
+		local best, least, bestFits = nil :: vector?, math.huge, false
+		for _, way in ways do
+			local pushed = pushOut(shape, center, blocker, way)
+			local moved = vector.magnitude(pushed - spot)
+			local inside = vector.magnitude(keepInside(pushed) - pushed) < CONTACT
+			if inside and moved <= shape.radius and (moved < least or not bestFits) then
+				local fits = findBlocker(pushed) == nil
+				if (fits and not bestFits) or (fits == bestFits and moved < least) then
+					best, least, bestFits = pushed, moved, fits
+				end
+			end
 		end
-		center = settle(blocker)
-		if vector.magnitude(center - first) > shape.radius then
-			break
-		end
+		return best
 	end
-	return first
+
+	local function getOut(getWays: (vector, Shape) -> { vector }): vector?
+		local center: vector? = spot
+		for _ = 1, 4 do
+			local blocker = center and findBlocker(center)
+			if not center or not blocker then
+				return center
+			end
+			center = getClear(center, blocker, getWays(center, blocker))
+		end
+		return if center and not findBlocker(center) then center else nil
+	end
+
+	local beside = getOut(function(center, blocker)
+		local ways = getWaysAround(shape, center, blocker, surface)
+		if blocker == target then
+			-- Only when the floor or the edge of the area pushed it back into the part.
+			table.insert(ways, surface)
+			local level = surface * vector.create(1, 0, 1)
+			if vector.magnitude(level) > 0.1 then
+				table.insert(ways, vector.normalize(level))
+			end
+		end
+		return ways
+	end)
+	return beside or getOut(function()
+		return { surface }
+	end) or spot
 end
 
 -- Returns why a part can't be added to the ones already placed, or nil if it can.

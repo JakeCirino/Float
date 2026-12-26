@@ -160,7 +160,8 @@ assert(near(low.y, 1) and low.z > 12.5, "under a drum's curve: beside it, not be
 
 -- Backing off. The second drum fills 12.5 to 16.5 on Z, so the cube can't fit between.
 local two = { one[1], at(drum, 10, 2, 14.5) }
-assert(aimsAt(two, V(10, 9, 12.05), V(0, -1, 0), V(10, 1, 12.05)) == false, "doesn't end up inside a part")
+assert(aimsAt(two, V(10, 9, 12.05), V(0, -1, 0), V(10, 1, 12.05)), "no room anywhere near: stays at the pointer")
+assert(problem(at(cube, 10, 1, 12.05), two), "and is refused there")
 local between = BuildRules.aim(two, at(cube, 0, 0, 0), V(10, 9, 11.5), V(0, -1, 0)) :: vector
 assert(not BuildRules.problem(at(cube, between.x, between.y, between.z), two), "rests on top of the gap")
 local block = at(def("Block", 4, 2, 4), 10, 1, 10)
@@ -168,6 +169,22 @@ assert(aimsAt({ block }, V(12.4, 9, 10), V(0, -1, 0), V(13, 1, 10)), "on the flo
 local walls = { at(def("Block", 2, 4, 8), 5, 2, 10), at(def("Block", 8, 4, 8), 11.5, 2, 10) }
 local narrow = BuildRules.aim(walls, at(cube, 0, 0, 0), V(6.25, 9, 10), V(0, -1, 0)) :: vector
 assert(math.abs(narrow.x - 6.25) < 2, "stays near the pointer when nothing nearby fits")
+
+-- Stacking on a deck that already has something tall on it, 9 to 11 on X and Z.
+local deck = at(def("Block", 12, 1, 12), 10, 0.5, 10)
+local stack = { deck, at(def("Block", 2, 6, 2), 10, 4, 10) }
+assert(aimsAt(stack, V(11.3, 16, 10.4), V(0, -1, 0), V(12, 2, 10.4)), "on the deck beside it, level with the pointer")
+assert(aimsAt(stack, V(13, 16, 10.4), V(0, -1, 0), V(13, 2, 10.4)), "further off: exactly at the pointer")
+assert(aimsAt(stack, V(20, 1.4, 10.4), V(-1, 0, 0), V(12, 2, 10.4)), "low on its side: rests on the deck")
+assert(aimsAt(stack, V(20, 4.4, 10.4), V(-1, 0, 0), V(12, 4.4, 10.4)), "high on its side: stays there")
+assert(aimsAt(stack, V(10.4, 16, 10.4), V(0, -1, 0), V(10.4, 8, 10.4)), "on top of it")
+local corner = { deck, stack[2], at(def("Block", 2, 6, 2), 12, 4, 12) }
+assert(aimsAt(corner, V(11.2, 16, 10.7), V(0, -1, 0), V(12, 2, 10)), "into a corner: against both")
+for x = 6, 14, 0.25 do
+	assert(aimsAt({ deck }, V(x, 16, 16.2), V(0, -1, 0), V(x, 1, 17)), "along the floor beside it: doesn't drift sideways")
+end
+local seam = { at(cube, 5, 1, 5), at(cube, 7.005, 1, 5) }
+assert(aimsAt(seam, V(6.0025, 9, 5), V(0, -1, 0), V(6.0025, 3, 5)), "at the seam between two parts: on top of them")
 
 -- Wherever there is room, aiming at a part leaves the new one touching it.
 local touched = 0
