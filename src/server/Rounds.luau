@@ -3,7 +3,8 @@
 --
 -- Everyone who has loaded when the build phase starts gets a room and plays. Anyone
 -- who joins later, or dies in the flood, waits in the lobby for the next round.
--- Clients read what is going on from the attributes on Shared.RoundState.
+-- Clients read what is going on from the attributes on Shared.RoundState. A player's
+-- InRound attribute is true while they are alive in the flood.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -114,6 +115,7 @@ local function boardRafts(rooms: Rooms): { [Player]: true }
 				pcall(standAt, player, spot, area.CFrame.LookVector)
 				if getLivingHumanoid(player) then
 					alive[player] = true
+					player:SetAttribute("InRound", true)
 				end
 				waiting -= 1
 			end)
@@ -162,6 +164,7 @@ local function runFlood(alive: { [Player]: true }): string
 			end
 			if not humanoid or humanoid.Health <= 0 or not player.Parent then
 				alive[player] = nil
+				player:SetAttribute("InRound", nil)
 			end
 		end
 		sinceCheck = 0
@@ -172,6 +175,7 @@ end
 local function cleanUp(rooms: Rooms, alive: { [Player]: true })
 	for player in rooms do
 		RaftBuilder.reset(player)
+		player:SetAttribute("InRound", nil)
 	end
 	Flood.drain()
 	-- A new character starts in the lobby with full health. Whoever died gets one
@@ -187,6 +191,17 @@ end
 
 function Rounds.start()
 	Flood.drain() -- in case the place was saved with water in the arena
+	if not Config.Round.Enabled then
+		warn("[float] rounds are off: see Round.Enabled in Config")
+		local function join(player: Player)
+			player:SetAttribute("InRound", true)
+		end
+		Players.PlayerAdded:Connect(join)
+		for _, player in Players:GetPlayers() do
+			join(player)
+		end
+		return
+	end
 	task.spawn(function()
 		while true do
 			runLobby()

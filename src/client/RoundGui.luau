@@ -5,6 +5,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
 local state = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoundState")
 local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("RoundGui") :: any
 local status = gui.Status
@@ -37,6 +39,10 @@ local function update()
 end
 
 function RoundGui.start()
+	gui.Enabled = Config.Round.Enabled
+	if not Config.Round.Enabled then
+		return
+	end
 	task.spawn(function()
 		while true do
 			update()

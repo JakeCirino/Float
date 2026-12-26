@@ -10,7 +10,7 @@ A round has two phases:
 
 1. **Build** (20 seconds): up to 12 players are in separate rooms. They spend money on raft parts and
    weapons, and assemble a raft before the water arrives.
-2. **Flood**: players start on top of their raft. The water rises over the walls of
+2. **Flood**: players start on top of their raft, in first person. The water rises over the walls of
    the rooms, so all the rafts float out onto the same water. Players have to stay
    alive while attacking everyone else's rafts. Last one alive wins, or the round
    ends when time runs out.
@@ -53,6 +53,8 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
 
 - Raft part meshes are in `ReplicatedStorage.PropMeshes` in the place, not in `src/`.
   Every part in `Config.luau` needs one.
+- The first person arms are `ReplicatedStorage.Viewmodel` in the place. Its `Eye` part
+  is where the camera goes, looking along -Z. Move the arms relative to it.
 - The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
   `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and
   walls tagged `ArenaWall` fade when they block the build camera.

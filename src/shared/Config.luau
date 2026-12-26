@@ -192,6 +192,9 @@ local Build = {
 -- is the size of Workspace.Arena.WaterVolume, and the arena has one room for each
 -- BuildArea in it.
 local Round = {
+	-- TEMPORARY: off while the first person view is being worked on. Players stay
+	-- in the lobby, in the view they get during the flood.
+	Enabled = false,
 	LobbySeconds = 10,
 	BuildSeconds = 20,
 	FloodSeconds = 60, -- includes the time the water takes to rise
@@ -200,9 +203,23 @@ local Round = {
 	WetDepth = 0.5, -- studs the water has to cover their feet by, so damp decks don't hurt
 }
 
+-- How the arms in first person move. They hang on springs, so they trail behind when
+-- the player turns, jumps or lands. Where they rest is ReplicatedStorage.Viewmodel.
+local Viewmodel = {
+	Stiffness = 160, -- how hard the springs pull the arms back into place
+	Damping = 18, -- how fast they stop swinging; below 2 * sqrt(Stiffness) they overshoot
+	TurnLag = 0.25, -- share of each turn the arms are left behind by
+	MaxTurnLag = 8, -- degrees
+	MoveLag = 0.03, -- share of each change in the player's speed the arms are left behind by
+	MaxMoveLag = 0.25, -- studs
+	StepLength = 7, -- studs walked per step
+	StepSway = 0.05, -- studs the arms swing to each side while walking
+}
+
 return {
 	Build = Build,
 	Round = Round,
+	Viewmodel = Viewmodel,
 	RaftParts = RaftParts,
 	FloatRatings = FloatRatings,
 	Waves = Waves,

@@ -170,6 +170,13 @@ function BuildCamera.start(origin: CFrame)
 	task.spawn(lookAtArea, current)
 end
 
+-- Moves the camera back to where it is when a player joins, unless they are building.
+function BuildCamera.resetZoom()
+	if not view then
+		task.spawn(zoomTo, WALKING_DISTANCE, StarterPlayer.CameraMinZoomDistance)
+	end
+end
+
 function BuildCamera.stop()
 	local current = view
 	if not current then
@@ -194,7 +201,7 @@ function BuildCamera.stop()
 		workspace.CurrentCamera.CameraSubject = humanoid
 	end
 	current.focus:Destroy()
-	task.spawn(zoomTo, WALKING_DISTANCE, StarterPlayer.CameraMinZoomDistance)
+	BuildCamera.resetZoom()
 end
 
 return BuildCamera
