@@ -7,6 +7,10 @@
 -- buoyancy still does the rest, so density, damage and lost parts matter
 -- the same as in calm water.
 --
+-- The flood raises the terrain in steps, which would kick light rafts into the
+-- air. A second push covers that: the difference in buoyancy between where the
+-- terrain is and where the flood says the surface should be.
+--
 -- Run this on the server and on every client. The engine hands a raft to a
 -- nearby player's machine to simulate, and each machine pushes only the rafts
 -- it simulates. Don't pin rafts to the server with SetNetworkOwner(nil): they
@@ -36,12 +40,12 @@ local COLUMNS = { Vector2.new(1, 1), Vector2.new(1, -1), Vector2.new(-1, 1), Vec
 local WaveMotion = {}
 
 -- Finds the calm water surface in the terrain column at this position, or nil
--- if it has no water.
-local function findWaterLevel(position: Vector3): number?
+-- if it has no water that many studs below or above.
+local function findWaterLevel(position: Vector3, below: number, above: number): number?
 	local x = math.floor(position.X / CELL) * CELL
 	local z = math.floor(position.Z / CELL) * CELL
-	local bottom = math.floor((position.Y - SEARCH_BELOW) / CELL) * CELL
-	local top = math.ceil((position.Y + SEARCH_ABOVE) / CELL) * CELL
+	local bottom = math.floor((position.Y - below) / CELL) * CELL
+	local top = math.ceil((position.Y + above) / CELL) * CELL
 	local region = Region3.new(Vector3.new(x, bottom, z), Vector3.new(x + CELL, top, z + CELL))
 	local channels = workspace.Terrain:ReadVoxelChannels(region, CELL, { "LiquidOccupancy" }) :: any
 	local column = channels.LiquidOccupancy[1]
@@ -52,6 +56,30 @@ local function findWaterLevel(position: Vector3): number?
 		end
 	end
 	return nil
+end
+
+type Flood = {
+	volume: BasePart,
+	terrainLevel: number, -- where the terrain, and so the engine's buoyancy, has the surface
+	level: number, -- where it should be
+}
+
+-- The flood in the arena, or nil if it is dry or hasn't streamed in.
+local function findFlood(): Flood?
+	local arena = workspace:FindFirstChild("Arena")
+	local volume = arena and arena:FindFirstChild("WaterVolume") :: BasePart?
+	local level = volume and volume:GetAttribute("Level") :: number?
+	if not volume or not level then
+		return nil
+	end
+	-- The flood is flat, so one column tells where all of it is.
+	local terrainLevel = findWaterLevel(volume.Position, volume.Size.Y / 2, volume.Size.Y / 2)
+	return if terrainLevel then { volume = volume, terrainLevel = terrainLevel, level = level } else nil
+end
+
+local function isInside(volume: BasePart, position: Vector3): boolean
+	local offset = position - volume.Position
+	return math.abs(offset.X) <= volume.Size.X / 2 and math.abs(offset.Z) <= volume.Size.Z / 2
 end
 
 -- Whether this machine is the one simulating the assembly.
@@ -67,6 +95,8 @@ type Totals = {
 	stiffness: number,
 	liftForce: number,
 	liftTorque: Vector3,
+	stepForce: number, -- from the terrain's level to the flood's
+	stepTorque: Vector3,
 	wetVolume: number,
 	dampForce: number,
 	dampTorque: Vector3,
@@ -74,10 +104,11 @@ type Totals = {
 
 -- Adds up the pushes on a part split into columns. `up` is the axis the columns
 -- stand along and `sideA` and `sideB` the other two, all scaled to the part's
--- size. `volume` is the volume of each column.
+-- size. `volume` is the volume of each column. The engine floats parts at
+-- `terrainLevel`, and this moves them to `level` plus the waves.
 local function addColumns(
 	totals: Totals, position: Vector3, up: Vector3, sideA: Vector3, sideB: Vector3, volume: number,
-	root: BasePart, center: Vector3, level: number, time: number
+	root: BasePart, center: Vector3, terrainLevel: number, level: number, time: number
 )
 	if up.Y < 0 then
 		up = -up
@@ -89,7 +120,9 @@ local function addColumns(
 		local middle = position + sideA * (column.X * SPREAD) + sideB * (column.Y * SPREAD)
 		local bottom = middle - up / 2
 		local offset, waveVelocity = Waves.sample(middle.X, middle.Z, time)
-		-- Share of the column underwater, in calm water and with the waves.
+		-- Share of the column underwater: as the engine has it, in calm water, and
+		-- with the waves.
+		local terrainShare = math.clamp((terrainLevel - bottom.Y) / up.Y, 0, 1)
 		local calmShare = math.clamp((level - bottom.Y) / up.Y, 0, 1)
 		local waveShare = math.clamp((level + offset - bottom.Y) / up.Y, 0, 1)
 
@@ -100,6 +133,13 @@ local function addColumns(
 		totals.liftForce += lift * (waveShare - calmShare)
 		totals.liftTorque += waveArm:Cross(Vector3.yAxis * (lift * waveShare))
 			- calmArm:Cross(Vector3.yAxis * (lift * calmShare))
+
+		if terrainShare ~= calmShare then
+			local terrainArm = bottom + up * (terrainShare / 2) - center
+			totals.stepForce += lift * (calmShare - terrainShare)
+			totals.stepTorque += calmArm:Cross(Vector3.yAxis * (lift * calmShare))
+				- terrainArm:Cross(Vector3.yAxis * (lift * terrainShare))
+		end
 
 		if waveShare > 0 then
 			local wet = volume * waveShare
@@ -116,13 +156,17 @@ local function addColumns(
 	end
 end
 
-local function pushAssembly(root: BasePart, parts: { BasePart }, level: number, time: number, dt: number)
+local function pushAssembly(
+	root: BasePart, parts: { BasePart }, terrainLevel: number, level: number, time: number, dt: number
+)
 	local mass = root.AssemblyMass
 	local center = root.AssemblyCenterOfMass
 	local totals: Totals = {
 		stiffness = 0,
 		liftForce = 0,
 		liftTorque = Vector3.zero,
+		stepForce = 0,
+		stepTorque = Vector3.zero,
 		wetVolume = 0,
 		dampForce = 0,
 		dampTorque = Vector3.zero,
@@ -153,20 +197,22 @@ local function pushAssembly(root: BasePart, parts: { BasePart }, level: number, 
 
 		local perWeight = volume / (weightX + weightY + weightZ)
 		if weightX > 0 then
-			addColumns(totals, position, x, cframe.YVector * size.Y, cframe.ZVector * size.Z, perWeight * weightX, root, center, level, time)
+			addColumns(totals, position, x, cframe.YVector * size.Y, cframe.ZVector * size.Z, perWeight * weightX, root, center, terrainLevel, level, time)
 		end
 		if weightY > 0 then
-			addColumns(totals, position, y, x, z, perWeight * weightY, root, center, level, time)
+			addColumns(totals, position, y, x, z, perWeight * weightY, root, center, terrainLevel, level, time)
 		end
 		if weightZ > 0 then
-			addColumns(totals, position, z, x, y, perWeight * weightZ, root, center, level, time)
+			addColumns(totals, position, z, x, y, perWeight * weightZ, root, center, terrainLevel, level, time)
 		end
 	end
 
 	local liftScale = math.min(1, MAX_STIFFNESS * mass / (totals.stiffness * dt * dt)) * dt
 	local dampScale = if totals.wetVolume > 0 then mass * Config.WaveDamping * dt / totals.wetVolume else 0
-	root:ApplyImpulse(Vector3.yAxis * (totals.liftForce * liftScale + totals.dampForce * dampScale))
-	root:ApplyAngularImpulse(totals.liftTorque * liftScale + totals.dampTorque * dampScale)
+	-- The step push has no cap: while a part touches the terrain water it stays the
+	-- same however the part moves, so it can't overshoot.
+	root:ApplyImpulse(Vector3.yAxis * (totals.liftForce * liftScale + totals.stepForce * dt + totals.dampForce * dampScale))
+	root:ApplyAngularImpulse(totals.liftTorque * liftScale + totals.stepTorque * dt + totals.dampTorque * dampScale)
 
 	-- A character swimming against something on a raft pushes it without pushing
 	-- back on the deck, so the raft would speed off. This drag grows with the
@@ -219,7 +265,7 @@ function WaveMotion.start(folder: Instance): () -> ()
 			sinceRefresh = 0
 			table.clear(levels)
 			for root in assemblies do
-				local level = findWaterLevel(root.Position)
+				local level = findWaterLevel(root.Position, SEARCH_BELOW, SEARCH_ABOVE)
 				if level then
 					levels[root] = level
 				end
@@ -227,10 +273,15 @@ function WaveMotion.start(folder: Instance): () -> ()
 		end
 
 		local time = workspace:GetServerTimeNow()
+		local flood = findFlood()
 		for root, list in assemblies do
-			local level = levels[root]
-			if level and isSimulatedHere(root) then
-				pushAssembly(root, list, level, time, dt)
+			if not isSimulatedHere(root) then
+				continue
+			end
+			if flood and isInside(flood.volume, root.Position) then
+				pushAssembly(root, list, flood.terrainLevel, flood.level, time, dt)
+			elseif levels[root] then
+				pushAssembly(root, list, levels[root], levels[root], time, dt)
 			end
 		end
 	end)

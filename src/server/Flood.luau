@@ -3,16 +3,26 @@
 -- basin can be moved and resized in Studio. Its sides have to line up with the
 -- 4-stud terrain grid.
 --
--- This only moves the water. Buoyancy and WaveMotion do the lifting.
+-- This only moves the water. Buoyancy and WaveMotion do the lifting. The terrain
+-- moves in steps, and the volume's Level attribute is where the surface would be
+-- without them, so WaveMotion can lift rafts smoothly.
 
 local CELL = 4 -- terrain voxel size in studs
+
+-- Seconds between steps of the terrain. Players' machines redraw terrain in chunks
+-- in the background. At 0.1 or less they can't keep up with an arena this big, and
+-- chunks of water go missing or freeze at an old height.
+local STEP_SECONDS = 0.2
 
 local arena = workspace:WaitForChild("Arena")
 local volume = arena:WaitForChild("WaterVolume") :: BasePart
 local corner = volume.Position - volume.Size / 2
 local cells = volume.Size / CELL
 
-local height = 0 -- studs the water stands above the bottom of the volume
+local height = 0 -- studs the water should stand above the bottom of the volume
+local drawnHeight = 0 -- studs it stands in the terrain, up to a step ahead
+local lastStep = 0 -- os.clock() when the terrain last moved
+local lastStepHeight = 0 -- what `height` was then
 
 local Flood = {}
 
@@ -24,7 +34,7 @@ local function writeLayers(first: number, last: number)
 	for x = 1, cells.X do
 		local plane = {}
 		for y = first, last do
-			local share = math.clamp(height / CELL - y, 0, 1)
+			local share = math.clamp(drawnHeight / CELL - y, 0, 1)
 			plane[y - first + 1] = table.create(cells.Z, share)
 		end
 		occupancy[x] = plane
@@ -34,21 +44,32 @@ local function writeLayers(first: number, last: number)
 	workspace.Terrain:WriteVoxelChannels(Region3.new(low, high), CELL, { LiquidOccupancy = occupancy } :: any)
 end
 
--- Moves the surface to this many studs above the bottom of the basin.
+-- Moves the surface to this many studs above the bottom of the basin. Call it every
+-- frame while the water moves: the terrain follows in steps.
 function Flood.setHeight(target: number)
 	target = math.clamp(target, 0, Flood.depth)
-	if target == height then
+	if target ~= height then
+		height = target
+		volume:SetAttribute("Level", corner.Y + height)
+	end
+	if height == drawnHeight or os.clock() - lastStep < STEP_SECONDS then
 		return
 	end
+	-- Draw where the water will be by the next step, going by how far it moved since
+	-- the last one. If the terrain were behind instead, flat parts would sit clear of
+	-- it, with no engine buoyancy for WaveMotion to correct.
+	local drawn = math.clamp(height + (height - lastStepHeight), 0, Flood.depth)
+	lastStep, lastStepHeight = os.clock(), height
 	local topLayer = cells.Y - 1
-	local first = math.min(math.floor(math.min(height, target) / CELL), topLayer)
-	local last = math.min(math.floor(math.max(height, target) / CELL), topLayer)
-	height = target
+	local first = math.min(math.floor(math.min(drawnHeight, drawn) / CELL), topLayer)
+	local last = math.min(math.floor(math.max(drawnHeight, drawn) / CELL), topLayer)
+	drawnHeight = drawn
 	writeLayers(first, last)
 end
 
 function Flood.drain()
-	height = 0
+	height, drawnHeight, lastStepHeight = 0, 0, 0
+	volume:SetAttribute("Level", nil)
 	writeLayers(0, cells.Y - 1)
 end
 

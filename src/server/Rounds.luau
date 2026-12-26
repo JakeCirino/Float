@@ -147,8 +147,8 @@ local function runFlood(alive: { [Player]: true }): string
 	local startTime = os.clock()
 	local elapsed, sinceCheck = 0, 0
 	while elapsed < Config.Round.FloodSeconds and not RoundRules.isDecided(started, #getNames()) do
-		-- The water moves every frame. In bigger, rarer steps it looks jerky, and each
-		-- step kicks light rafts into the air.
+		-- Every frame, so that rafts rise smoothly. Flood decides how often to redraw
+		-- the water.
 		sinceCheck += task.wait()
 		elapsed = os.clock() - startTime
 		Flood.setHeight(RoundRules.waterHeight(elapsed, Flood.depth))
