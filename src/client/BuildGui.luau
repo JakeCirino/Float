@@ -126,6 +126,12 @@ function BuildGui.isOver(point: Vector2): boolean
 	return relative.X >= 0 and relative.Y >= 0 and relative.X <= size.X and relative.Y <= size.Y
 end
 
+-- How much of the bottom of the screen the panel takes up, in pixels.
+function BuildGui.getCoveredHeight(): number
+	local top = panel.AbsolutePosition.Y + GuiService:GetGuiInset().Y
+	return math.max(workspace.CurrentCamera.ViewportSize.Y - top, 0)
+end
+
 -- Sizes the panel for the screen. Touch players get taller buttons and messages
 -- out of the way at the top, since the panel takes up so much of a phone. It also
 -- stays clear of the thumbstick and jump button: between them when the screen is

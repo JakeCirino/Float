@@ -9,9 +9,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local BuildGui = require(script.Parent.BuildGui)
 local Config = require(ReplicatedStorage.Shared.Config)
 
-local FOCUS_HEIGHT = 1 -- studs above the floor; low, so the raft shows above the panel
+local FOCUS_HEIGHT = 1 -- studs above the floor
+local MIN_CAMERA_HEIGHT = 1 -- studs above the floor
 local PITCH = math.rad(-30)
 local START_DISTANCE = 38 -- studs from the focus
 local MIN_DISTANCE = 8
@@ -57,6 +59,27 @@ local function lookAtArea(current: View)
 		-- The camera scripts keep the direction and work out the position.
 		camera.CFrame = current.focus.CFrame * CFrame.Angles(PITCH, 0, 0)
 	end
+end
+
+-- Centers the build area in the space above the panel, not on the whole screen.
+-- The camera scripts work out the position again every frame, so this doesn't
+-- add up.
+local function clearPanel()
+	local current = view
+	if not current then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local cframe = camera.CFrame
+	local focus = current.focus.Position
+	local distance = (cframe.Position - focus).Magnitude
+	local covered = BuildGui.getCoveredHeight() / camera.ViewportSize.Y
+	local drop = distance * math.tan(math.rad(camera.FieldOfView / 2)) * covered
+
+	-- Looking from low down, stop before the camera goes through the floor.
+	local room = cframe.Position.Y - (focus.Y - FOCUS_HEIGHT) - MIN_CAMERA_HEIGHT
+	drop = math.min(drop, math.max(room, 0) / math.max(cframe.UpVector.Y, 0.01))
+	camera.CFrame = cframe * CFrame.new(0, -drop, 0)
 end
 
 -- Holds the character still while building, and frees it otherwise. This works on
@@ -110,6 +133,7 @@ function BuildCamera.start(origin: CFrame)
 	if player.Character then
 		task.spawn(updateMovement, player.Character)
 	end
+	RunService:BindToRenderStep("BuildCamera", Enum.RenderPriority.Camera.Value + 1, clearPanel)
 	GuiService.TouchControlsEnabled = false -- hides the thumbstick and jump button
 	task.spawn(lookAtArea, current)
 end
@@ -120,6 +144,7 @@ function BuildCamera.stop()
 		return
 	end
 	view = nil
+	RunService:UnbindFromRenderStep("BuildCamera")
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end

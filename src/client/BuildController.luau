@@ -395,8 +395,8 @@ function BuildController.start()
 		check(raft)
 	end
 
-	-- After the camera moves, or the preview would trail behind the pointer.
-	RunService:BindToRenderStep("BuildPreview", Enum.RenderPriority.Camera.Value + 1, update)
+	-- After BuildCamera moves the camera, or the preview would trail behind the pointer.
+	RunService:BindToRenderStep("BuildPreview", Enum.RenderPriority.Camera.Value + 2, update)
 end
 
 return BuildController
