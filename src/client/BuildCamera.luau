@@ -3,6 +3,7 @@
 -- character still. Roblox's own camera scripts do the moving, so turning and
 -- zooming work as usual on every device.
 
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,8 @@ local PITCH = math.rad(-30)
 local START_DISTANCE = 38 -- studs from the focus
 local MIN_DISTANCE = 8
 local WALKING_DISTANCE = 12.5 -- where Roblox puts the camera when a player joins
+local WALL_FADE = 0.8 -- how see-through walls in front of the camera get
+local WALL_NEAR = 8 -- studs from the focus toward the camera before a wall is in front
 
 local player = Players.LocalPlayer
 
@@ -53,8 +56,20 @@ end
 
 local function lookAtArea(current: View)
 	local camera = workspace.CurrentCamera
+	local distance = getStartDistance(camera)
 	camera.CameraSubject = current.focus
-	zoomTo(getStartDistance(camera), MIN_DISTANCE)
+
+	-- On touch screens the camera scripts turn to face the build area from wherever
+	-- they last were, such as the lobby. Taking over for a frame makes them forget.
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = current.focus.CFrame * CFrame.Angles(PITCH, 0, 0) * CFrame.new(0, 0, distance)
+	RunService.PreRender:Wait()
+	if view ~= current then
+		return
+	end
+	camera.CameraType = Enum.CameraType.Custom
+
+	zoomTo(distance, MIN_DISTANCE)
 	if view == current then
 		-- The camera scripts keep the direction and work out the position.
 		camera.CFrame = current.focus.CFrame * CFrame.Angles(PITCH, 0, 0)
@@ -80,6 +95,22 @@ local function clearPanel()
 	local room = cframe.Position.Y - (focus.Y - FOCUS_HEIGHT) - MIN_CAMERA_HEIGHT
 	drop = math.min(drop, math.max(room, 0) / math.max(cframe.UpVector.Y, 0.01))
 	camera.CFrame = cframe * CFrame.new(0, -drop, 0)
+end
+
+-- Fades the arena walls on the camera's side of the build area. The camera would
+-- otherwise jump inside the room, as it does with anything solid in the way.
+local function fadeWalls()
+	local current = view
+	if not current then
+		return
+	end
+	local look = workspace.CurrentCamera.CFrame.LookVector
+	local back = -Vector3.new(look.X, 0, look.Z)
+	back = if back.Magnitude > 0.01 then back.Unit else Vector3.zero
+	for _, wall in CollectionService:GetTagged("ArenaWall") do
+		local inFront = (wall.Position - current.focus.Position):Dot(back) > WALL_NEAR
+		wall.LocalTransparencyModifier = if inFront then WALL_FADE else 0
+	end
 end
 
 -- Holds the character still while building, and frees it otherwise. This works on
@@ -134,6 +165,7 @@ function BuildCamera.start(origin: CFrame)
 		task.spawn(updateMovement, player.Character)
 	end
 	RunService:BindToRenderStep("BuildCamera", Enum.RenderPriority.Camera.Value + 1, clearPanel)
+	RunService:BindToRenderStep("BuildWalls", Enum.RenderPriority.Camera.Value - 1, fadeWalls)
 	GuiService.TouchControlsEnabled = false -- hides the thumbstick and jump button
 	task.spawn(lookAtArea, current)
 end
@@ -145,9 +177,14 @@ function BuildCamera.stop()
 	end
 	view = nil
 	RunService:UnbindFromRenderStep("BuildCamera")
+	RunService:UnbindFromRenderStep("BuildWalls")
+	for _, wall in CollectionService:GetTagged("ArenaWall") do
+		wall.LocalTransparencyModifier = 0
+	end
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 	GuiService.TouchControlsEnabled = true
 
 	local character = player.Character

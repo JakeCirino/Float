@@ -8,10 +8,15 @@ wins. Players can also buy weapons to sink each other's rafts.
 
 A round has two phases:
 
-1. **Build**: players are in separate rooms. They spend money on raft parts and
+1. **Build** (20 seconds): up to 12 players are in separate rooms. They spend money on raft parts and
    weapons, and assemble a raft before the water arrives.
-2. **Flood**: the water rises and players have to stay alive on their rafts
-   while attacking everyone else's. Last one alive wins.
+2. **Flood**: players start on top of their raft. The water rises over the walls of
+   the rooms, so all the rafts float out onto the same water. Players have to stay
+   alive while attacking everyone else's rafts. Last one alive wins, or the round
+   ends when time runs out.
+
+Before each round, players wait in the lobby. Players who die go back there.
+Being in the water slowly drains health, and health never comes back during a round.
 
 Two things should stay true as features are added:
 
@@ -30,11 +35,10 @@ are welded together, and any that don't come loose.
 Ask before building something that depends on one of these. Once one is
 decided, move it into the rules above.
 
-- How players in separate rooms reach each other once the flood starts
 - Where money comes from, and whether anything carries over between rounds
-- What kills a player: touching water, drowning over time, weapons, or a mix
-- What ends a stalemate when several rafts are stable
-- Players per server, and the length of each phase
+- Whether weapons hurt players directly, or only their rafts
+- Whether running out of time is the final answer to a stalemate, and the length of
+  the flood (60 seconds for now)
 
 ## Code layout
 
@@ -44,10 +48,14 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
 | --- | --- | --- |
 | `src/server` | `ServerScriptService.Server` | Rounds, money, purchases, raft state, damage |
 | `src/client` | `StarterPlayerScripts.Client` | Input, UI, camera, build preview, effects |
+| `src/character` | `StarterCharacterScripts` | Scripts copied into every character |
 | `src/shared` | `ReplicatedStorage.Shared` | Config, types, and rules both sides need |
 
 - Raft part meshes are in `ReplicatedStorage.PropMeshes` in the place, not in `src/`.
   Every part in `Config.luau` needs one.
+- The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
+  `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and
+  walls tagged `ArenaWall` fade when they block the build camera.
 - Files in `src/` are the source of truth for code. Never put scripts in
   `float.rbxl`: it is a binary, so they can't be diffed or reviewed.
 - `Main.server.luau` and `Main.client.luau` are entry points. Keep them small and

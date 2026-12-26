@@ -1,0 +1,4 @@
+--!strict
+-- Empty on purpose. Roblox gives every character a script called Health that slowly
+-- heals them, unless StarterCharacterScripts has one with the same name. Lost
+-- health stays lost until the player gets a new character.

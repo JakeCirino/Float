@@ -2,9 +2,8 @@
 -- Runs each player's raft from an empty build area to a finished, floating raft.
 --
 -- While building, parts are anchored where they were put. finish() welds the ones that
--- touch and lets go, and physics takes over. The round system should call
--- begin() when the build phase starts, finish() for everyone when it ends, and
--- reset() between rounds.
+-- touch and lets go, and physics takes over. Rounds calls begin() when the build
+-- phase starts, finish() for everyone when it ends, and reset() after the flood.
 --
 -- Money isn't decided yet, so parts are free: charge for them in place().
 
@@ -20,6 +19,7 @@ local remotes = ReplicatedStorage.Shared.Remotes
 local rafts = workspace:WaitForChild("Rafts")
 
 local MAX_SIZE = Config.Build.MaxRaftSize
+local STEEP_PENALTY = 40 -- studs a spot counts as further away for being vertical
 
 type Placed = { part: Part, shape: BuildRules.Shape }
 type Session = {
@@ -74,15 +74,13 @@ local function getOpenSession(player: Player): Session?
 	return session
 end
 
--- Gives the player a build area and an empty raft.
-function RaftBuilder.begin(player: Player)
-	if sessions[player] then
-		return
-	end
+-- Gives the player a build area and an empty raft. Returns the area, or nil if
+-- they are all taken.
+function RaftBuilder.begin(player: Player): BasePart?
+	RaftBuilder.reset(player)
 	local area = findFreeArea()
 	if not area then
-		warn(`[float] no free BuildArea for {player.Name}`)
-		return
+		return nil
 	end
 	if area.Size.X ~= MAX_SIZE[1] or area.Size.Z ~= MAX_SIZE[3] then
 		warn(`[float] {area:GetFullName()} should be {MAX_SIZE[1]} x {MAX_SIZE[3]} studs to match MaxRaftSize`)
@@ -104,6 +102,7 @@ function RaftBuilder.begin(player: Player)
 		finished = false,
 		lastRequest = 0,
 	}
+	return area
 end
 
 -- Adds a part to the player's raft. Every argument comes from the client, so
@@ -155,10 +154,10 @@ local function remove(player: Player, part: unknown)
 end
 
 -- Welds the parts that touch and lets the raft go. Parts that touch nothing are
--- left loose. An empty raft stays open, since there is nothing to finish.
+-- left loose. The player can't build after this, even if they placed nothing.
 function RaftBuilder.finish(player: Player)
 	local session = sessions[player]
-	if not session or session.finished or #session.placed == 0 then
+	if not session or session.finished then
 		return
 	end
 	session.finished = true
@@ -177,6 +176,46 @@ function RaftBuilder.finish(player: Player)
 	session.raft:SetAttribute("Finished", true)
 end
 
+function RaftBuilder.isFinished(player: Player): boolean
+	local session = sessions[player]
+	return session ~= nil and session.finished
+end
+
+-- Finds where to stand on top of the player's raft: a flat spot open to the sky, as
+-- close to the middle of its weight as possible, so arriving doesn't tip it. Returns
+-- nil if they have no raft.
+function RaftBuilder.findDeck(player: Player): Vector3?
+	local session = sessions[player]
+	if not session then
+		return nil
+	end
+	local mass, moment = 0, Vector3.zero
+	for _, placed in session.placed do
+		mass += placed.part.Mass
+		moment += placed.part.Mass * placed.part.Position
+	end
+	local middle = moment / mass
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { session.raft }
+	local best: Vector3?, bestScore = nil, math.huge
+	for x = 0.5, MAX_SIZE[1] do
+		for z = 0.5, MAX_SIZE[3] do
+			local above = session.origin * Vector3.new(x, MAX_SIZE[2] + 1, z)
+			local hit = workspace:Raycast(above, Vector3.yAxis * -(MAX_SIZE[2] + 2), params)
+			if hit then
+				local away = hit.Position - middle
+				local score = Vector2.new(away.X, away.Z).Magnitude + STEEP_PENALTY * (1 - hit.Normal.Y)
+				if score < bestScore then
+					best, bestScore = hit.Position, score
+				end
+			end
+		end
+	end
+	return best
+end
+
 -- Removes the player's raft and frees their build area.
 function RaftBuilder.reset(player: Player)
 	local session = sessions[player]
@@ -191,15 +230,12 @@ function RaftBuilder.start()
 	remotes.RemovePart.OnServerEvent:Connect(remove)
 	-- Ignores anything else the client sends along.
 	remotes.FinishRaft.OnServerEvent:Connect(function(player)
-		RaftBuilder.finish(player)
+		local session = sessions[player]
+		if session and #session.placed > 0 then
+			RaftBuilder.finish(player)
+		end
 	end)
-
-	-- Until rounds exist, players can build as soon as they join.
-	Players.PlayerAdded:Connect(RaftBuilder.begin)
 	Players.PlayerRemoving:Connect(RaftBuilder.reset)
-	for _, player in Players:GetPlayers() do
-		RaftBuilder.begin(player)
-	end
 end
 
 return RaftBuilder

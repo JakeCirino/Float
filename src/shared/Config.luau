@@ -188,8 +188,21 @@ local Build = {
 	RequestInterval = 0.05, -- least seconds between build requests from one player
 }
 
+-- Lengths of the phases in seconds, and what the flood does. How high the water gets
+-- is the size of Workspace.Arena.WaterVolume, and the arena has one room for each
+-- BuildArea in it.
+local Round = {
+	LobbySeconds = 10,
+	BuildSeconds = 20,
+	FloodSeconds = 60, -- includes the time the water takes to rise
+	RiseSeconds = 20,
+	WaterDamage = 5, -- health lost per second in the water, out of 100; it never comes back
+	WetDepth = 0.5, -- studs the water has to cover their feet by, so damp decks don't hurt
+}
+
 return {
 	Build = Build,
+	Round = Round,
 	RaftParts = RaftParts,
 	FloatRatings = FloatRatings,
 	Waves = Waves,
