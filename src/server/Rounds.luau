@@ -17,7 +17,9 @@ local Wallet = require(script.Parent.Wallet)
 
 local state = ReplicatedStorage.Shared.RoundState
 
+-- What players would notice is in Config.Round. These only keep the loop working.
 local TICK = 0.1 -- seconds between checks of who the water hurts
+local BOARD_SECONDS = 5 -- longest wait for characters to load before the flood starts without them
 local STANDING_HEIGHT = 4 -- studs from the ground to the middle of a tall avatar, and a little over
 local ROOM_CORNER = Vector3.new(-14, 0, -14) -- from the middle of a build area to a spot beside it
 
@@ -66,13 +68,19 @@ local function waitUntil(seconds: number, isDone: () -> boolean)
 	end
 end
 
+-- Waits for enough players and counts down, starting over if too many of them leave.
 local function runLobby()
-	while #getReadyPlayers() == 0 do
-		setPhase("Lobby")
-		task.wait(0.5)
+	local function isShort(): boolean
+		return #getReadyPlayers() < Config.Round.MinPlayers
 	end
-	setPhase("Lobby", Config.Round.LobbySeconds)
-	task.wait(Config.Round.LobbySeconds)
+	repeat
+		while isShort() do
+			setPhase("Lobby")
+			task.wait(0.5)
+		end
+		setPhase("Lobby", Config.Round.LobbySeconds)
+		waitUntil(Config.Round.LobbySeconds, isShort)
+	until not isShort()
 end
 
 -- Returns the room of everyone who is playing this round.
@@ -126,7 +134,7 @@ local function boardRafts(rooms: Rooms): { [Player]: true }
 			end)
 		end
 	end
-	waitUntil(5, function()
+	waitUntil(BOARD_SECONDS, function()
 		return waiting == 0
 	end)
 	return alive

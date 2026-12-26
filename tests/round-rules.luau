@@ -6,6 +6,8 @@ local RoundRules = require("../src/shared/RoundRules")
 local Round = Config.Round
 assert(Round.RiseSeconds > 0 and Round.RiseSeconds < Round.FloodSeconds, "the water should finish rising before the round ends")
 assert(Round.WaterDamage > 0, "water should hurt")
+assert(Round.MinPlayers >= 1, "a round needs someone in it")
+assert(Round.LobbySeconds > 0 and Round.BuildSeconds > 0, "every phase should last a while")
 
 assert(RoundRules.waterHeight(0, 28) == 0, "the flood should start dry")
 assert(RoundRules.waterHeight(Round.RiseSeconds / 2, 28) == 14, "water should rise at a steady rate")

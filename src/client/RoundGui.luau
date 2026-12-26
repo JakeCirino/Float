@@ -18,7 +18,6 @@ local TITLES = {
 	Build = "Build your raft",
 	Flood = "Survive the flood",
 }
-local HURRY_SECONDS = 5 -- the countdown turns red for the last few
 local HURRY_COLOR = Color3.fromHex("#FF6B62")
 
 local timeColor = status.Time.TextColor3
@@ -32,7 +31,7 @@ local function update()
 	if endsAt then
 		local left = math.max(0, math.ceil(endsAt - workspace:GetServerTimeNow()))
 		status.Time.Text = string.format("%d:%02d", left // 60, left % 60)
-		status.Time.TextColor3 = if left <= HURRY_SECONDS then HURRY_COLOR else timeColor
+		status.Time.TextColor3 = if left <= Config.Round.HurrySeconds then HURRY_COLOR else timeColor
 	end
 	local text = state:GetAttribute("Result") :: string?
 	result.Visible = text ~= nil

@@ -217,17 +217,19 @@ local Build = {
 	RequestInterval = 0.05, -- least seconds between build requests from one player
 }
 
--- Lengths of the phases in seconds, and what the flood does. How high the water gets
--- is the size of Workspace.Arena.WaterVolume, and the arena has one room for each
--- BuildArea in it.
+-- The main game loop: who it waits for, how long each phase lasts, and what the flood
+-- does. Rounds.luau runs it. How high the water gets is the size of
+-- Workspace.Arena.WaterVolume, and the arena has one room for each BuildArea in it.
 local Round = {
 	-- Turn off to work on the first person view: players then stay in the lobby, with
 	-- every gun, in the view they get during the flood.
 	Enabled = true,
+	MinPlayers = 1, -- the lobby countdown waits for this many; 1 lets people play alone
 	LobbySeconds = 10,
-	BuildSeconds = 20,
+	BuildSeconds = 20, -- ends early if everyone is finished
 	FloodSeconds = 60, -- includes the time the water takes to rise
-	RiseSeconds = 20,
+	RiseSeconds = 20, -- until the water is at its highest
+	HurrySeconds = 5, -- the countdown turns red for the last few of every phase
 	WaterDamage = 5, -- health lost per second in the water, out of 100; it never comes back
 	WetDepth = 0.5, -- studs the water has to cover their feet by, so damp decks don't hurt
 }
