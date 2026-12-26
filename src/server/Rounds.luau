@@ -15,7 +15,7 @@ local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 
 local state = ReplicatedStorage.Shared.RoundState
 
-local TICK = 0.1 -- seconds between updates of the water and who it hurts
+local TICK = 0.1 -- seconds between checks of who the water hurts
 local STANDING_HEIGHT = 4 -- studs from the ground to the middle of a tall avatar, and a little over
 local ROOM_CORNER = Vector3.new(-14, 0, -14) -- from the middle of a build area to a spot beside it
 
@@ -145,20 +145,26 @@ local function runFlood(alive: { [Player]: true }): string
 	setPhase("Flood", Config.Round.FloodSeconds)
 	local started = #getNames()
 	local startTime = os.clock()
-	local elapsed = 0
+	local elapsed, sinceCheck = 0, 0
 	while elapsed < Config.Round.FloodSeconds and not RoundRules.isDecided(started, #getNames()) do
-		local dt = task.wait(TICK)
+		-- The water moves every frame. In bigger, rarer steps it looks jerky, and each
+		-- step kicks light rafts into the air.
+		sinceCheck += task.wait()
 		elapsed = os.clock() - startTime
 		Flood.setHeight(RoundRules.waterHeight(elapsed, Flood.depth))
+		if sinceCheck < TICK then
+			continue
+		end
 		for player in alive do
 			local humanoid = getLivingHumanoid(player)
 			if humanoid and Flood.getDepthAt(getFeet(humanoid)) > Config.Round.WetDepth then
-				humanoid:TakeDamage(Config.Round.WaterDamage * dt)
+				humanoid:TakeDamage(Config.Round.WaterDamage * sinceCheck)
 			end
 			if not humanoid or humanoid.Health <= 0 or not player.Parent then
 				alive[player] = nil
 			end
 		end
+		sinceCheck = 0
 	end
 	return RoundRules.describeResult(started, getNames())
 end
