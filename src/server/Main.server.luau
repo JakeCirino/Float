@@ -1,13 +1,32 @@
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Guns = require(script.Parent.Guns)
 local RaftBuilder = require(script.Parent.RaftBuilder)
 local Rounds = require(script.Parent.Rounds)
+local Wallet = require(script.Parent.Wallet)
 local WaveMotion = require(ReplicatedStorage.Shared.WaveMotion)
 
 WaveMotion.start(workspace:WaitForChild("Rafts"))
 RaftBuilder.start()
 Guns.start()
 Rounds.start()
+
+Players.PlayerAdded:Connect(Wallet.join)
+for _, player in Players:GetPlayers() do
+	Wallet.join(player)
+end
+
+local function leave(player: Player)
+	RaftBuilder.reset(player) -- first, as it can give them money back
+	Wallet.leave(player)
+end
+Players.PlayerRemoving:Connect(leave)
+game:BindToClose(function()
+	for _, player in Players:GetPlayers() do
+		task.spawn(leave, player)
+	end
+	Wallet.waitForSaves()
+end)
 
 print("[float] server started")

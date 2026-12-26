@@ -16,8 +16,9 @@ are gone from the config and the place.
 Decided:
 
 - **Guns only hurt rafts.** Shots pass through players and never cost them health.
-- **No limit on guns.** Players can carry as many as they can pay for. Each has its own
-  ammo, so switching guns instead of reloading is a fair use of the money.
+- **One of each gun**, and no other limit than money. A second copy would get around that
+  gun's ammo cap. Each gun has its own ammo, so switching guns instead of reloading is a fair
+  use of the money.
 
 ## Main stats
 
@@ -213,7 +214,8 @@ at once, which leaves less for the raft.
 - **Scopes:** `src/client/Scope.luau` does the zoom, and the overlay is `StarterGui.ScopeGui`. It
   is disabled in the place, or it would cover the edit view. Tested in Studio on 2026-12-26, but
   not L2 or a real touch screen.
-- **Everyone gets every gun** until money is decided.
+- **Buying** is in the [weapon shop](../weapon-shop/requirements.md). With `Round.Enabled` off,
+  everyone gets every gun.
 
 Playtested in Studio on 2026-12-26. Shot timing, reload timing and damage were measured on the
 AK47, M4A4, Kar98, RPK, Barrett, M240 and Semi Shotgun, and match the tables. The other four
@@ -222,10 +224,8 @@ and gamepad and touch are untested.
 
 ## To decide
 
-- **Money:** how much players get isn't decided, so prices are only set against raft
-  parts. A typical raft costs about 595.
-- **Two of the same gun:** can players buy a second one? It would be a way around that
-  gun's ammo cap.
+- **Prices** were set against raft parts, before the [weapon shop](../weapon-shop/requirements.md)
+  decided how much players earn. Check them in a playtest. A typical raft costs about 595.
 - **Price of the scopes:** the Kar98 and Barrett were priced without zoom, and it makes them
   stronger. Prices are unchanged until a playtest shows by how much.
 - **Holding the button:** pistol cooldowns are a lot of tapping, most of all on touch. Should

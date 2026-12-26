@@ -16,20 +16,21 @@ function RaftDamage.findPart(hit: Instance): BasePart?
 	return nil
 end
 
-function RaftDamage.isOwnedBy(part: BasePart, player: Player): boolean
+-- Returns the UserId of whoever built the raft, or nil for the example rafts in the place.
+function RaftDamage.getOwner(part: BasePart): number?
 	local raft = part:FindFirstAncestorOfClass("Model")
-	return raft ~= nil and raft:GetAttribute("OwnerId") == player.UserId
+	return if raft then raft:GetAttribute("OwnerId") :: number? else nil
 end
 
--- Returns whether that destroyed the part.
-function RaftDamage.damage(part: BasePart, amount: number): boolean
-	local health = part:GetAttribute("Health") :: number - amount
-	if health > 0 then
-		part:SetAttribute("Health", health)
-		return false
+-- Returns whether that destroyed the part, and how much health it took.
+function RaftDamage.damage(part: BasePart, amount: number): (boolean, number)
+	local health = part:GetAttribute("Health") :: number
+	if health > amount then
+		part:SetAttribute("Health", health - amount)
+		return false, amount
 	end
 	part:Destroy()
-	return true
+	return true, health
 end
 
 return RaftDamage

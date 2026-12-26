@@ -5,15 +5,16 @@
 -- touch and lets go, and physics takes over. Rounds calls begin() when the build
 -- phase starts, finish() for everyone when it ends, and reset() after the flood.
 --
--- Money isn't decided yet, so parts are free: charge for them in place().
+-- The raft's model also carries what the player bought for the round: Spent, and an
+-- attribute for each gun (see Guns). It all goes away with the raft.
 
 local CollectionService = game:GetService("CollectionService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RaftPart = require(ReplicatedStorage.Shared.RaftPart)
+local Wallet = require(script.Parent.Wallet)
 
 local remotes = ReplicatedStorage.Shared.Remotes
 local rafts = workspace:WaitForChild("Rafts")
@@ -21,7 +22,7 @@ local rafts = workspace:WaitForChild("Rafts")
 local MAX_SIZE = Config.Build.MaxRaftSize
 local STEEP_PENALTY = 40 -- studs a spot counts as further away for being vertical
 
-type Placed = { part: Part, shape: BuildRules.Shape }
+type Placed = { part: Part, shape: BuildRules.Shape, price: number }
 type Session = {
 	area: BasePart,
 	origin: CFrame, -- corner of the build area, where offsets start
@@ -92,6 +93,7 @@ function RaftBuilder.begin(player: Player): BasePart?
 	raft:SetAttribute("OwnerId", player.UserId)
 	raft:SetAttribute("Origin", origin)
 	raft:SetAttribute("Finished", false)
+	raft:SetAttribute("Spent", 0)
 	raft.Parent = rafts
 
 	sessions[player] = {
@@ -125,7 +127,8 @@ local function place(player: Player, id: unknown, offset: unknown): string?
 	if not BuildRules.isRotation(shape.axes) then
 		return "That part can't go there"
 	end
-	local problem = BuildRules.problem(shape, getShapes(session))
+	-- Charge last, once nothing else can stop it.
+	local problem = BuildRules.problem(shape, getShapes(session)) or Wallet.buy(player, session.raft, def.price)
 	if problem then
 		return problem
 	end
@@ -135,7 +138,7 @@ local function place(player: Player, id: unknown, offset: unknown): string?
 	part:PivotTo(session.origin * offset)
 	part:SetAttribute("Offset", offset) -- the client checks its next part against this
 	part.Parent = session.raft
-	table.insert(session.placed, { part = part, shape = shape })
+	table.insert(session.placed, { part = part, shape = shape, price = def.price })
 	return nil
 end
 
@@ -148,6 +151,7 @@ local function remove(player: Player, part: unknown)
 		if placed.part == part then
 			table.remove(session.placed, i)
 			placed.part:Destroy()
+			Wallet.refund(player, session.raft, placed.price)
 			return
 		end
 	end
@@ -174,6 +178,17 @@ function RaftBuilder.finish(player: Player)
 		placed.part.Anchored = false
 	end
 	session.raft:SetAttribute("Finished", true)
+end
+
+function RaftBuilder.getRaft(player: Player): Model?
+	local session = sessions[player]
+	return if session then session.raft else nil
+end
+
+-- Returns the player's raft if they may buy something for it right now.
+function RaftBuilder.getOpenRaft(player: Player): Model?
+	local session = getOpenSession(player)
+	return if session then session.raft else nil
 end
 
 function RaftBuilder.isFinished(player: Player): boolean
@@ -216,11 +231,15 @@ function RaftBuilder.findDeck(player: Player): Vector3?
 	return best
 end
 
--- Removes the player's raft and frees their build area.
+-- Removes the player's raft and frees their build area. Whoever leaves before the raft
+-- is finished gets their money back.
 function RaftBuilder.reset(player: Player)
 	local session = sessions[player]
 	if session then
 		sessions[player] = nil
+		if not session.finished then
+			Wallet.refundAll(player, session.raft)
+		end
 		session.raft:Destroy()
 	end
 end
@@ -235,7 +254,6 @@ function RaftBuilder.start()
 			RaftBuilder.finish(player)
 		end
 	end)
-	Players.PlayerRemoving:Connect(RaftBuilder.reset)
 end
 
 return RaftBuilder

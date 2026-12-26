@@ -1,5 +1,6 @@
 --!strict
--- Hands out guns for the flood and decides what every shot hits.
+-- Sells guns while players build, hands them out for the flood and decides what every
+-- shot hits.
 --
 -- Players hold their gun as a Tool, copied from ReplicatedStorage.Guns, so Roblox does
 -- the hotbar, equipping and the arm other players see. Clients only ask to shoot from
@@ -11,8 +12,6 @@
 --
 -- Bullets are instant, so there is nothing to simulate until they land. Then they push
 -- what they hit. They go straight through players: weapons only hurt rafts.
---
--- Money isn't decided yet, so everyone gets every gun: charge for them in give().
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +19,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GunRules = require(ReplicatedStorage.Shared.GunRules)
 local GunState = require(ReplicatedStorage.Shared.GunState)
+local RaftBuilder = require(script.Parent.RaftBuilder)
 local RaftDamage = require(script.Parent.RaftDamage)
+local Wallet = require(script.Parent.Wallet)
 local WaveMotion = require(ReplicatedStorage.Shared.WaveMotion)
 
 local remotes = ReplicatedStorage.Shared.Remotes
@@ -51,6 +52,36 @@ local function take(player: Player)
 	end
 end
 
+-- Buys a gun, or sells it back if the player has it. The id comes from the client, so
+-- nothing about it can be assumed. Returns why it failed, or nil if it worked.
+local function toggle(player: Player, id: unknown): string?
+	local def = if typeof(id) == "string" then GunRules.getDef(id) else nil
+	if not def then
+		return "That isn't for sale"
+	end
+	local raft = RaftBuilder.getOpenRaft(player)
+	if not raft then
+		return "You can't buy anything right now"
+	end
+	local bought = GunRules.boughtAttribute(def.id)
+	if raft:GetAttribute(bought) then
+		raft:SetAttribute(bought, nil)
+		Wallet.refund(player, raft, def.price)
+		return nil
+	end
+	local problem = Wallet.buy(player, raft, def.price)
+	if not problem then
+		raft:SetAttribute(bought, true)
+	end
+	return problem
+end
+
+-- With rounds off there is no shop, so everyone gets every gun.
+local function has(player: Player, def: Config.GunDef): boolean
+	local raft = RaftBuilder.getRaft(player)
+	return not Config.Round.Enabled or (raft ~= nil and raft:GetAttribute(GunRules.boughtAttribute(def.id)) == true)
+end
+
 local function give(player: Player)
 	take(player)
 	local backpack = player:WaitForChild("Backpack", 5)
@@ -58,6 +89,9 @@ local function give(player: Player)
 		return
 	end
 	for _, def in Config.Guns do
+		if not has(player, def) then
+			continue
+		end
 		local tool = templates[def.id]:Clone() :: Tool
 		local gun = GunState.create(def)
 		guns[tool] = gun
@@ -158,8 +192,13 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 		if root and not root.Anchored and WaveMotion.isSimulatedHere(root) then
 			part:ApplyImpulseAtPosition((ends[i] - origin).Unit * def.push, ends[i])
 		end
-		if part.Parent and not RaftDamage.isOwnedBy(part, player) then
-			results[i] = if RaftDamage.damage(part, def.damage) then Result.Destroyed else Result.Damaged
+		local owner = RaftDamage.getOwner(part)
+		if part.Parent and owner ~= player.UserId then
+			local destroyed, removed = RaftDamage.damage(part, def.damage)
+			results[i] = if destroyed then Result.Destroyed else Result.Damaged
+			if owner then
+				Wallet.earn(player, removed * Config.Money.PerHealth)
+			end
 		end
 	end
 	remotes.ShotFired:FireAllClients(player, def.id, ends, normals, parts, results)
@@ -181,6 +220,7 @@ local function stopReload(player: Player, rounds: unknown)
 end
 
 function Guns.start()
+	remotes.ToggleGun.OnServerInvoke = toggle
 	remotes.Shoot.OnServerEvent:Connect(shoot)
 	remotes.Reload.OnServerEvent:Connect(reload)
 	remotes.StopReload.OnServerEvent:Connect(stopReload)

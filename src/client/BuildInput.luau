@@ -38,6 +38,7 @@ export type Actions = {
 	putAway: InputAction,
 	nextPart: InputAction,
 	previousPart: InputAction,
+	switchTab: InputAction,
 }
 export type Buttons = { place: GuiButton, turn: GuiButton, tip: GuiButton, remove: GuiButton }
 
@@ -52,6 +53,7 @@ function BuildInput.create(buttons: Buttons): Actions
 		-- Mouse and touch players pick from the cards instead.
 		nextPart = addAction("NextPart", { Key.DPadRight }),
 		previousPart = addAction("PreviousPart", { Key.DPadLeft }),
+		switchTab = addAction("SwitchTab", { Key.E, Key.ButtonY }),
 	}
 	context.Parent = ReplicatedStorage
 	return actions

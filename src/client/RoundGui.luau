@@ -8,7 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local state = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoundState")
-local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("RoundGui") :: any
+local player = Players.LocalPlayer
+local gui = player:WaitForChild("PlayerGui"):WaitForChild("RoundGui") :: any
 local status = gui.Status
 local result = gui.Result
 
@@ -35,7 +36,8 @@ local function update()
 	end
 	local text = state:GetAttribute("Result") :: string?
 	result.Visible = text ~= nil
-	result.Text = text or ""
+	local earned = player:GetAttribute("Earned") :: number? -- nil for whoever sat the round out
+	result.Text = if text and earned then `{text:gsub("%w$", "%0.")} You earned ${earned}` else text or ""
 end
 
 function RoundGui.start()

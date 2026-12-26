@@ -1,6 +1,6 @@
 --!strict
--- Lets the player pick raft parts, aim them and place them at
--- any position and angle.
+-- Lets the player pick raft parts, aim them and place them at any position and angle,
+-- and switch to the tab where they buy weapons (see WeaponShop).
 --
 -- The part being aimed is only a local preview. Placed parts come back from the
 -- server as children of the player's raft model.
@@ -17,13 +17,17 @@ local BuildInput = require(script.Parent.BuildInput)
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Floatability = require(ReplicatedStorage.Shared.Floatability)
+local MoneyRules = require(ReplicatedStorage.Shared.MoneyRules)
 local RaftPart = require(ReplicatedStorage.Shared.RaftPart)
+local WeaponShop = require(script.Parent.WeaponShop)
 
 local remotes = ReplicatedStorage.Shared:WaitForChild("Remotes") :: any
 local rafts = workspace:WaitForChild("Rafts")
+local player = Players.LocalPlayer
 
 local REACH = 500 -- studs from the camera to look for a part to remove
 local ERROR_SECONDS = 2 -- how long a refusal from the server stays up
+local WARNING_SECONDS = 6 -- how long players are told that their money won't be saved
 local TURN_SPEED = math.rad(120) -- per second, while Turn or Tip is held
 
 local GOOD = Color3.fromHex("#8CC63F")
@@ -45,9 +49,11 @@ local preview: Preview? = nil -- the part in hand
 local offset: CFrame? = nil -- where it would go, if it is allowed there
 local rotation = CFrame.identity
 local removing = false
+local shopping = false -- the Weapons tab is open
 local hovered: Instance? = nil -- the placed part that would be removed
 local touchRay: Ray? = nil -- where a touch player last tapped
 local errorText, errorUntil = "", 0
+local warned = false -- about money that won't be saved
 
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Include
@@ -59,6 +65,14 @@ removeOutline.SurfaceTransparency = 0.7
 removeOutline.LineThickness = 0.06
 
 local BuildController = {}
+
+local function showError(text: string, seconds: number?)
+	errorText, errorUntil = text, os.clock() + (seconds or ERROR_SECONDS)
+end
+
+local function getMoney(current: Session): (number, number)
+	return player:GetAttribute("Money") or 0, current.raft:GetAttribute("Spent") or 0
+end
 
 -- Outlines the space the player can build in, which is also the biggest a raft
 -- can be.
@@ -130,7 +144,7 @@ local function updatePreview(current: Session, held: Preview)
 
 	local shape = RaftPart.shape(def, spot)
 	local shapes = getShapes(current)
-	local problem = BuildRules.problem(shape, shapes)
+	local problem = BuildRules.problem(shape, shapes) or MoneyRules.problem(def.price, getMoney(current))
 	local color = GOOD
 	if problem then
 		color = BAD
@@ -182,7 +196,9 @@ local function update(dt: number)
 	if not current then
 		return
 	end
-	if removing then
+	if shopping then
+		BuildGui.setMessage(WeaponShop.describe())
+	elseif removing then
 		updateRemoving(current)
 	elseif preview then
 		updateRotation(current, dt)
@@ -253,13 +269,21 @@ local function pick(id: string)
 end
 
 local function cycle(by: number)
-	local index = if by > 0 then 0 else #Config.RaftParts + 1
-	for i, def in Config.RaftParts do
-		if preview and preview.id == def.id then
-			index = i
-		end
+	if shopping then
+		WeaponShop.cycle(by)
+	else
+		pick(BuildGui.cycle(Config.RaftParts, if preview then preview.id else nil, by))
 	end
-	pick(Config.RaftParts[(index + by - 1) % #Config.RaftParts + 1].id)
+end
+
+local function openTab(tab: BuildGui.Tab)
+	shopping = tab == "Weapons"
+	if shopping then
+		setRemoving(false)
+		setPreview(nil)
+		WeaponShop.look(nil)
+	end
+	BuildGui.setTab(tab)
 end
 
 local function confirm()
@@ -270,7 +294,7 @@ local function confirm()
 	elseif preview and offset then
 		local problem = remotes.PlacePart:InvokeServer(preview.id, offset)
 		if problem then
-			errorText, errorUntil = problem, os.clock() + ERROR_SECONDS
+			showError(problem)
 		end
 	end
 end
@@ -329,7 +353,20 @@ local function startBuilding(raft: Model)
 		add(part)
 	end
 
+	local function showMoney()
+		local money, spent = getMoney(current)
+		BuildGui.setMoney(money, spent, raft)
+	end
+	table.insert(current.connections, raft.AttributeChanged:Connect(showMoney))
+	table.insert(current.connections, player:GetAttributeChangedSignal("Money"):Connect(showMoney))
+	if player:GetAttribute("MoneyUnsaved") and not warned then
+		warned = true
+		showError("Your money couldn't be loaded, so this visit won't be saved", WARNING_SECONDS)
+	end
+
 	showCount()
+	showMoney()
+	openTab("Raft")
 	BuildInput.setEnabled(true)
 	BuildCamera.start(origin)
 	BuildGui.setVisible(true)
@@ -339,11 +376,13 @@ function BuildController.start()
 	removeOutline.Parent = workspace
 	BuildGui.setVisible(false)
 	BuildGui.createCards(pick)
+	WeaponShop.start(showError)
 
 	BuildGui.followDevice({
 		[BuildGui.buttons.turn] = actions.turn,
 		[BuildGui.buttons.tip] = actions.tip,
 		[BuildGui.buttons.remove] = actions.remove,
+		[BuildGui.tabs] = actions.switchTab,
 	})
 	actions.place.Pressed:Connect(function()
 		local input = UserInputService.PreferredInput
@@ -352,10 +391,16 @@ function BuildController.start()
 		elseif input == Enum.PreferredInput.Gamepad and GuiService.SelectedObject then
 			return -- the button press is for the menu
 		end
-		confirm()
+		if not shopping then
+			confirm()
+		elseif input == Enum.PreferredInput.Gamepad then
+			WeaponShop.toggleLooking()
+		end
 	end)
 	actions.remove.Pressed:Connect(function()
-		setRemoving(not removing)
+		if not shopping then
+			setRemoving(not removing)
+		end
 	end)
 	actions.putAway.Pressed:Connect(function()
 		setRemoving(false)
@@ -367,6 +412,14 @@ function BuildController.start()
 	actions.previousPart.Pressed:Connect(function()
 		cycle(-1)
 	end)
+	actions.switchTab.Pressed:Connect(function()
+		openTab(if shopping then "Raft" else "Weapons")
+	end)
+	for _, tab in { "Raft", "Weapons" } :: { BuildGui.Tab } do
+		(BuildGui.tabs :: any)[tab].Activated:Connect(function()
+			openTab(tab)
+		end)
+	end
 	BuildGui.finishButton.Activated:Connect(function()
 		remotes.FinishRaft:FireServer()
 	end)
@@ -381,7 +434,7 @@ function BuildController.start()
 	end)
 
 	local function check(raft: Instance)
-		if raft:IsA("Model") and raft:GetAttribute("OwnerId") == Players.LocalPlayer.UserId and not raft:GetAttribute("Finished") then
+		if raft:IsA("Model") and raft:GetAttribute("OwnerId") == player.UserId and not raft:GetAttribute("Finished") then
 			startBuilding(raft)
 		end
 	end

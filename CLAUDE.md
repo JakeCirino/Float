@@ -23,9 +23,13 @@ Three things should stay true as features are added:
 - **The raft is the player's lifeline.** Damage to a raft should matter: losing
   parts makes it float worse, and losing enough of them sinks it.
 - **Weapons only hurt rafts.** Shots pass through players and never cost them health.
-  Players can carry as many guns as they can pay for.
+  Players can carry as many guns as they can pay for, but only one of each.
 - **Money is a trade-off.** Spending on weapons means spending less on the raft.
   Neither should be the right answer every time.
+
+Players earn money by surviving, winning and damaging rafts, and keep it between rounds.
+There is a limit on how much they can spend in one round. Guns are bought in the build
+panel, last one round, and can be sold back for full price until building ends.
 
 Rafts are built **freeform**: parts go at any position and angle, against whatever
 the player points at, with no grid. Parts can't overlap. A raft has a maximum size
@@ -37,7 +41,6 @@ are welded together, and any that don't come loose.
 Ask before building something that depends on one of these. Once one is
 decided, move it into the rules above.
 
-- Where money comes from, and whether anything carries over between rounds
 - Whether running out of time is the final answer to a stalemate, and the length of
   the flood (60 seconds for now)
 

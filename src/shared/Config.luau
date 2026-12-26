@@ -222,15 +222,26 @@ local Build = {
 -- is the size of Workspace.Arena.WaterVolume, and the arena has one room for each
 -- BuildArea in it.
 local Round = {
-	-- TEMPORARY: off while the first person view is being worked on. Players stay
-	-- in the lobby, in the view they get during the flood.
-	Enabled = false,
+	-- Turn off to work on the first person view: players then stay in the lobby, with
+	-- every gun, in the view they get during the flood.
+	Enabled = true,
 	LobbySeconds = 10,
 	BuildSeconds = 20,
 	FloodSeconds = 60, -- includes the time the water takes to rise
 	RiseSeconds = 20,
 	WaterDamage = 5, -- health lost per second in the water, out of 100; it never comes back
 	WetDepth = 0.5, -- studs the water has to cover their feet by, so damp decks don't hurt
+}
+
+-- What players earn and can spend, in dollars. The reasons for these amounts are in
+-- .kiro/specs/weapon-shop.
+local Money = {
+	Start = 300, -- a new player's first money, on top of PerRound
+	PerRound = 500, -- for playing, paid before building so that nobody goes broke
+	PerSecond = 3, -- for each second alive in the flood
+	PerHealth = 0.15, -- for damage to other rafts; much higher and friends could farm each other's
+	Win = 250, -- for the last one alive
+	MaxSpend = 2000, -- in one round, however much they have
 }
 
 -- Cheapest first. The numbers and what they are for come from .kiro/specs/gun-stats: keep
@@ -335,6 +346,7 @@ local Viewmodel = {
 return {
 	Build = Build,
 	Round = Round,
+	Money = Money,
 	Viewmodel = Viewmodel,
 	RaftParts = RaftParts,
 	Guns = Guns,

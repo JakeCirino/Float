@@ -15,7 +15,12 @@ end
 -- Whether the flood can stop before time runs out. Someone playing alone keeps
 -- going until they die, or there would be nothing to test.
 function RoundRules.isDecided(started: number, alive: number): boolean
-	return alive == 0 or (started > 1 and alive == 1)
+	return alive == 0 or RoundRules.isWon(started, alive)
+end
+
+-- Whether whoever is left won. Nobody wins alone.
+function RoundRules.isWon(started: number, alive: number): boolean
+	return started > 1 and alive == 1
 end
 
 -- Sums up a finished round from the names of whoever is still alive.

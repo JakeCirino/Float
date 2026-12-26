@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Flood = require(script.Parent.Flood)
 local RaftBuilder = require(script.Parent.RaftBuilder)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
+local Wallet = require(script.Parent.Wallet)
 
 local state = ReplicatedStorage.Shared.RoundState
 
@@ -33,7 +34,7 @@ end
 local function getReadyPlayers(): { Player }
 	local ready = {}
 	for _, player in Players:GetPlayers() do
-		if player.Presence == Enum.PlayerPresence.Connected then
+		if player.Presence == Enum.PlayerPresence.Connected and Wallet.isLoaded(player) then
 			table.insert(ready, player)
 		end
 	end
@@ -78,6 +79,9 @@ end
 local function runBuild(): Rooms
 	local rooms: Rooms = {}
 	setPhase("Build", Config.Round.BuildSeconds)
+	for _, player in Players:GetPlayers() do
+		Wallet.startRound(player)
+	end
 	for _, player in getReadyPlayers() do
 		local area = RaftBuilder.begin(player)
 		if not area then
@@ -85,6 +89,7 @@ local function runBuild(): Rooms
 			continue
 		end
 		rooms[player] = area
+		Wallet.earn(player, Config.Money.PerRound)
 		local spot = area.CFrame * ROOM_CORNER
 		task.spawn(standAt, player, spot, (area.Position - spot) * Vector3.new(1, 0, 1))
 	end
@@ -165,9 +170,15 @@ local function runFlood(alive: { [Player]: true }): string
 			if not humanoid or humanoid.Health <= 0 or not player.Parent then
 				alive[player] = nil
 				player:SetAttribute("InRound", nil)
+			else
+				Wallet.earn(player, Config.Money.PerSecond * sinceCheck)
 			end
 		end
 		sinceCheck = 0
+	end
+	local winner = next(alive)
+	if winner and RoundRules.isWon(started, #getNames()) then
+		Wallet.earn(winner, Config.Money.Win)
 	end
 	return RoundRules.describeResult(started, getNames())
 end

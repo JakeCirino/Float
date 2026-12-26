@@ -17,6 +17,10 @@ assert(not RoundRules.isDecided(3, 2), "two players left should keep fighting")
 assert(RoundRules.isDecided(3, 1), "the last one alive should win")
 assert(RoundRules.isDecided(3, 0), "a round with nobody left should end")
 
+assert(RoundRules.isWon(3, 1), "the last one alive should win")
+assert(not RoundRules.isWon(1, 1), "nobody should win alone")
+assert(not RoundRules.isWon(3, 2) and not RoundRules.isWon(3, 0), "only one player can win")
+
 assert(RoundRules.describeResult(3, { "Ana" }) == "Ana wins!")
 assert(RoundRules.describeResult(1, { "Ana" }) == "Ana survived")
 assert(RoundRules.describeResult(3, { "Ana", "Bo" }) == "Time's up: 2 players survived")

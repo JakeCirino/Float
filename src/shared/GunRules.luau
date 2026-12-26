@@ -24,6 +24,11 @@ function GunRules.getDef(id: string): Config.GunDef?
 	return defsById[id]
 end
 
+-- The attribute on a player's raft that says they bought this gun.
+function GunRules.boughtAttribute(id: string): string
+	return `Gun_{id}`
+end
+
 -- What one shot does if every pellet hits.
 function GunRules.damagePerShot(def: Config.GunDef): number
 	return def.damage * def.pellets

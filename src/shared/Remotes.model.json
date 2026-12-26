@@ -3,6 +3,7 @@
   "Children": [
     { "Name": "PlacePart", "ClassName": "RemoteFunction" },
     { "Name": "RemovePart", "ClassName": "RemoteEvent" },
+    { "Name": "ToggleGun", "ClassName": "RemoteFunction" },
     { "Name": "FinishRaft", "ClassName": "RemoteEvent" },
     { "Name": "Shoot", "ClassName": "RemoteEvent" },
     { "Name": "Reload", "ClassName": "RemoteEvent" },
