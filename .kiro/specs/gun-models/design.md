@@ -4,8 +4,7 @@ The 12 guns to model in Blender, split into pieces so that shooting and reloadin
 animated in Roblox Studio, plus the shells, casings and clips those animations need.
 Status: all 12 guns and 7 extras are modeled, pass the file checks, were uploaded on 2026-12-26
 and stand assembled in `Workspace.PropShowcase.Guns`. All 12 are rigged and animated, with 50
-clips, and the game uses them. All are published, but the Minigun's Reload and Equip have changed
-since: see [Published clips](#published-clips). See also
+clips, all published, and the game uses them. See
 [As built](#as-built) and [Animations as built](#animations-as-built).
 
 **42 meshes:** 35 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
@@ -434,12 +433,12 @@ palette swatches match.
 ### Published clips
 
 All 50 were downloaded again after uploading and match their KeyframeSequences. In a playtest, each
-plays from its ID, with the right length, except that the Minigun's 5 were only playtested before
-they were published.
+plays from its ID, with the right length. The Minigun's Reload and Equip are on version 2, for the
+new carry handle.
 
-**The Minigun's Reload and Equip are out of date:** they were changed for the new carry handle, and the
-IDs below still have the old ones. Until they are published again, their IDs in the rig are empty,
-and they only play in Studio.
+To check a clip after publishing it again, load it with `AssetService:LoadAssetAsync(<ID>)`.
+`KeyframeSequenceProvider:GetKeyframeSequenceAsync` can keep returning the old version if it was
+used on that ID before.
 
 | Clip | Animation ID |
 | --- | --- |
@@ -514,7 +513,7 @@ Left over from putting the guns in the game on 2026-12-26.
 
 - [x] All 50 are on the owner's account, with their IDs in `ReplicatedStorage.GunRigs`. See
   [Published clips](#published-clips).
-- [ ] Publish the Minigun's new Reload and Equip on the IDs they have, and put those back in the rig
+- [x] The Minigun's new Reload and Equip are published on the IDs they had, and those are back in the rig
 
 ### Still to test
 
