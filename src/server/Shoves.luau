@@ -44,7 +44,7 @@ local function pay(raft: Model, shove: Shove)
 	local before = paid[player] or 0
 	local amount = MoneyRules.shovePay(moved.Magnitude, before)
 	paid[player] = before + amount
-	Wallet.earn(player, amount)
+	Wallet.earn(player, amount, "Shove", body.AssemblyCenterOfMass)
 end
 
 -- Call when a player's ball hits a raft part.

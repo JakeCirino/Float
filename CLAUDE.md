@@ -77,6 +77,9 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   affect physics.
 - Tracers, impacts, casings and the empty click are in `ReplicatedStorage.GunEffects`. Check
   that toolbox assets load before using them: many are private to whoever uploaded them.
+- Money coming in during the flood is shown by `MoneyEffects.luau` (the number, bills and sounds,
+  from `ReplicatedStorage.MoneyEffects`) and `MoneyGui.luau` (the counter, `StarterGui.MoneyGui`).
+  To show a new kind of pay, give `Wallet.earn` a reason and a position.
 - `Workspace.PropShowcase` displays every uploaded model.
 - The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
   `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and
@@ -143,7 +146,7 @@ game loop in `src/shared/Config.luau` to get to what you're testing, then put it
 | The whole loop, clean up, results | `Round`: `LobbySeconds = 1`, `BuildSeconds = 3`, `FloodSeconds = 12`, `RiseSeconds = 4` |
 | Building or the shop | `LobbySeconds = 1`, `BuildSeconds = 600` |
 | Rafts afloat, shooting, damage | `LobbySeconds = 1`, `FloodSeconds = 600`, `WaterDamage = 0`, and enough `BuildSeconds` to build |
-| Guns or the first person view alone | `Round.Enabled = false`: no rounds, and every gun in the lobby |
+| Guns or the first person view alone | `Round.Enabled = false`: no rounds, and every gun in the lobby. In Studio, the example rafts and surviving pay as in the flood |
 | Expensive parts and guns | `Money.PerRound = 1700`, which lets a new player spend the whole `MaxSpend` |
 | Winning, or anything between players | `MinPlayers = 2`, and a Studio test server with 2 players. Nobody wins alone |
 

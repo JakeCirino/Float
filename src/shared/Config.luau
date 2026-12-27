@@ -387,6 +387,20 @@ local GunEffects = {
 	QuietBurstSeconds = 0.6, -- the same for hits without a sound; their dust lasts 0.5
 }
 
+-- How money shows when it comes in during the flood.
+local MoneyEffects = {
+	MergeSeconds = 0.7, -- a payment this soon after another nearby adds to its number; after that it flies to the counter
+	MergeStuds = 12, -- how near that is
+	MergeDegrees = 8, -- or how near on the screen, so that numbers of rafts behind each other don't overlap
+	DollarsPerBill = 2, -- how much money each bill thrown out stands for
+	MaxBills = 6, -- thrown out at once
+	MaxBillsOut = 30, -- in the air, from all payments together
+	BillSeconds = 1.1, -- until a bill is removed
+	ShoveHeight = 3, -- studs above a shoved raft's center that its money comes out, to clear the deck
+	FlySeconds = 0.6, -- for a number to get to the counter
+	SurvivalSeconds = 1, -- between the payments shown for surviving, as dollars come faster than that
+}
+
 -- How the arms in first person move. They hang on springs, so they trail behind when
 -- the player turns, jumps or lands. Where they rest is ReplicatedStorage.Viewmodel.
 local Viewmodel = {
@@ -412,6 +426,7 @@ return {
 	Guns = Guns,
 	Balls = Balls,
 	GunEffects = GunEffects,
+	MoneyEffects = MoneyEffects,
 	FloatRatings = FloatRatings,
 	Waves = Waves,
 	WaveDamping = 5, -- how fast rafts settle into the wave's motion, per second

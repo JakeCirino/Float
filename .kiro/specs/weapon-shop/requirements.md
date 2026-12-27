@@ -64,6 +64,12 @@ It has to work with a mouse, a gamepad and touch, on a phone held either way.
 - Damaging your own raft pays nothing. A hit pays only for the health the part had left.
 - Surviving until time runs out isn't a win, so nobody gets the $250.
 - After the round, players see what they earned.
+- During the flood, players see their money under the clock, and see and hear it come in:
+  - **Damage and shoves:** the amount pops out of the raft that earned it, with a few bills. Hits
+    close together add up in one number, without a sound. When no more come for 0.7 seconds, the
+    number flies to the counter, which goes up with a low clink of coins as it lands. Only whoever
+    earned it sees or hears this.
+  - **Surviving:** once a second, the amount drops from the clock into the counter, without a sound.
 
 What a round comes to:
 

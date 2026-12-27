@@ -204,6 +204,7 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 	end
 
 	-- After every pellet has landed, so that they all hit the raft as it was.
+	local pay, payFrom = 0, nil :: Vector3?
 	for i = 1, def.pellets do
 		local part = parts[i]
 		if not part then
@@ -214,9 +215,13 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 			local destroyed, removed = RaftDamage.damage(part, def.damage)
 			results[i] = if destroyed then Result.Destroyed else Result.Damaged
 			if owner then
-				Wallet.earn(player, removed * Config.Money.PerHealth)
+				pay += removed * Config.Money.PerHealth
+				payFrom = ends[i]
 			end
 		end
+	end
+	if pay > 0 then
+		Wallet.earn(player, pay, "Damage", payFrom)
 	end
 	remotes.ShotFired:FireAllClients(player, def.id, ends, normals, results)
 end

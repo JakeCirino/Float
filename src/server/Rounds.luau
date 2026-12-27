@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Balls = require(script.Parent.Balls)
@@ -181,7 +182,7 @@ local function runFlood(alive: { [Player]: true }): string
 				alive[player] = nil
 				player:SetAttribute("InRound", nil)
 			else
-				Wallet.earn(player, Config.Money.PerSecond * sinceCheck)
+				Wallet.earn(player, Config.Money.PerSecond * sinceCheck, "Survival")
 			end
 		end
 		sinceCheck = 0
@@ -212,6 +213,29 @@ local function cleanUp(rooms: Rooms, alive: { [Player]: true })
 	end
 end
 
+-- With rounds off, pays players as the flood would, so that it can be tried on the example
+-- rafts. Only in Studio, or players could collect real money for doing nothing.
+local function runPractice()
+	for _, raft in workspace.Rafts:GetChildren() do
+		if raft:IsA("Model") and not raft:GetAttribute("OwnerId") then
+			raft:SetAttribute("OwnerId", 0) -- nobody's, but hitting rafts without an owner pays nothing
+		end
+	end
+	local elapsed = 0
+	while true do
+		elapsed += task.wait(1)
+		for _, player in Players:GetPlayers() do
+			if getLivingHumanoid(player) then
+				Wallet.earn(player, Config.Money.PerSecond, "Survival")
+			end
+		end
+		if elapsed >= Config.Round.FloodSeconds then
+			elapsed = 0
+			Shoves.finish() -- or shoving would stop paying for good at Money.MaxShovePay
+		end
+	end
+end
+
 function Rounds.start()
 	Flood.drain() -- in case the place was saved with water in the arena
 	if not Config.Round.Enabled then
@@ -222,6 +246,9 @@ function Rounds.start()
 		Players.PlayerAdded:Connect(join)
 		for _, player in Players:GetPlayers() do
 			join(player)
+		end
+		if RunService:IsStudio() then
+			task.spawn(runPractice)
 		end
 		return
 	end

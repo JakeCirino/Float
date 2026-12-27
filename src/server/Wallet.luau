@@ -20,14 +20,20 @@ local STORE = if RunService:IsStudio() then "WalletsStudio" else "Wallets"
 local ATTEMPTS = 3
 local SAVE_INTERVAL = 180 -- seconds
 
+-- What a payment is for, when the player should see it come in: see MoneyEffects.
+export type Reason = "Damage" | "Shove" | "Survival"
+
 type Wallet = {
 	money: number, -- whole dollars
-	fraction: number, -- what was earned but doesn't make a dollar yet
+	-- What was earned but doesn't make a dollar yet, for each reason, so that what players
+	-- see coming in for one never has cents of another in it.
+	fractions: { [string]: number },
 	unsaved: number, -- how much `money` changed since the last save
 	temporary: boolean, -- couldn't be loaded, so it must never be saved
 	saving: boolean,
 }
 local wallets: { [Player]: Wallet } = {}
+local remotes = ReplicatedStorage.Shared.Remotes
 local closing = 0 -- wallets of players who left that are still being saved
 
 local Wallet = {}
@@ -89,7 +95,7 @@ local function load(player: Player)
 	if not player.Parent then
 		return
 	end
-	local wallet: Wallet = { money = 0, fraction = 0, unsaved = 0, temporary = not ok, saving = false }
+	local wallet: Wallet = { money = 0, fractions = {}, unsaved = 0, temporary = not ok, saving = false }
 	wallets[player] = wallet
 	if ok and result then
 		wallet.money = result.money
@@ -121,16 +127,21 @@ function Wallet.startRound(player: Player)
 end
 
 -- Pays the player for something they did this round. The amount can have fractions.
-function Wallet.earn(player: Player, amount: number)
+-- With a reason, it is shown to them, coming out of `position` if there is one.
+function Wallet.earn(player: Player, amount: number, reason: Reason?, position: Vector3?)
 	local wallet = wallets[player]
 	if not wallet then
 		return
 	end
-	local whole
-	whole, wallet.fraction = MoneyRules.split(wallet.fraction + amount)
+	local kind = reason or "Other"
+	local whole, rest = MoneyRules.split((wallet.fractions[kind] or 0) + amount)
+	wallet.fractions[kind] = rest
 	if whole > 0 then
 		change(player, wallet, whole)
 		player:SetAttribute("Earned", (player:GetAttribute("Earned") :: number? or 0) + whole)
+		if reason then
+			remotes.Paid:FireClient(player, whole, reason, position)
+		end
 	end
 end
 
