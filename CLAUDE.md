@@ -22,13 +22,15 @@ Three things should stay true as features are added:
 
 - **The raft is the player's lifeline.** Damage to a raft should matter: losing
   parts makes it float worse, and losing enough of them sinks it.
-- **Weapons only hurt rafts.** Shots pass through players and never cost them health.
-  They only damage raft parts, and never push or move them.
+- **Weapons only affect rafts.** Shots and balls pass through players and never cost them
+  health. Guns only damage raft parts, and never push or move them. Ball launchers only push
+  rafts, and never damage them.
   Players can carry as many guns as they can pay for, but only one of each.
 - **Money is a trade-off.** Spending on weapons means spending less on the raft.
   Neither should be the right answer every time.
 
-Players earn money by surviving, winning and damaging rafts, and keep it between rounds.
+Players earn money by surviving, winning, damaging rafts and shoving rafts, and keep it
+between rounds.
 There is a limit on how much they can spend in one round. Guns are bought in the build
 panel, last one round, and can be sold back for full price until building ends.
 
@@ -69,6 +71,10 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   `GunLook.luau` for sounds and flashes.
 - `GunState.luau` counts ammo and times reloads. The server and the player's machine both run
   it, so change it there and never in only one of them.
+- Ball launchers are guns with a `ball` in `Config.luau`. `Balls.luau` launches the balls
+  and `Shoves.luau` pays for them. Balls are plain physics parts: don't steer them, cancel their
+  gravity or show stand-ins. Their looks are in `ReplicatedStorage.BallMeshes`, and don't
+  affect physics.
 - Tracers, impacts, casings and the empty click are in `ReplicatedStorage.GunEffects`. Check
   that toolbox assets load before using them: many are private to whoever uploaded them.
 - `Workspace.PropShowcase` displays every uploaded model.

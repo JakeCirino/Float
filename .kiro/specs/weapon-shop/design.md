@@ -45,6 +45,7 @@ These depend on the panel's outline, so they have to count `Header` too:
 | `RaftBuilder.luau` | `place` charges and `remove` refunds. Resetting an unfinished raft refunds everything |
 | `Guns.luau` | Buys and sells. `give` hands out only what was bought |
 | `RaftDamage.luau` | `damage` also returns how much health it removed, and `getOwner` whose raft it was. The example rafts in the place have no owner, so they pay nothing |
+| `Shoves.luau` | Pays for shoving rafts: see [ball-launchers](../ball-launchers/design.md) |
 | `Rounds.luau` | Pays for playing, surviving and winning. Only takes players whose money has loaded |
 
 - **Buying** is one RemoteFunction, `ToggleGun(id)`, which returns why it failed, like
@@ -62,7 +63,8 @@ These depend on the panel's outline, so they have to count `Header` too:
 
 ## Shared
 
-- `Config.Money`: `Start`, `PerRound`, `PerSecond`, `PerHealth`, `Win`, `MaxSpend`.
+- `Config.Money`: `Start`, `PerRound`, `PerSecond`, `PerHealth`, `Win`, `MaxSpend`, and for
+  shoving `PerStud`, `MinShove` and `MaxShovePay`.
 - `MoneyRules.luau`: whether something can be bought, and adding up fractions. No Roblox APIs, so
   Lune can test it.
 - `tests/money.luau`: the spending limit, that no part pays more than it cost, and that $500 buys a raft

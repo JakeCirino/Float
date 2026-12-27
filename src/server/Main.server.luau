@@ -1,14 +1,18 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Balls = require(script.Parent.Balls)
 local Guns = require(script.Parent.Guns)
 local RaftBuilder = require(script.Parent.RaftBuilder)
 local Rounds = require(script.Parent.Rounds)
+local Shoves = require(script.Parent.Shoves)
 local Wallet = require(script.Parent.Wallet)
 local WaveMotion = require(ReplicatedStorage.Shared.WaveMotion)
 
 WaveMotion.start(workspace:WaitForChild("Rafts"))
 RaftBuilder.start()
+Shoves.start()
+Balls.start()
 Guns.start()
 Rounds.start()
 
@@ -18,7 +22,9 @@ for _, player in Players:GetPlayers() do
 end
 
 local function leave(player: Player)
-	RaftBuilder.reset(player) -- first, as it can give them money back
+	-- First, as both can give them money.
+	Shoves.leave(player)
+	RaftBuilder.reset(player)
 	Wallet.leave(player)
 end
 Players.PlayerRemoving:Connect(leave)

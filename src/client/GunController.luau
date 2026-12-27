@@ -97,6 +97,12 @@ local function findHandle(shooter: Player): BasePart?
 	return tool and tool:FindFirstChild("Handle") :: BasePart?
 end
 
+-- The air that comes out of a ball launcher.
+local function puff(handle: any)
+	local muzzle: Vector3 = handle.Muzzle.WorldPosition
+	GunEffects.burst("Puff", muzzle, (muzzle - handle.Position).Unit, true)
+end
+
 local function showShot(
 	shooter: Player, id: string, ends: { Vector3 }, normals: { Vector3 }, results: { number }
 )
@@ -108,6 +114,9 @@ local function showShot(
 	local muzzle: Vector3? = handle and handle.Muzzle.WorldPosition
 	if handle and shooter ~= player then
 		GunEffects.fire(handle)
+		if def.ball then
+			puff(handle)
+		end
 	end
 
 	local best = Result.Missed
@@ -133,6 +142,9 @@ local function fire(gun: GunState.Gun, handle: BasePart)
 	local def = gun.def
 	local look = workspace.CurrentCamera.CFrame
 	remotes.Shoot:FireServer(look.Position, look.LookVector)
+	if def.ball then
+		puff(handle)
+	end
 	GunEffects.fire(handle)
 	Viewmodel.kick(def.kick)
 	Scope.kick(def.kick)
@@ -146,9 +158,10 @@ local function pose(gun: GunState.Gun, handle: BasePart, now: number)
 		-- that a frame may never land after it, so they throw it out right away. They also show
 		-- this clip while they spin without shooting.
 		local ejects = Viewmodel.getMark("Fire", "Eject") or 0
-		if gun.shotAt and (elapsed >= ejects or gun.def.windUp) and ejectedShot ~= gun.shotAt then
+		local casing = gun.def.casing -- ball launchers have none
+		if casing and gun.shotAt and (elapsed >= ejects or gun.def.windUp) and ejectedShot ~= gun.shotAt then
 			ejectedShot = gun.shotAt
-			GunEffects.eject(handle, gun.def.casing, player.Character)
+			GunEffects.eject(handle, casing, player.Character)
 		end
 		if gun.def.locksOpen and gun.loaded == 0 then
 			elapsed = math.min(elapsed, ejects)

@@ -3,7 +3,8 @@
 Three weapons that shove other players' rafts with real, physical balls: a Beach Ball
 Launcher, a Dodgeball Launcher and a Bowling Ball Launcher. How they work inside, and the
 measurements behind the numbers, are in [design.md](design.md).
-Status: decided, not built. The numbers are a starting point.
+Status: the game code is built, but only playtested alone. The numbers are a starting point. What to
+check is in [design.md](design.md#not-tested-yet).
 
 Decided on 2026-12-26:
 
@@ -11,15 +12,15 @@ Decided on 2026-12-26:
 - **Shoving pays**, by how far the raft moves.
 - **Balls pass through players** and never knock them about.
 
-## The rule this changes
+## The rule this changed
 
-Weapons never push rafts today. Proposed wording for `CLAUDE.md`, to change when this is built:
+Weapons never pushed rafts before this. The rule in `CLAUDE.md` is now:
 
 > **Weapons only affect rafts.** Shots and balls pass through players and never cost them
 > health. Guns only damage raft parts, and never push or move them. Ball launchers only push
 > rafts, and never damage them.
 
-Its line on earning money also gets "shoving rafts".
+Its line on earning money also has "shoving rafts".
 
 ## What each one is for
 
@@ -38,31 +39,31 @@ each other. A gun is still the way to take a raft apart.
 | --- | ---: | ---: | ---: |
 | Price | $90 | $170 | $300 |
 | Ball width, studs | 3 | 2.2 | 2 |
-| Ball mass | 3.4 | 4.3 | 29.3 |
-| Speed, studs per second | 90 | 140 | 90 |
+| Ball mass | 4.2 | 5.1 | 26.0 |
+| Speed, studs per second | 110 | 120 | 100 |
 | Bounce | 0.9 | 0.8 | 0.05 |
 | Cooldown, seconds | 0.35 | 0.5 | 1.5 |
 | Mode | Auto | Semi | Semi |
 | Loaded / spare | 8 / 24 | 6 / 18 | 3 / 9 |
-| Drop at 60 studs | 2.2 | 1.8 | 6.5 |
-| Drop at 100 studs | 6.1 | 5.0 | 18.2 |
+| Drop at 60 studs | 29 | 25 | 35 |
+| Farthest level shot | 62 | 73 | 51 |
 
-Speed one clean hit gives a raft, in studs per second. The 218 column was measured, and the
-others are scaled from it by weight. The 15 example rafts weigh 24 to 450, with a median of 168.
+Speed one clean hit gives a raft, in studs per second. These are
+calculated, not measured.
 
 | Raft weight | Beach Ball | Dodgeball | Bowling Ball |
 | ---: | ---: | ---: | ---: |
-| 127 | 3.5 | 6.8 | 19.6 |
-| 168 | 2.6 | 5.1 | 14.8 |
-| 218 | 2.0 | 4.0 | 11.4 |
-| 450 | 1.0 | 1.9 | 5.5 |
+| 127 | 5.5 | 7.0 | 19.1 |
+| 168 | 4.2 | 5.3 | 15.1 |
+| 218 | 3.3 | 4.1 | 12.0 |
+| 450 | 1.6 | 2.0 | 6.1 |
 
 ## Rules
 
 1. Launchers are bought, sold, carried, reloaded and lost exactly like guns: Weapons tab, one of
    each, one round, full refund until building ends.
 2. A ball is a real object. It arcs, bounces, floats or sinks, and pushes by hitting. Nothing
-   scripts where it goes.
+   scripts where it goes: it is a plain Roblox physics part that gets one push at launch.
 3. Balls pass through players, but hit every raft, the room walls and each other. A ball also
    bounces off the shooter's own raft, so they have to shoot over their own walls.
 4. Where a ball hits matters: high on a raft tips it, off center spins it.
@@ -80,10 +81,13 @@ others are scaled from it by weight. The 15 example rafts weigh 24 to 450, with 
 1. Distance is a straight line across the water, from where the raft was when the ball hit to where
    it is 2 seconds after the last hit. Bobbing, tipping and spinning on the spot pay nothing.
 2. More hits by the same player within those 2 seconds count as one long shove. If someone else hits it,
-   the first player is paid up to there, and the rest is the second player's.
+   the first player is paid up to there, and the rest is the second player's. That includes the
+   raft's owner, who gets nothing for it.
 3. Shoves under 1 stud pay nothing, as rocking alone can move a raft that much.
 4. The shooter's own raft pays nothing, and neither do pieces that have broken off a raft.
-5. Pay shows up in what the player earned that round, like the rest.
+5. Each ball counts once per raft, and not once it has slowed down. Otherwise a ball rolling on a
+   deck, or floating into a raft, would keep a shove going.
+6. Pay shows up in what the player earned that round, like the rest.
 
 Why these amounts:
 

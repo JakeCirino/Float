@@ -2,6 +2,8 @@
 -- Hurts raft parts. A part that runs out of health is gone, along with its lift.
 -- Whatever only it was holding on floats off by itself: see RaftBuilder.finish.
 
+local Shoves = require(script.Parent.Shoves)
+
 local rafts = workspace:WaitForChild("Rafts")
 
 local RaftDamage = {}
@@ -28,6 +30,10 @@ function RaftDamage.damage(part: BasePart, amount: number): (boolean, number)
 	if health > amount then
 		part:SetAttribute("Health", health - amount)
 		return false, amount
+	end
+	local raft = part:FindFirstAncestorOfClass("Model")
+	if raft then
+		Shoves.losePart(raft)
 	end
 	part:Destroy()
 	return true, health

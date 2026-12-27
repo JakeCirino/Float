@@ -1,5 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BallController = require(script.Parent:WaitForChild("BallController"))
 local BuildController = require(script.Parent:WaitForChild("BuildController"))
 local GunController = require(script.Parent:WaitForChild("GunController"))
 local RoundGui = require(script.Parent:WaitForChild("RoundGui"))
@@ -13,5 +14,6 @@ BuildController.start()
 RoundGui.start()
 Viewmodel.start()
 GunController.start()
+BallController.start()
 
 print("[float] client started")

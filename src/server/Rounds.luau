@@ -10,9 +10,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Balls = require(script.Parent.Balls)
 local Flood = require(script.Parent.Flood)
 local RaftBuilder = require(script.Parent.RaftBuilder)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
+local Shoves = require(script.Parent.Shoves)
 local Wallet = require(script.Parent.Wallet)
 
 local state = ReplicatedStorage.Shared.RoundState
@@ -184,6 +186,7 @@ local function runFlood(alive: { [Player]: true }): string
 		end
 		sinceCheck = 0
 	end
+	Shoves.finish()
 	local winner = next(alive)
 	if winner and RoundRules.isWon(started, #getNames()) then
 		Wallet.earn(winner, Config.Money.Win)
@@ -192,6 +195,7 @@ local function runFlood(alive: { [Player]: true }): string
 end
 
 local function cleanUp(rooms: Rooms, alive: { [Player]: true })
+	Balls.clear()
 	for player in rooms do
 		RaftBuilder.reset(player)
 		player:SetAttribute("InRound", nil)

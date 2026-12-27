@@ -36,14 +36,14 @@ export type GunDef = {
 	id: string, -- name in ReplicatedStorage.Guns
 	name: string,
 	price: number,
-	damage: number, -- to one raft part, per pellet
-	pellets: number, -- per shot
+	damage: number, -- to one raft part, per pellet; 0 for ball launchers
+	pellets: number, -- per shot; 0 for ball launchers
 	cooldown: number, -- seconds between shots
 	cycles: number?, -- seconds after a shot until a gun worked by hand is; its clip's Eject marker
 	automatic: boolean, -- keeps shooting while the button is held
 	windUp: number?, -- seconds it has to spin before the first shot; the length of its SpinUp clip
 	spread: number, -- degrees a pellet can stray from the crosshair
-	range: number, -- studs
+	range: number, -- studs; 0 for ball launchers, whose balls go until they land
 	kick: number, -- how hard the gun jumps in the player's hands
 	zoom: number?, -- how many times closer its scope makes things look, if it has one
 	magazine: number, -- shots before it has to reload
@@ -51,7 +51,17 @@ export type GunDef = {
 	equip: number, -- seconds before it can shoot after being picked; the length of its clip
 	reload: ReloadDef,
 	locksOpen: boolean?, -- the slide or bolt stays back when empty: needs Early reload clips
-	casing: string, -- what it throws out, from ReplicatedStorage.GunEffects.Casings
+	casing: string?, -- what it throws out, from ReplicatedStorage.GunEffects.Casings
+	ball: BallDef?, -- what it launches, for guns that push rafts instead of hurting them
+}
+
+-- A ball's mass comes from its size and density, and how hard it pushes from that and its speed.
+export type BallDef = {
+	mesh: string, -- name in ReplicatedStorage.BallMeshes; only the look
+	size: number, -- studs across
+	density: number, -- water is 1, so above that it sinks
+	bounce: number, -- 0 to 1
+	speed: number, -- studs per second
 }
 
 -- These are the lengths of the gun's clips, so change both together.
@@ -242,13 +252,16 @@ local Money = {
 	PerRound = 500, -- for playing, paid before building so that nobody goes broke
 	PerSecond = 3, -- for each second alive in the flood
 	PerHealth = 0.15, -- for damage to other rafts; much higher and friends could farm each other's
+	PerStud = 2, -- for each stud another player's raft is shoved
+	MinShove = 1, -- studs a shove has to move a raft to pay, as rocking alone can move it that much
+	MaxShovePay = 80, -- in one round; less than any launcher costs, or friends could farm it
 	Win = 250, -- for the last one alive
 	MaxSpend = 2000, -- in one round, however much they have
 }
 
 -- Cheapest first. The numbers and what they are for come from .kiro/specs/gun-stats: keep
 -- its tables in step. The more a gun costs, the more damage it does per second with its
--- reloads counted.
+-- reloads counted. The ball launchers come from .kiro/specs/ball-launchers.
 local Guns: { GunDef } = {
 	{
 		id = "M1911", name = "M1911", price = 60,
@@ -265,6 +278,13 @@ local Guns: { GunDef } = {
 		locksOpen = true, casing = "PistolCasing",
 	},
 	{
+		id = "BeachBallLauncher", name = "Beach Ball Launcher", price = 90,
+		damage = 0, pellets = 0, cooldown = 0.35, automatic = true,
+		spread = 1, range = 0, kick = 4,
+		magazine = 8, spare = 24, equip = 0.7, reload = { time = 2.6, counts = 1.86 },
+		ball = { mesh = "BeachBall", size = 3, density = 0.3, bounce = 0.9, speed = 110 },
+	},
+	{
 		id = "PumpShotgun", name = "Pump Shotgun", price = 140,
 		damage = 8, pellets = 8, cooldown = 0.8, cycles = 0.32, automatic = false,
 		spread = 4.5, range = 150, kick = 9,
@@ -277,6 +297,13 @@ local Guns: { GunDef } = {
 		spread = 0.1, range = 400, kick = 8, zoom = 4,
 		magazine = 5, spare = 15, equip = 0.55, reload = { start = 0.75, time = 0.6, counts = 0.42, finish = 0.85 },
 		casing = "RifleCasing",
+	},
+	{
+		id = "DodgeballLauncher", name = "Dodgeball Launcher", price = 170,
+		damage = 0, pellets = 0, cooldown = 0.5, automatic = false,
+		spread = 0.3, range = 0, kick = 6,
+		magazine = 6, spare = 18, equip = 0.7, reload = { time = 2.6, counts = 1.86 },
+		ball = { mesh = "Dodgeball", size = 2.2, density = 0.92, bounce = 0.8, speed = 120 },
 	},
 	{
 		id = "SKS", name = "SKS", price = 180,
@@ -307,6 +334,13 @@ local Guns: { GunDef } = {
 		casing = "RifleCasing",
 	},
 	{
+		id = "BowlingBallLauncher", name = "Bowling Ball Launcher", price = 300,
+		damage = 0, pellets = 0, cooldown = 1.5, automatic = false,
+		spread = 0.5, range = 0, kick = 11,
+		magazine = 3, spare = 9, equip = 0.7, reload = { time = 2.6, counts = 1.86 },
+		ball = { mesh = "BowlingBall", size = 2, density = 6.2, bounce = 0.05, speed = 100 },
+	},
+	{
 		id = "RPK", name = "RPK", price = 340,
 		damage = 11, pellets = 1, cooldown = 0.12, automatic = true,
 		spread = 1.5, range = 400, kick = 2.5,
@@ -334,6 +368,16 @@ local Guns: { GunDef } = {
 		magazine = 200, spare = 400, equip = 0.9, reload = { time = 4.5, counts = 2.8 },
 		casing = "RifleCasing",
 	},
+}
+
+-- The balls that launchers throw. Balls.luau on the server runs them.
+local Balls = {
+	Seconds = 8, -- until a ball vanishes
+	Max = 40, -- at once, from everyone; the oldest goes first
+	StartAhead = 3, -- studs from the shooter's eye to the back of a new ball
+	ShovedSeconds = 2, -- a raft slides more easily after a hit, and how far it goes is measured
+	ShovedDrag = 0.3, -- replaces DriftDrag for that long
+	TypicalRaft = 168, -- weight of the raft the shop describes a launcher's push with
 }
 
 -- Keeps the dust and thuds of shots from piling up when several fast guns hit something.
@@ -366,6 +410,7 @@ return {
 	Viewmodel = Viewmodel,
 	RaftParts = RaftParts,
 	Guns = Guns,
+	Balls = Balls,
 	GunEffects = GunEffects,
 	FloatRatings = FloatRatings,
 	Waves = Waves,

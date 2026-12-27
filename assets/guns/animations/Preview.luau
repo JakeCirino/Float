@@ -4,20 +4,23 @@
 
 local StarterGui = game:GetService("StarterGui")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
-local ServerStorage = game:GetService("ServerStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 
 local FIELD_OF_VIEW = 70
 local ASPECT = 16 / 9
 
-local Preview = {}
+-- `wearer` is a character to take the arms from. Without one, they are plain blocks.
+local Preview = { wearer = nil :: Model? }
 
 -- Calls `visit` with the rig posed at each of `times`, by the engine's own playback.
 local function play(id: string, clip: string, times: { number }, visit: (Model, number) -> ())
 	local rig = (workspace :: any).PropShowcase.GunRigs[id]:Clone()
 	rig.Parent = workspace
+	if Preview.wearer then
+		require((StarterPlayer :: any).StarterPlayerScripts.Client.CharacterArms:Clone()).wear(rig, Preview.wearer)
+	end
 	local animation = Instance.new("Animation")
-	local saves = (ServerStorage :: any).RBX_ANIMSAVES
-	animation.AnimationId = KeyframeSequenceProvider:RegisterKeyframeSequence(saves[id][clip])
+	animation.AnimationId = KeyframeSequenceProvider:RegisterKeyframeSequence(rig.AnimSaves.Value[clip])
 	local track = rig.Humanoid.Animator:LoadAnimation(animation) :: AnimationTrack
 	while track.Length == 0 do
 		task.wait() -- still loading
@@ -34,9 +37,13 @@ local function play(id: string, clip: string, times: { number }, visit: (Model, 
 	rig:Destroy()
 end
 
+local function getClips(id: string): any
+	return (workspace :: any).PropShowcase.GunRigs[id].AnimSaves.Value
+end
+
 function Preview.length(id: string, clip: string): number
 	local last = 0
-	for _, frame in (ServerStorage :: any).RBX_ANIMSAVES[id][clip]:GetChildren() do
+	for _, frame in getClips(id)[clip]:GetChildren() do
 		last = math.max(last, frame.Time)
 	end
 	return last
@@ -49,7 +56,8 @@ function Preview.clear()
 	end
 end
 
--- Fills the screen with frames of the clips, each { gun, clip, time }.
+-- Fills the screen with frames of the clips, each { gun, clip, time }. A CFrame
+-- after those is a camera to look from instead, relative to the player's.
 function Preview.sheet(shots: { { any } }, columns: number)
 	Preview.clear()
 	local gui = Instance.new("ScreenGui")
@@ -73,7 +81,7 @@ function Preview.sheet(shots: { { any } }, columns: number)
 		play(shot[1], shot[2], { shot[3] }, function(rig)
 			local copy = rig:Clone()
 			local camera = Instance.new("Camera")
-			camera.CFrame = (copy :: any).Root.CFrame
+			camera.CFrame = (copy :: any).Root.CFrame * (shot[4] or CFrame.identity)
 			camera.FieldOfView = FIELD_OF_VIEW
 			camera.Parent = view
 			view.CurrentCamera = camera
@@ -88,7 +96,7 @@ end
 function Preview.check(id: string): { string }
 	local problems = {}
 	local tangent = math.tan(math.rad(FIELD_OF_VIEW / 2))
-	for _, clip in (ServerStorage :: any).RBX_ANIMSAVES[id]:GetChildren() do
+	for _, clip in getClips(id):GetChildren() do
 		local times = {}
 		for t = 0, Preview.length(id, clip.Name), 1 / 30 do
 			table.insert(times, t)

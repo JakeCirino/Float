@@ -8,7 +8,8 @@ amounts are a starting point, not playtested yet.
 
 Decided on 2026-12-26:
 
-- **Money is earned** by surviving, winning and damaging rafts. It carries over between rounds
+- **Money is earned** by surviving, winning, damaging rafts and, since the
+  [ball launchers](../ball-launchers/requirements.md), shoving them. It carries over between rounds
   and is saved when players leave.
 - **Guns are bought in a tab of the build panel**, during the build phase.
 - **One of each gun.** Choosing a gun you own sells it back for full price while you are still
@@ -30,7 +31,8 @@ Today raft parts are free and everyone gets all 11 guns. After this:
 2. Weapons shows a card for each gun, cheapest first, with its model, name and price.
 3. Choosing a card buys the gun. The card then says "Bought", and choosing it again sells it.
 4. Pointing at a card, or moving to it on a gamepad, shows what the gun does: damage, shots a
-   second and magazine size. On touch, the last card tapped shows it.
+   second and magazine size. For a ball launcher, how hard it shoves takes the place of damage.
+   On touch, the last card tapped shows it.
 5. Opening Weapons puts away the part in hand and turns Remove off. Turn, Tip and Remove are
    hidden there.
 6. Prices the player can't pay are red. Trying anyway says how much more they need, or that
@@ -54,6 +56,7 @@ It has to work with a mouse, a gamepad and touch, on a phone held either way.
 | Playing a round | $500 | Build phase starts |
 | Surviving | $3 per second | While alive in the flood, up to $180 |
 | Damage to other players' rafts | $0.15 per health removed | On each hit |
+| Shoving other players' rafts | $2 per stud, up to $80 a round | 2 seconds after the last hit |
 | Winning | $250 | Last one alive, with at least two players |
 
 - A player can spend at most **$2000** in one round, on parts and guns together. Selling or
@@ -79,10 +82,11 @@ Why these amounts:
   enough for a raft and a pistol.
 - **Winning is worth less than double.** Winners get ahead, but not out of reach.
 - **The spending limit** keeps regulars from outspending new players by more than 2.5 times,
-  however much they have saved. All 12 guns cost $3115, so nobody can own them all.
+  however much they have saved. All 15 weapons cost $3675, so nobody can own them all.
 - **Damage can't be farmed.** At $0.15, destroying a part always pays less than it cost, so two
   friends can't make money by shooting each other's rafts. The Toilet is the closest, at $13.50
   for a $15 part. A test should hold every part to this.
+- **Shoving can't be farmed** either: $80 is less than the cheapest launcher.
 
 ## Saving
 

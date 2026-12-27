@@ -4,10 +4,11 @@
 
 export type Look = {
 	sound: number, -- audio asset
+	part: NumberRange?, -- which seconds of it; all if left out
 	volume: number,
 	pitch: number, -- 1 is as recorded, lower is deeper and longer
 	handling: number, -- pitch of its Sounds
-	flash: number, -- studs across
+	flash: number, -- studs across, or 0 for guns without gunpowder
 	icon: number, -- model asset of its Body, from the "Uploaded assets" table in gun-models
 	eject: Vector3?, -- which way casings fly, in gun space; right if left out
 	motor: Motor?,
@@ -26,6 +27,9 @@ export type Sound = {
 
 -- The recordings the Weapons Kit guns had. Use pitch and volume to tell guns apart.
 local PISTOL, SHOTGUN, RIFLE = 3806566911, 3821792787, 3806349898
+-- One low thump of air, by Pro Sound Effects. It starts with a third of a second of silence.
+local AIR_BLAST, THUMP = 9125577719, NumberRange.new(0.3, 1)
+local LAUNCHER_ICON = 126125894954251
 
 -- What plays at each marker of a clip. All are by Pro Sound Effects, which Roblox lets any
 -- game use. Many others in the Creator Store are taken from other games.
@@ -81,6 +85,10 @@ local Guns: { [string]: Look } = {
 			},
 		},
 	},
+	-- The heavier the ball, the deeper the thump.
+	BeachBallLauncher = { sound = AIR_BLAST, part = THUMP, volume = 0.6, pitch = 1.35, handling = 0.85, flash = 0, icon = LAUNCHER_ICON },
+	DodgeballLauncher = { sound = AIR_BLAST, part = THUMP, volume = 0.75, pitch = 1.1, handling = 0.85, flash = 0, icon = LAUNCHER_ICON },
+	BowlingBallLauncher = { sound = AIR_BLAST, part = THUMP, volume = 1, pitch = 0.75, handling = 0.85, flash = 0, icon = LAUNCHER_ICON },
 }
 
 return { Guns = Guns, Sounds = Sounds }

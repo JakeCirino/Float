@@ -9,7 +9,6 @@
 -- the only way to be sure that they are the ones in the place.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
 
 local GunLook = require(script.Parent.GunLook)
 
@@ -40,6 +39,9 @@ local function addEffects(handle: any, look: GunLook.Look)
 	local player = create("AudioPlayer", "Fired", handle, {
 		Asset = `rbxassetid://{look.sound}`, Volume = look.volume, PlaybackSpeed = look.pitch,
 	})
+	if look.part then
+		player.PlaybackRegion = look.part
+	end
 	local emitter = create("AudioEmitter", "FiredEmitter", handle, {})
 	create("Wire", "FiredWire", handle, { SourceInstance = player, TargetInstance = emitter })
 	if look.eject then
@@ -143,11 +145,12 @@ return function(id: string)
 	end
 
 	local rig = shown:Clone()
+	local saves = rig.AnimSaves.Value
 	rig.AnimSaves:Destroy()
 	rig:PivotTo(CFrame.identity) -- the Root is the primary part, so the camera is at zero
 	rig.Root.CFrame = CFrame.identity
 	addEffects(rig.Handle, look)
-	addClips(rig, (ServerStorage :: any).RBX_ANIMSAVES[id])
+	addClips(rig, saves)
 	addSounds(rig, look)
 	rig.Parent = rigs
 	buildTool(id, rig, look).Parent = guns

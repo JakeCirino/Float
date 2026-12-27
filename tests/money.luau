@@ -33,4 +33,15 @@ for _, def in Config.Guns do
 	assert(def.price + cheapestPart <= Money.MaxSpend, `{def.id}: over the limit with even the smallest raft`)
 end
 
+-- Shoving pays by distance, but never past the limit.
+assert(MoneyRules.shovePay(Money.MinShove * 0.99, 0) == 0, "rocking on the spot shouldn't pay")
+assert(MoneyRules.shovePay(10, 0) == 10 * Money.PerStud)
+assert(MoneyRules.shovePay(10, Money.MaxShovePay - 5) == 5, "only what is left of the limit should be paid")
+assert(MoneyRules.shovePay(10, Money.MaxShovePay) == 0 and MoneyRules.shovePay(1e9, 0) == Money.MaxShovePay)
+assert(MoneyRules.shovePay(0 / 0, 0) == 0, "a raft that physics lost shouldn't pay")
+-- Or two friends could make money by shoving each other's rafts.
+for _, def in Config.Guns do
+	assert(not def.ball or def.price > Money.MaxShovePay, `{def.id}: shoving pays more than it costs`)
+end
+
 print("money: OK")

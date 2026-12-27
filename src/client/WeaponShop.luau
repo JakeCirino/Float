@@ -45,8 +45,12 @@ function WeaponShop.describe(): string
 	if not def then
 		return "Pick a weapon to buy it, and again to sell it"
 	end
-	local damage = if def.pellets > 1 then `{def.pellets} x {def.damage}` else `{def.damage}`
 	local rate = string.format("%.1f", 1 / def.cooldown):gsub("%.0$", "")
+	if def.ball then
+		local push = string.format("%.0f", GunRules.push(def.ball, Config.Balls.TypicalRaft))
+		return `{def.name}: shoves a typical raft at {push} studs/s, {rate} shots a second, {def.magazine} balls`
+	end
+	local damage = if def.pellets > 1 then `{def.pellets} x {def.damage}` else `{def.damage}`
 	local text = `{def.name}: {damage} damage, {rate} shots a second, {def.magazine} rounds`
 	return if def.zoom then `{text}, {def.zoom}x scope` else text
 end

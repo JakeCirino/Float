@@ -137,7 +137,7 @@ local function hold(current: View, tool: Tool?)
 		return
 	end
 	for _, part in tool:GetDescendants() do
-		if part:IsA("BasePart") then
+		if part:IsA("BasePart") or part:IsA("Decal") then -- a hidden part still shows its decals
 			part.LocalTransparencyModifier = 1 -- this is the one other players see
 		end
 	end

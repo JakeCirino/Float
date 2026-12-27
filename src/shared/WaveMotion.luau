@@ -217,13 +217,24 @@ local function pushAssembly(
 
 	-- A character swimming against something on a raft pushes it without pushing
 	-- back on the deck, so the raft would speed off. This drag grows with the
-	-- square of speed: gentle nudges still work, but hard shoves die down fast.
+	-- square of speed: gentle nudges still work, but hard shoves die down fast. For a
+	-- moment after a ball hits it is much weaker, or the ball would hardly move the raft.
+	local raft = root:FindFirstAncestorOfClass("Model")
+	local shovedUntil = raft and raft:GetAttribute("ShovedUntil") :: number?
+	local resistance = if shovedUntil and time < shovedUntil then Config.Balls.ShovedDrag else Config.DriftDrag
 	local velocity = root.AssemblyLinearVelocity
 	local drift = Vector3.new(velocity.X, 0, velocity.Z)
 	local afloat = math.min(1, totals.wetVolume * WATER_DENSITY / mass) -- 0 when out of the water
-	local slowing = Config.DriftDrag * afloat * drift.Magnitude * dt
+	local slowing = resistance * afloat * drift.Magnitude * dt
 	-- Dividing by 1 + slowing means it can never overshoot and reverse the raft.
 	root:ApplyImpulse(-drift * (mass * slowing / (1 + slowing)))
+end
+
+-- Lets a raft that a ball just hit slide more easily for a while. The server calls this, and
+-- so does the machine simulating the raft: the shove would be mostly gone by the time it
+-- heard from the server.
+function WaveMotion.loosen(raft: Model)
+	raft:SetAttribute("ShovedUntil", workspace:GetServerTimeNow() + Config.Balls.ShovedSeconds)
 end
 
 -- Moves every raft part (anything with a PartId) inside the folder, including

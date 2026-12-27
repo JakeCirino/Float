@@ -24,4 +24,14 @@ function MoneyRules.split(amount: number): (number, number)
 	return whole, amount - whole
 end
 
+-- What moving another player's raft this many studs pays. `paid` is what the shooter
+-- already got for shoving this round.
+function MoneyRules.shovePay(studs: number, paid: number): number
+	-- Written so that NaN, from a raft that physics has lost, pays nothing.
+	if not (studs >= Config.Money.MinShove) then
+		return 0
+	end
+	return math.clamp(studs * Config.Money.PerStud, 0, math.max(Config.Money.MaxShovePay - paid, 0))
+end
+
 return MoneyRules

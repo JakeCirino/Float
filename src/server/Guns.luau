@@ -11,11 +11,13 @@
 -- When a shot is turned down, SyncGun tells that machine what the gun is really doing.
 --
 -- Bullets are instant and only take health: they never push what they hit. They go
--- straight through players: weapons only hurt rafts.
+-- straight through players: weapons only affect rafts. Ball launchers are guns too, but
+-- what they shoot is up to Balls.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Balls = require(script.Parent.Balls)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GunRules = require(ReplicatedStorage.Shared.GunRules)
 local GunState = require(ReplicatedStorage.Shared.GunState)
@@ -157,7 +159,7 @@ local function windUp(player: Player)
 	end
 end
 
--- Both arguments come from the client, so nothing about them can be assumed.
+-- The arguments come from the client, so nothing about them can be assumed.
 local function shoot(player: Player, origin: unknown, direction: unknown)
 	local gun, tool, head = getHeldGun(player)
 	if not gun or not tool or not head or typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3" then
@@ -172,6 +174,12 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 		return
 	end
 	local def = gun.def
+	local aim = CFrame.lookAlong(origin, direction)
+	if def.ball then
+		Balls.launch(player, def.ball, origin, stray(aim, def.spread))
+		remotes.ShotFired:FireAllClients(player, def.id, {}, {}, {}) -- for the flash and sound
+		return
+	end
 
 	local characters = {}
 	for _, other in Players:GetPlayers() do
@@ -185,7 +193,6 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 	-- Separate lists instead of one table per pellet, because ShotFired can only carry
 	-- 1000 bytes.
 	local ends, normals, parts, results = {}, {}, {}, {}
-	local aim = CFrame.lookAlong(origin, direction)
 	for i = 1, def.pellets do
 		local path = stray(aim, def.spread) * def.range
 		local hit = workspace:Raycast(origin, path, params)

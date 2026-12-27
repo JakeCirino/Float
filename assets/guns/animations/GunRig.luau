@@ -22,6 +22,7 @@ export type Gun = {
 export type Data = {
 	points: { [string]: { number } },
 	pieces: { [string]: { position: { number }, pivot: { number }, size: { number } } },
+	label: { position: { number }, normal: { number }, up: { number } }?, -- where the picture on Body goes
 }
 
 local ARM_SIZE = Vector3.new(0.5, 5, 0.5) -- long enough that the shoulders are out of view
@@ -140,6 +141,14 @@ function GunRig.build(name: string, gun: Gun, data: Data, pieces: Instance, spar
 			local c1 = CFrame.new(vector(info.pivot) - vector(info.position))
 			join(body, part, CFrame.new(-bodyAt) * GunRig.pivot(gun, data, piece), c1)
 		end
+	end
+	if data.label then
+		-- Its Front face, which has the picture, lies on the gun.
+		local label = (pieces :: any).Label:Clone() :: BasePart
+		prepare(label, "Label", model)
+		local at = vector(data.label.position)
+		local face = CFrame.lookAt(at, at + vector(data.label.normal), vector(data.label.up))
+		join(body, label, CFrame.new(-bodyAt) * face, CFrame.new(0, 0, -label.Size.Z / 2))
 	end
 	for spare, info in gun.spares or {} :: { [string]: Spare } do
 		local part = (spares :: any)[info.mesh]:Clone() :: BasePart

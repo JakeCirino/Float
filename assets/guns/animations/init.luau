@@ -30,11 +30,15 @@ local function replace(parent: Instance, name: string, class: string): Instance
 	return new
 end
 
+local function getData(id: string): any
+	return require((script :: any).data[GunClips[id].model or id])
+end
+
 -- Writes only some of a gun's clips, and leaves its rig and other clips alone.
 function GunAnimations.buildClips(id: string, names: { string })
-	local folder = (ServerStorage :: any).RBX_ANIMSAVES[id]
 	local def = GunClips[id]
-	local data = require((script :: any).data[id]) :: any
+	local folder = (ServerStorage :: any).RBX_ANIMSAVES[def.model or id]
+	local data = getData(id)
 	for _, clip in def.clips do
 		if table.find(names, clip.name) then
 			local old = folder:FindFirstChild(clip.name)
@@ -53,7 +57,7 @@ function GunAnimations.build(eyes: { [string]: CFrame })
 	local saves = ServerStorage:FindFirstChild("RBX_ANIMSAVES") or replace(ServerStorage, "RBX_ANIMSAVES", "Model")
 	for id, eye in eyes do
 		local def = GunClips[id]
-		local data = require((script :: any).data[id]) :: any
+		local data = getData(id)
 		local pieces = showcase.Guns:FindFirstChild(id, true)
 		local old = rigs:FindFirstChild(id)
 		if old then
@@ -62,7 +66,10 @@ function GunAnimations.build(eyes: { [string]: CFrame })
 		local rig = GunRig.build(id, def.gun, data, pieces, showcase.Guns["Shells and clips"], ReplicatedStorage.Viewmodel, eye)
 		rig.Parent = rigs
 
-		local folder = replace(saves, id, "Model")
+		-- Emptied, not replaced: other guns of the same model have a link to it.
+		local name = def.model or id
+		local folder = saves:FindFirstChild(name) or replace(saves, name, "Model")
+		folder:ClearAllChildren()
 		for _, clip in def.clips do
 			ClipBuilder.build(clip, def.gun, data).Parent = folder
 		end

@@ -9,6 +9,8 @@ for _, def in Config.Guns do
 	defsById[def.id] = def
 end
 
+local RAFT_BOUNCE = 0.2 -- the elasticity RaftPart gives every part
+
 local GunRules = {}
 
 -- What a pellet did, from least to most.
@@ -43,6 +45,17 @@ end
 function GunRules.sustainedDamage(def: Config.GunDef): number
 	local seconds = def.magazine * def.cooldown + GunState.reloadSeconds(def, def.magazine)
 	return GunRules.damagePerShot(def) * def.magazine / seconds
+end
+
+function GunRules.ballMass(ball: Config.BallDef): number
+	return ball.density * math.pi / 6 * ball.size ^ 3
+end
+
+-- Studs per second that a clean hit gives a raft of this weight, from the mass of both and how
+-- much they bounce, which the engine averages.
+function GunRules.push(ball: Config.BallDef, raftWeight: number): number
+	local mass = GunRules.ballMass(ball)
+	return (1 + (ball.bounce + RAFT_BOUNCE) / 2) * mass * ball.speed / (mass + raftWeight)
 end
 
 return GunRules

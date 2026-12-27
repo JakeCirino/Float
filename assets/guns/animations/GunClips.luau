@@ -9,7 +9,11 @@ local ClipBuilder = require(script.Parent.ClipBuilder)
 local GunRig = require(script.Parent.GunRig)
 
 type Clip = ClipBuilder.Clip
-export type Def = { gun: GunRig.Gun, clips: { Clip } }
+export type Def = {
+	model: string?, -- for guns that share one model: whose data and clips they use. Their own if left out
+	gun: GunRig.Gun,
+	clips: { Clip },
+}
 
 local new, carry = ClipBuilder.new, ClipBuilder.carry
 local v = Vector3.new
@@ -801,6 +805,74 @@ local function minigun(): Def
 	}
 end
 
+-- One model for all three: they only differ in the picture on the control box.
+local function ballLauncher(): Def
+	-- The plunger throws the ball out while the barrel is pushed back, and both return.
+	local fire = new("Fire", 0.3)
+	fire.pieces.Plunger = {
+		{ t = 0, to = REST, ease = "Out" },
+		{ t = 0.05, to = move(0, 0, -0.45), ease = "Linear" },
+		{ t = 0.09, to = move(0, 0, -0.45), ease = "InOut" },
+		{ t = 0.3, to = REST },
+	}
+	fire.pieces.Barrel = {
+		{ t = 0, to = REST, ease = "Out" },
+		{ t = 0.06, to = move(0, 0, 0.18), ease = "InOut" },
+		{ t = 0.24, to = REST },
+	}
+	-- The whole launcher bucks a moment after the barrel, dips past where it was and settles.
+	fire.gun = {
+		{ t = 0, to = REST, ease = "Out" },
+		{ t = 0.07, to = tilt(v(0, 0.05, 0.3), 5, 0, -2) },
+		{ t = 0.2, to = tilt(v(0, -0.02, -0.04), -1, 0, 0.5) },
+		{ t = 0.3, to = REST },
+	}
+
+	-- The canisters come out by the handle on top of them. The gun leans left to show it.
+	local reload = new("Reload", 2.6)
+	local handle = v(0, 1.58, 0.22)
+	local over = v(-2.7, -1.1, 0) -- the elbow, out to the left, so the arm goes over the control box
+	local lifted, aside = move(-0.05, 0.36, -0.1), move(-0.85, 0.36, -0.35)
+	local pocket = { eye = v(-1.6, -4.1, -1.9), grab = handle }
+	local beside, above = v(-0.75, 0.7, -0.9), v(-0.35, 1.85, -0.05) -- around the box and the canisters
+	local tilted = tilt(v(-0.15, -0.1, -0.35), 0, 10, 42)
+	reload.left = { { t = 0 }, { t = 0.15, to = beside, ease = "Linear", shoulder = over }, { t = 0.3, to = above, ease = "Out", shoulder = over } }
+	carry(reload, "Magazine", "left", handle, {
+		{ t = 0.4, to = REST, shoulder = over },
+		{ t = 0.52, to = REST, ease = "InOut", shoulder = over },
+		{ t = 0.76, to = lifted, ease = "Linear", shoulder = over },
+		{ t = 0.88, to = aside, ease = "In", shoulder = over },
+		{ t = 1.1, to = pocket, shoulder = over },
+		{ t = 1.25, to = pocket, ease = "Out", shoulder = over },
+		{ t = 1.5, to = aside, ease = "Linear", shoulder = over },
+		{ t = 1.64, to = lifted, ease = "InOut", shoulder = over },
+		{ t = 1.72, to = lifted, ease = "In", shoulder = over },
+		{ t = 1.86, to = REST, shoulder = over },
+	})
+	table.insert(reload.left, { t = 1.96, to = handle, ease = "In", shoulder = over })
+	table.insert(reload.left, { t = 2.08, to = above, ease = "Linear", shoulder = over })
+	table.insert(reload.left, { t = 2.24, to = beside, ease = "Out", shoulder = over })
+	table.insert(reload.left, { t = 2.44 })
+	reload.marks.MagOut = 0.52
+	reload.marks.MagIn = 1.86
+	reload.gun = {
+		{ t = 0, to = REST },
+		{ t = 0.38, to = tilted },
+		{ t = 0.52, to = tilted },
+		{ t = 0.62, to = tilted * tilt(v(0, 0.05, 0), 1, 0, 0) }, -- the pull tugs at it
+		{ t = 0.8, to = tilted },
+		{ t = 1.83, to = tilted, ease = "Out" },
+		{ t = 1.92, to = tilted * tilt(v(0, -0.08, 0), -2, 0, 1.5) }, -- the new pair is slammed in
+		{ t = 2.1, to = tilted },
+		{ t = 2.6, to = REST },
+	}
+	return {
+		model = "BallLauncher",
+		gun = { hold = v(1, -1.55, -1.3) },
+		clips = { fire, reload, equip(0.7, true) },
+	}
+end
+
 local GunClips: { [string]: Def } = {
 	M1911 = pistol({
 		hold = v(0.45, -0.85, -2.1), cocked = { Hammer = 45 },
@@ -836,6 +908,9 @@ local GunClips: { [string]: Def } = {
 	}),
 	M240 = m240(),
 	Minigun = minigun(),
+	BeachBallLauncher = ballLauncher(),
+	DodgeballLauncher = ballLauncher(),
+	BowlingBallLauncher = ballLauncher(),
 }
 
 return GunClips
