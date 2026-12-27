@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs><clipPath id="ball"><circle cx="256" cy="256" r="232"/></clipPath></defs>
+<g clip-path="url(#ball)">
+<path d="M205 190Q429 138 804 350L365 789Q362 358 205 190Z" fill="#D13B34"/>
+<path d="M205 190Q362 358 365 789L-233 628Q138 410 205 190Z" fill="#F2F2EC"/>
+<path d="M205 190Q138 410 -233 628L-394 30Q-19 242 205 190Z" fill="#2F6FB5"/>
+<path d="M205 190Q-19 242 -394 30L45 -409Q48 22 205 190Z" fill="#F2F2EC"/>
+<path d="M205 190Q48 22 45 -409L643 -248Q272 -30 205 190Z" fill="#F4C531"/>
+<path d="M205 190Q272 -30 643 -248L804 350Q429 138 205 190Z" fill="#F2F2EC"/>
+<circle cx="205" cy="190" r="38" fill="#F2F2EC" stroke="#26282C" stroke-width="10"/>
+</g>
+<circle cx="256" cy="256" r="232" fill="none" stroke="#26282C" stroke-width="26"/>
+</svg>

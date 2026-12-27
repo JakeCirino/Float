@@ -153,7 +153,7 @@ class Gun:
         self.name, self.spec = name, SPECS[name]
         self.size = self.spec["size"]
         self.budget = PIECES.get(name)  # None for extras
-        self.pieces, self.points = {}, {}
+        self.pieces, self.points, self.image = {}, {}, None
         if not self.budget:
             self.pieces[name] = Piece(self, name, Vector(), None, (0, 0, 0))
 
@@ -164,6 +164,10 @@ class Gun:
     def point(self, name, position):
         assert name in POINTS, name
         self.points[name] = Vector(position)
+
+    def label(self, position, normal, up, size):
+        """A square on the Body for an image, `size` studs wide. It faces along `normal`."""
+        self.image = Vector(position), Vector(normal), Vector(up), size
 
     def piece(self, name, pivot=None, turn=None, move=(0, 0, 0), via=None):
         """`pivot` defaults to Grip for the Body, and otherwise to the piece's center."""
@@ -301,6 +305,8 @@ class Gun:
         scene = bpy.context.scene.collection
         bpy.context.preferences.filepaths.save_version = 0
         empties = {} if not self.budget else dict(self.points)
+        if self.image:
+            empties["Label"] = self.image[0]
         empties.update({f"{p.name}.Pivot": p.pivot for p in self.pieces.values() if p.name != "Body"} if self.budget else {})
         for name, position in empties.items():
             e = bpy.data.objects.new(name, None)
@@ -349,6 +355,10 @@ class Gun:
                 for p in self.pieces.values()
             },
         }
+        if self.image:
+            # A part at CFrame.lookAt(position, position + normal, up) has its Front face there.
+            position, normal, up, size = self.image
+            rig["label"] = {"position": studio(position - grip), "normal": studio(normal), "up": studio(up), "size": size}
         text = json.dumps(rig, indent=2)
         text = re.sub(r"\[\s+([^\[\]]+?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)
         (GUNS / f"{self.name}.json").write_text(text + "\n")

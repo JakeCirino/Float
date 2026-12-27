@@ -7,6 +7,9 @@ and stand assembled in `Workspace.PropShowcase.Guns`. All 12 are rigged and anim
 clips, all published, and the game uses them. See
 [As built](#as-built) and [Animations as built](#animations-as-built).
 
+The `BallLauncher` came later, and the counts here leave it out. It was uploaded on 2026-12-26 and stands
+in `Workspace.PropShowcase.Guns.Launchers`, once for each label. It isn't rigged or animated yet.
+
 **42 meshes:** 35 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
 same mesh as the AK47's, so only one of them needs uploading. Prices, damage and ammo
 counts are in [gun-stats](../gun-stats/requirements.md).
@@ -55,6 +58,14 @@ for all of its pieces together. Max is 1.5 × the target, rounded up to 50.
 | `RPK` | 0.45 × 1.5 × 5.2 | 0.45 × 5.2 × 1.5 | 2000 | 3000 | 3 | 2 | Black, Gray, Rust, Mustard | Drum magazine, long barrel, club-shaped stock, folded bipod |
 | `M240` | 0.8 × 1.5 × 6.3 | 0.8 × 6.3 × 1.5 | 2800 | 4200 | 5 | 3 | Black, Gray, Olive, Mustard | Ammo belt into the left side, olive ammo box, carry handle, folded bipod |
 | `Minigun` | 0.95 × 1.5 × 5.3 | 0.95 × 5.3 × 1.5 | 3200 | 4800 | 3 | 4 | Black, Gray, Steel, Olive, Mustard | Six long barrels in a ring with two clamp discs, fat motor housing behind them, rear grip and a carry handle across the top, olive ammo box with a belt on the left |
+
+### Launchers (1)
+
+One model for all three [ball launchers](../ball-launchers/design.md#models).
+
+| Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `BallLauncher` | 1.36 × 2 × 4.6 | 1.36 × 4.6 × 2 | 4000 | 6000 | 4 | 5 | Black, Gray, Steel, Sand, Brown, Cream, Tan, Olive, White, Red, Yellow | Wide tiled barrel with a fluted mouth and a plunger in it, steel collar, ribbed drum, twin gas canisters, control box with loose wires and a label panel, hazard-striped butt plate, raked foregrip |
 
 Batch 1 is the pilot. Its three guns cover the three main kinds of reload: magazine from
 the grip, one shell at a time, and a magazine that rocks in.
@@ -118,6 +129,10 @@ full stroke, in studs, as modeled.
 | Minigun | `Body` | 1700 | – | Grip |
 | | `Barrels` | 900 | Turns around its long axis, 60° per shot | On the spin axis, at its rear end |
 | | `Magazine` | 600 | Ammo box and its belt as one piece, out to the left 0.6, then down 1 | Where the belt enters the gun |
+| Ball Launcher | `Body` | 2700 | – | Grip |
+| | `Barrel` | 850 | Back 0.18 with every shot | Its center |
+| | `Plunger` | 100 | Forward 0.45 with every shot, throwing the ball out | Its center |
+| | `Magazine` | 350 | Both gas canisters as one piece, straight up 1 | Its center |
 
 Triggers don't move, since the block hands cover them. Bipods stay folded.
 
@@ -351,6 +366,7 @@ moving pieces uncover. Guns average 2,275 triangles, so 12 held guns are about 2
 | Barrett50 | 3036 | No carry handle: the real one folds away when a scope is on. The bolt handle slides along the ejection port, and sticks out only 0.08, since the muzzle brake fills the width |
 | M240 | 3498 | Open the cover at least 30° before the belt moves, then lift the belt left and up before it goes down. Casings drop out of the bottom |
 | Minigun | 4130 | Notes below |
+| Ball Launcher | 5994 | The heaviest, for its size and detail. Notes below |
 
 Minigun, in Studio axes:
 
@@ -373,6 +389,16 @@ Minigun, in Studio axes:
   change. The new one was uploaded on 2026-12-26, and the game uses it. The old one, model
   `123306248849883`, isn't used anymore.
 
+Ball Launcher, in Studio axes:
+
+- **Held over the shoulder**, with the grip 1 right, 1.55 below and 1.3 ahead of the camera. The butt
+  plate is then out of view, and the control box and canisters are in it. At the other guns' distance
+  the plate fills the screen. Tried in Blender only, without arms.
+- No piece passes through another at rest or along its travel, each moved on its own. `Plunger` stops
+  0.17 short of the mouth, or level with it when the barrel is all the way back.
+- The bore is 0.9 wide at its narrowest, so a ball shown inside has to be smaller than that.
+- `Eject` is a vent on the right of the main tank. It throws no casings, but could puff gas.
+
 SKS clip, relative to `Handle` in Studio axes, with the bolt back: `SksClip` at
 (0, 0.665, -0.755), `SksClipRounds` at (0, 0.665, -0.93), sliding down to (0, 0.022, -0.93).
 
@@ -382,7 +408,7 @@ Set the props' `palette.png` (image `120309854658518`) as the `TextureID` of eve
 with the part color white: the uploads don't carry a texture. Use the mesh ID for
 `MeshId`; the model ID is the asset in the owner's inventory. The RPK uses `AK47_Bolt`.
 
-All 42 were compared with their `.glb` files after uploading: size, facing, triangle count and
+All of them were compared with their `.glb` files after uploading: size, facing, triangle count and
 palette swatches match.
 
 | Mesh | Model ID | Mesh ID |
@@ -394,6 +420,10 @@ palette swatches match.
 | `Barrett50_Body` | `139126590828901` | `80979012223184` |
 | `Barrett50_Bolt` | `116688879262005` | `137087991885491` |
 | `Barrett50_Magazine` | `94013442984888` | `134396119688879` |
+| `BallLauncher_Barrel` | `72522506622186` | `121117151428337` |
+| `BallLauncher_Body` | `126125894954251` | `129544685705831` |
+| `BallLauncher_Magazine` | `118227309104345` | `127695756062231` |
+| `BallLauncher_Plunger` | `124652321315413` | `133040054735331` |
 | `BigCasing` | `100513638734659` | `71942093159239` |
 | `Glock_Body` | `81129267725084` | `104860631358865` |
 | `Glock_Magazine` | `114875157887264` | `109134966374689` |
