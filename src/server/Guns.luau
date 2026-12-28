@@ -176,7 +176,7 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 	local def = gun.def
 	local aim = CFrame.lookAlong(origin, direction)
 	if def.ball then
-		Balls.launch(player, def.ball, origin, stray(aim, def.spread))
+		Balls.launch(player, def, origin, stray(aim, def.spread))
 		remotes.ShotFired:FireAllClients(player, def.id, {}, {}, {}) -- for the flash and sound
 		return
 	end

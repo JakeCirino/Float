@@ -252,9 +252,9 @@ local Money = {
 	PerRound = 500, -- for playing, paid before building so that nobody goes broke
 	PerSecond = 3, -- for each second alive in the flood
 	PerHealth = 0.15, -- for damage to other rafts; much higher and friends could farm each other's
-	PerStud = 2, -- for each stud another player's raft is shoved
+	PerShove = 0.04, -- for shoving other rafts: times the raft's weight, times the studs it moved
 	MinShove = 1, -- studs a shove has to move a raft to pay, as rocking alone can move it that much
-	MaxShovePay = 80, -- in one round; less than any launcher costs, or friends could farm it
+	MaxShoveShare = 0.9, -- of its price that a launcher can earn in one round; from 1, friends could farm it
 	Win = 250, -- for the last one alive
 	MaxSpend = 2000, -- in one round, however much they have
 }

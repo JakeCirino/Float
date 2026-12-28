@@ -12,6 +12,10 @@ Decided on 2026-12-26:
 - **Shoving pays**, by how far the raft moves.
 - **Balls pass through players** and never knock them about.
 
+Decided on 2026-12-28:
+
+- **Shoving pays by weight as well as distance**, and about as much as damaging rafts does.
+
 ## The rule this changed
 
 Weapons never pushed rafts before this. The rule in `CLAUDE.md` is now:
@@ -76,13 +80,14 @@ calculated, not measured.
 
 ## Earning
 
-**$2 for each stud** another player's raft is moved, up to **$80 a round**.
+**$0.04 × the raft's weight × the studs it moved**, for other players' rafts. So moving a raft of 168 by 5
+studs pays $34. Each launcher can earn up to **90% of its price** a round: $81, $153 and $270.
 
 1. Distance is a straight line across the water, from where the raft was when the ball hit to where
    it is 2 seconds after the last hit. Bobbing, tipping and spinning on the spot pay nothing.
 2. More hits by the same player within those 2 seconds count as one long shove. If someone else hits it,
    the first player is paid up to there, and the rest is the second player's. That includes the
-   raft's owner, who gets nothing for it.
+   raft's owner, who gets nothing for it. Switching launchers also starts a new shove.
 3. Shoves under 1 stud pay nothing, as rocking alone can move a raft that much.
 4. The shooter's own raft pays nothing, and neither do pieces that have broken off a raft.
 5. Each ball counts once per raft, and not once it has slowed down. Otherwise a ball rolling on a
@@ -91,11 +96,22 @@ calculated, not measured.
 
 Why these amounts:
 
-- **It is worth about as much as shooting.** In the test, 8 dodgeballs moved a 218-weight raft 10
-  studs, which is $20. All 24 would be about $60, the same as 400 damage with a gun.
-- **It can't be farmed.** $80 is less than the cheapest launcher costs, so two friends pushing each
-  other always lose money on it. A test should hold launcher prices to this.
-- **Light rafts pay more**, since they move further. The limit keeps that in check.
+- **It is worth about as much as shooting.** This is what one magazine pays, on average over six rafts
+  of 118 to 450 ([measured](design.md#what-a-magazine-pays)), next to what guns of about that price make in
+  the same time if every bullet hits:
+
+  | Launcher | One magazine | Guns |
+  | --- | ---: | ---: |
+  | Beach Ball | $40 | $29 |
+  | Dodgeball | $34 | $37 |
+  | Bowling Ball | $56 | $67 |
+
+- **It can't be farmed.** A launcher always earns less than it costs, so two friends pushing each
+  other lose money on it. A test holds the limit to this.
+- **Dearer launchers can earn more**, as with guns. One limit for all of them held the Bowling Ball Launcher
+  to what the cheapest one can make.
+- **Any raft is worth shoving.** Light rafts move further and heavy ones weigh more. Heavy ones still pay
+  about twice as much, as the water slows them less.
 
 ## To decide
 
@@ -108,5 +124,6 @@ Why these amounts:
 3. Swimmers still can't shove a raft along: the reason for the water's drag.
 4. 12 rafts and 40 balls hold 60 FPS on a PC, and stay playable on a phone.
 5. No ball, or its effect on a raft, is left over in the next round.
-6. A shove pays for the distance the raft really moved, to within a stud, and never past the limit.
+6. A shove pays for the raft's weight and the distance it really moved, to within a stud, and never past the
+   launcher's limit.
 7. No raft part or player loses health to a ball.

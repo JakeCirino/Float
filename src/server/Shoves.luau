@@ -1,9 +1,10 @@
 --!strict
--- Measures how far balls move rafts, and pays for it.
+-- Measures how far balls move rafts, and pays for it by the raft's weight times the distance.
 --
--- Each raft has at most one open shove: who did it, and where the raft was. It is paid
--- once the raft has gone Balls.ShovedSeconds without another hit, when someone else hits
--- the raft, or when the flood ends. Only the straight line across the water counts.
+-- Each raft has at most one open shove: who did it, with which launcher, and where the raft
+-- was. It is paid once the raft has gone Balls.ShovedSeconds without another hit, when someone
+-- else or another launcher hits the raft, or when the flood ends. Only the straight line
+-- across the water counts.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,11 +16,12 @@ local WaveMotion = require(ReplicatedStorage.Shared.WaveMotion)
 
 type Shove = {
 	player: Player?, -- who gets paid, or nil if nobody does, as for their own raft
+	gun: Config.GunDef, -- the launcher that did it
 	from: Vector3?, -- the raft's center of mass; nil to take it on the next frame
 	endsAt: number, -- os.clock()
 }
 local shoves: { [Model]: Shove } = {}
-local paid: { [Player]: number } = {} -- for shoving, this round
+local paid: { [Player]: { [string]: number } } = {} -- this round, by the id of the launcher
 
 local Shoves = {}
 
@@ -41,14 +43,16 @@ local function pay(raft: Model, shove: Shove)
 		return
 	end
 	local moved = (body.AssemblyCenterOfMass - from) * Vector3.new(1, 0, 1)
-	local before = paid[player] or 0
-	local amount = MoneyRules.shovePay(moved.Magnitude, before)
-	paid[player] = before + amount
+	local earned = paid[player] or {}
+	paid[player] = earned
+	local before = earned[shove.gun.id] or 0
+	local amount = MoneyRules.shovePay(body.AssemblyMass, moved.Magnitude, shove.gun.price, before)
+	earned[shove.gun.id] = before + amount
 	Wallet.earn(player, amount, "Shove", body.AssemblyCenterOfMass)
 end
 
--- Call when a player's ball hits a raft part.
-function Shoves.hit(player: Player, part: BasePart)
+-- Call when a ball from a player's launcher hits a raft part.
+function Shoves.hit(player: Player, gun: Config.GunDef, part: BasePart)
 	local raft = part:FindFirstAncestorOfClass("Model")
 	local body = raft and findBody(raft)
 	if not raft or not body or part.AssemblyRootPart ~= body then
@@ -61,13 +65,13 @@ function Shoves.hit(player: Player, part: BasePart)
 	local payee = if owner and owner ~= player.UserId and player.Parent then player else nil
 	local endsAt = os.clock() + Config.Balls.ShovedSeconds
 	local shove = shoves[raft]
-	if shove and shove.player == payee then
+	if shove and shove.player == payee and shove.gun == gun then
 		shove.endsAt = endsAt
 		return
 	elseif shove then
 		pay(raft, shove)
 	end
-	shoves[raft] = { player = payee, from = body.AssemblyCenterOfMass, endsAt = endsAt }
+	shoves[raft] = { player = payee, gun = gun, from = body.AssemblyCenterOfMass, endsAt = endsAt }
 end
 
 -- Call before a part of a raft is destroyed. That moves its center of mass without moving

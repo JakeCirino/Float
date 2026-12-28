@@ -231,7 +231,7 @@ local function runPractice()
 		end
 		if elapsed >= Config.Round.FloodSeconds then
 			elapsed = 0
-			Shoves.finish() -- or shoving would stop paying for good at Money.MaxShovePay
+			Shoves.finish() -- or shoving would stop paying for good at MoneyRules.maxShovePay
 		end
 	end
 end

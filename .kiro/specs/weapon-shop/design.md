@@ -64,7 +64,7 @@ These depend on the panel's outline, so they have to count `Header` too:
 ## Shared
 
 - `Config.Money`: `Start`, `PerRound`, `PerSecond`, `PerHealth`, `Win`, `MaxSpend`, and for
-  shoving `PerStud`, `MinShove` and `MaxShovePay`.
+  shoving `PerShove`, `MinShove` and `MaxShoveShare`.
 - `MoneyRules.luau`: whether something can be bought, and adding up fractions. No Roblox APIs, so
   Lune can test it.
 - `tests/money.luau`: the spending limit, that no part pays more than it cost, and that $500 buys a raft

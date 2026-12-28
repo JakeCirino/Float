@@ -35,6 +35,7 @@ local MAX_HIT_ERROR = 12
 
 type Ball = {
 	player: Player,
+	gun: Config.GunDef, -- the launcher it came from
 	part: Part,
 	madeAt: number, -- all times are os.clock()
 	slowAt: number?, -- since when it has been slow
@@ -85,7 +86,7 @@ local function create(def: Config.BallDef, position: Vector3): Part
 end
 
 -- A player's machine can be the one that says this, so it can't be trusted. All it can do is
--- loosen a raft, and earn the shooter up to Money.MaxShovePay.
+-- loosen a raft, and earn the shooter up to MoneyRules.maxShovePay.
 local function onTouched(ball: Ball, hit: BasePart)
 	local part = ball.part
 	if not part.Parent or not hit.CanCollide or hit.CollisionGroup == CHARACTERS then
@@ -107,7 +108,7 @@ local function onTouched(ball: Ball, hit: BasePart)
 	if raftPart and raft and not ball.spent and not ball.hit[raft] then
 		ball.hit[raft] = true
 		thump = true
-		Shoves.hit(ball.player, raftPart)
+		Shoves.hit(ball.player, ball.gun, raftPart)
 	end
 	if thump then
 		remotes.BallHit:FireAllClients(point, if away.Magnitude > 0.01 then away.Unit else Vector3.yAxis)
@@ -130,8 +131,9 @@ local function findStart(eye: Vector3, direction: Vector3, radius: number): Vect
 	return eye + direction * math.max(distance, 0)
 end
 
--- Throws a ball from the player's eye. Check first that they may shoot.
-function Balls.launch(player: Player, def: Config.BallDef, eye: Vector3, direction: Vector3)
+-- Throws a launcher's ball from the player's eye. Check first that they may shoot.
+function Balls.launch(player: Player, gun: Config.GunDef, eye: Vector3, direction: Vector3)
+	local def = assert(gun.ball, `{gun.id} doesn't launch balls`)
 	if #balls >= settings.Max then
 		local oldest = table.remove(balls, 1) :: Ball
 		oldest.part:Destroy()
@@ -139,6 +141,7 @@ function Balls.launch(player: Player, def: Config.BallDef, eye: Vector3, directi
 	local part = create(def, findStart(eye, direction, def.size / 2))
 	local ball: Ball = {
 		player = player,
+		gun = gun,
 		part = part,
 		madeAt = os.clock(),
 		spent = false,

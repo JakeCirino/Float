@@ -40,24 +40,43 @@ This is why the shooter is made the owner:
 - **With the shooter as owner they fly smoothly**, and pushed the two nearer rafts about 1.5 to 2 times as fast.
 - **Moving Day hardly moved** in most shots either way, though the balls touched it. The cause isn't known.
 
+### What a magazine pays
+
+In the test pool on 2026-12-28: one player, 25 studs away, on 36 magazines aimed at the middle of the raft. The
+average of the magazines, at `PerShove = 0.04`. Some of the balls missed.
+
+| Raft, weight | Magazines of each | Beach Ball | Dodgeball | Bowling Ball |
+| --- | ---: | ---: | ---: | ---: |
+| Spa Day, 118 | 2 | $35 | $23 | $42 |
+| Dumpster Fire, 168 | 3 | $29 | $36 | $36 |
+| Out of Office, 218 | 2 | $37 | $17 | $50 |
+| Main Stage, 298 | 2 | $47 | $33 | $60 |
+| Cargo Cult, 427 | 2 | $53 | $47 | $93 |
+| Dock Fortress, 450 | 1 | $50 | $60 | $80 |
+
+Rafts moved 3 to 10 studs a magazine. That is about a quarter of what the push of a clean hit and `ShovedDrag`
+come to on paper, so set `PerShove` by measuring.
+
 ## Paying for shoves
 
-The server keeps one open shove for each raft: who did it, where the raft's center of mass was, and when
-it ends. That is `ShovedSeconds` after the last hit, or sooner if the round ends.
+The server keeps one open shove for each raft: who did it, with which launcher, where the raft's center
+of mass was, and when it ends. That is `ShovedSeconds` after the last hit, or sooner if the round ends.
 
-- A hit by the same player moves the end back. A hit by someone else pays out and starts a new shove.
-- Paying out is the flat distance moved × `Money.PerStud`, through `Wallet.earn`, less whatever is over
-  `Money.MaxShovePay` for that player this round.
+- A hit by the same player with the same launcher moves the end back. A hit by someone else, or with
+  another launcher, pays out and starts a new shove.
+- Paying out is the raft's `AssemblyMass` × the flat distance moved × `Money.PerShove`, through
+  `Wallet.earn`, less whatever is over the launcher's limit for that player this round. The limit is its
+  price × `Money.MaxShoveShare`.
 - **Losing a part** moves the center of mass without moving the raft. So when a part of a shoved raft is
   destroyed, the shove pays out from just before and starts again from the new center.
 - Only the heaviest assembly of a raft counts, so loose pieces don't pay.
-- The distance and limit rules go in `MoneyRules.luau`, so Lune can test them.
+- The pay and limit rules go in `MoneyRules.luau`, so Lune can test them.
 
 ## Changes
 
 | File | Change |
 | --- | --- |
-| `Config.luau` | Three entries in `Guns`, with an optional `ball`: `mesh`, `size`, `density`, `bounce`, `speed`. Plus `Balls`: `Seconds = 8`, `Max = 40`, `ShovedSeconds = 2`, `ShovedDrag = 0.3`. In `Money`: `PerStud = 2`, `MinShove = 1`, `MaxShovePay = 80` |
+| `Config.luau` | Three entries in `Guns`, with an optional `ball`: `mesh`, `size`, `density`, `bounce`, `speed`. Plus `Balls`: `Seconds = 8`, `Max = 40`, `ShovedSeconds = 2`, `ShovedDrag = 0.3`. In `Money`: `PerShove`, `MinShove = 1`, `MaxShoveShare = 0.9` |
 | `Balls.luau` (new, server) | Makes, launches, limits and removes balls |
 | `Shoves.luau` (new, server) | Measures shoves and pays for them |
 | `BallController.luau` (new, client) | Lowers the drag at once, and plays the thump |
@@ -72,7 +91,7 @@ it ends. That is `ShovedSeconds` after the last hit, or sooner if the round ends
 | `GunController.luau` | No casing for launchers. They get no tracer, as they send `ShotFired` without any hits. The thump is the `Impact` effect of bullets |
 | `WeaponShop.luau` | Describes a launcher by its push instead of its damage |
 | `tests/guns.luau` | The two price rules skip launchers, which aren't bought for damage. New checks for `ball` |
-| `tests/money.luau` | Every launcher costs more than `MaxShovePay` |
+| `tests/money.luau` | Every launcher costs more than it can earn |
 | `CLAUDE.md`, [weapon-shop](../weapon-shop/requirements.md) | The new rule, and the new way to earn |
 
 - **Being in `Guns`** gives launchers the shop, hotbar, ammo and reloads for free.
@@ -83,8 +102,8 @@ it ends. That is `ShovedSeconds` after the last hit, or sooner if the round ends
 ## Cheating
 
 - The server decides launch, ammo and pay, but a player's machine can simulate the ball. It takes a hit only if the ball is within 12 studs of the part.
-- A raft's machine could move its own raft to earn a friend money. `MaxShovePay` limits that to $80,
-  less than the launcher cost.
+- A raft's machine could move its own raft to earn a friend money. `MaxShoveShare` limits
+  that to less than the launcher cost.
 - A raft's machine could ignore pushes. It can already do that to waves and drag, since it simulates
   the raft. Server Authority would close this for the whole game, but is a project of its own.
 

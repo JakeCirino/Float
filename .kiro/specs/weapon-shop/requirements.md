@@ -56,7 +56,7 @@ It has to work with a mouse, a gamepad and touch, on a phone held either way.
 | Playing a round | $500 | Build phase starts |
 | Surviving | $3 per second | While alive in the flood, up to $180 |
 | Damage to other players' rafts | $0.15 per health removed | On each hit |
-| Shoving other players' rafts | $2 per stud, up to $80 a round | 2 seconds after the last hit |
+| Shoving other players' rafts | $0.04 × weight × studs, up to 90% of the launcher's price a round | 2 seconds after the last hit |
 | Winning | $250 | Last one alive, with at least two players |
 
 - A player can spend at most **$2000** in one round, on parts and guns together. Selling or
@@ -92,7 +92,7 @@ Why these amounts:
 - **Damage can't be farmed.** At $0.15, destroying a part always pays less than it cost, so two
   friends can't make money by shooting each other's rafts. The Toilet is the closest, at $13.50
   for a $15 part. A test should hold every part to this.
-- **Shoving can't be farmed** either: $80 is less than the cheapest launcher.
+- **Shoving can't be farmed** either: a launcher earns at most 90% of its price.
 
 ## Saving
 
