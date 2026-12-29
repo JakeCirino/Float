@@ -19,6 +19,19 @@ function Floatability.ofPart(def: Config.RaftPartDef): number
 	return volume * (WATER_DENSITY - def.density)
 end
 
+-- The density of the physical part. Hollow parts are made of thin boxes, which have less volume
+-- than a solid block, so they are lighter for the part to carry as much as its score promises.
+function Floatability.physicalDensity(def: Config.RaftPartDef): number
+	if not def.colliders then
+		return def.density
+	end
+	local volume = 0
+	for _, collider in def.colliders do
+		volume += collider.size[1] * collider.size[2] * collider.size[3]
+	end
+	return WATER_DENSITY - Floatability.ofPart(def) / volume
+end
+
 -- Turns one part's score into a word from Poor to Excellent.
 function Floatability.rate(score: number): string
 	local name = Config.FloatRatings[1].name

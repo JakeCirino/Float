@@ -91,6 +91,10 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
 - Tunable numbers (prices, part health, buoyancy, weapon damage, phase lengths)
   go in `src/shared/Config.luau`, not inline in game logic.
 
+- `balance/` is a simulator for tuning the numbers, and isn't part of the game. `Match.luau` there
+  repeats what `Guns`, `Shoves`, `RaftDamage` and `Rounds` do on the server, and `Place.luau` holds a copy of
+  the arena and example rafts, so keep both in step. See `.kiro/specs/balance-simulator`.
+
 ## Conventions
 
 - **The server decides everything that matters.** Clients send requests such as
@@ -170,8 +174,12 @@ game loop in `src/shared/Config.luau` to get to what you're testing, then put it
 rokit install                                      # install the pinned tools
 rojo serve                                         # live sync to the Studio plugin
 mkdir -p build && rojo build -o build/float.rbxl   # check the project tree builds
+lune run balance                                   # play rounds with bots: income, guns, parts, armor
 ```
 
+- **Before changing prices, health, damage or pay**, try it with `lune run balance <report> --set
+  <path>=<value>`, which shows before and after without changing `Config.luau`. How people aim and build
+  in it is guessed, so trust a comparison more than an exact amount.
 - `rojo build` does not check Luau syntax, so a passing build says nothing about
   whether the scripts work.
 - Keep rules in `src/shared` free of Roblox APIs where practical, so Lune can

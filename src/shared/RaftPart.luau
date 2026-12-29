@@ -58,16 +58,7 @@ function RaftPart.create(id: string): Part
 	assert(def, `unknown raft part "{id}"`)
 
 	local colliders = def.colliders or { { size = def.size, offset = { 0, 0, 0 } } }
-	local density = def.density
-	if def.colliders then
-		-- Thin walls have less volume than a solid block, so make them lighter for
-		-- the part to carry as much as its float rating promises.
-		local volume = 0
-		for _, collider in colliders do
-			volume += collider.size[1] * collider.size[2] * collider.size[3]
-		end
-		density = 1 - Floatability.ofPart(def) / volume
-	end
+	local density = Floatability.physicalDensity(def)
 
 	local main: Part
 	for i, collider in colliders do
