@@ -50,6 +50,9 @@ function WeaponShop.describe(): string
 		local push = string.format("%.0f", GunRules.push(def.ball, Config.Balls.TypicalRaft))
 		return `{def.name}: shoves a typical raft at {push} studs/s, {rate} shots a second, {def.magazine} balls`
 	end
+	if def.harpoon then
+		return `{def.name}: sticks in a raft up to {def.range} studs away and yanks it toward you, {def.magazine + def.spare} harpoons`
+	end
 	local damage = if def.pellets > 1 then `{def.pellets} x {def.damage}` else `{def.damage}`
 	local text = `{def.name}: {damage} damage, {rate} shots a second, {def.magazine} rounds`
 	return if def.zoom then `{text}, {def.zoom}x scope` else text

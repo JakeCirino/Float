@@ -1,13 +1,10 @@
 --!strict
 -- Run with: lune run tests/money
 local Config = require("../src/shared/Config")
+local GunRules = require("../src/shared/GunRules")
 local MoneyRules = require("../src/shared/MoneyRules")
 
 local Money = Config.Money
-
-local function near(a: number, b: number): boolean
-	return math.abs(a - b) < 1e-6
-end
 
 assert(MoneyRules.problem(100, 100, 0) == nil, "players should be able to spend their last dollar")
 assert(MoneyRules.problem(100, 60, 0) == "You need $40 more")
@@ -37,18 +34,11 @@ for _, def in Config.Guns do
 	assert(def.price + cheapestPart <= Money.MaxSpend, `{def.id}: over the limit with even the smallest raft`)
 end
 
--- Shoving pays by weight and distance, but never past the launcher's limit.
-local limit = MoneyRules.maxShovePay(100)
-assert(MoneyRules.shovePay(1000, Money.MinShove * 0.99, 100, 0) == 0, "rocking on the spot shouldn't pay")
-assert(near(MoneyRules.shovePay(200, 10, 100, 0), 200 * 10 * Money.PerShove))
-assert(near(MoneyRules.shovePay(400, 5, 100, 0), MoneyRules.shovePay(200, 10, 100, 0)), "moving twice the weight should pay twice as much")
-assert(near(MoneyRules.shovePay(1e4, 10, 100, limit - 5), 5), "only what is left of the limit should be paid")
-assert(MoneyRules.shovePay(200, 10, 100, limit) == 0 and MoneyRules.shovePay(1e9, 10, 100, 0) == limit)
-assert(MoneyRules.shovePay(200, 0 / 0, 100, 0) == 0, "a raft that physics lost shouldn't pay")
-assert(MoneyRules.shovePay(0 / 0, 10, 100, 0) == 0, "a raft that physics lost shouldn't pay")
--- Or two friends could make money by shoving each other's rafts.
+-- Or two friends could make money by shoving each other's rafts, even if every shot hits.
 for _, def in Config.Guns do
-	assert(not def.ball or MoneyRules.maxShovePay(def.price) < def.price, `{def.id}: shoving pays more than it costs`)
+	assert(GunRules.isShover(def) == (def.pay ~= nil), `{def.id}: weapons that move rafts need a pay, and others get none`)
+	local most = MoneyRules.mostShovePay(def)
+	assert(most < def.price, `{def.id}: its shots can pay {most} in all, and it costs {def.price}`)
 end
 
 print("money: OK")

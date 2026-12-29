@@ -4,7 +4,7 @@ local Config = require("../src/shared/Config")
 local GunRules = require("../src/shared/GunRules")
 
 local seen = {}
-local shooters = {} -- everything but ball launchers, which nobody buys for damage
+local shooters = {} -- everything but ball launchers and harpoon guns, which nobody buys for damage
 local launchers = {}
 for i, def in Config.Guns do
 	assert(not seen[def.id], `two guns are called {def.id}`)
@@ -15,6 +15,16 @@ for i, def in Config.Guns do
 		launchers[def.id] = def
 		assert(def.damage == 0 and def.pellets == 0 and def.range == 0, `{def.id} should only push`)
 		assert(not def.casing, `{def.id} has no casings to throw out`)
+	elseif def.harpoon then
+		local harpoon = def.harpoon
+		assert(def.damage == 0 and def.pellets == 0 and not def.casing, `{def.id} should only pull`)
+		assert(def.magazine == 1 and not def.reload.start, `{def.id} has one line, so it takes one harpoon`)
+		assert(def.range > 0 and harpoon.speed > 0 and harpoon.pull > 0, `{def.id} should be able to pull something`)
+		-- Or it would lift a small raft out of the water instead of moving it.
+		assert(harpoon.pull < 196.2 * 60, `{def.id} pulls hard enough to lift a raft`)
+		local flight = def.range / harpoon.speed
+		assert(harpoon.drop * flight ^ 2 / 2 < 6, `{def.id}'s harpoon should land near the crosshair`)
+		assert(GunRules.pullSpeed(harpoon, 100) > GunRules.pullSpeed(harpoon, 400), "light rafts should be pulled harder")
 	else
 		table.insert(shooters, def)
 		assert(def.damage > 0 and def.range > 0, `{def.id} should be able to hurt something`)
@@ -88,6 +98,7 @@ assert(minigun and minigun.windUp == 0.5 and minigun.cooldown == 0.05, "the Mini
 local effects = Config.GunEffects
 assert(effects.QuietBurstSeconds <= effects.BurstSeconds, "hits without a sound shouldn't last longer")
 
+assert(GunRules.isShover(launchers.BeachBallLauncher) and not GunRules.isShover(shooters[1]))
 assert(GunRules.getDef("Banana") == nil, "only guns should be found")
 
 print("guns: OK")

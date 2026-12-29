@@ -405,6 +405,15 @@ function Viewmodel.getMark(name: string, mark: string): number?
 	return clip and clip:GetAttribute(mark) :: number?
 end
 
+-- Shows or hides a piece of the gun in view, such as a harpoon that isn't in it.
+function Viewmodel.showPiece(name: string, shown: boolean)
+	local rig = view and view.rig
+	local piece = rig and rig.model:FindFirstChild(name) :: BasePart?
+	if piece then
+		piece.Transparency = if shown then 0 else 1
+	end
+end
+
 -- Takes the gun out of view while the player looks through its scope.
 function Viewmodel.setScoped(on: boolean)
 	scoped = on

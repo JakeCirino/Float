@@ -31,6 +31,11 @@ function GunRules.boughtAttribute(id: string): string
 	return `Gun_{id}`
 end
 
+-- Whether it moves rafts instead of hurting them, and earns money for that.
+function GunRules.isShover(def: Config.GunDef): boolean
+	return def.ball ~= nil or def.harpoon ~= nil
+end
+
 -- What one shot does if every pellet hits.
 function GunRules.damagePerShot(def: Config.GunDef): number
 	return def.damage * def.pellets
@@ -56,6 +61,11 @@ end
 function GunRules.push(ball: Config.BallDef, raftWeight: number): number
 	local mass = GunRules.ballMass(ball)
 	return (1 + (ball.bounce + RAFT_BOUNCE) / 2) * mass * ball.speed / (mass + raftWeight)
+end
+
+-- Studs per second that a harpoon's pull would give a raft of this weight without any water.
+function GunRules.pullSpeed(harpoon: Config.HarpoonDef, raftWeight: number): number
+	return harpoon.pull * harpoon.pullSeconds / raftWeight
 end
 
 return GunRules

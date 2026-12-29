@@ -10,8 +10,9 @@ clips, all published, and the game uses them. See
 The `BallLauncher` came later, and the counts here leave it out. It was uploaded on 2026-12-26 and stands
 in `Workspace.PropShowcase.Guns.Launchers`, once for each label. It isn't rigged or animated yet.
 
-The `HarpoonGun` came later too, and isn't counted either. It was modeled on 2026-12-28 and passes the
-file checks. It isn't uploaded, rigged or animated yet, and what it does in the game isn't decided.
+The `HarpoonGun` came later too, and isn't counted either. It was modeled, uploaded, rigged and animated on
+2026-12-28, and stands in `Workspace.PropShowcase.Guns.Harpoon guns`. Its clips aren't published yet. What
+it does is in [harpoon-gun](../harpoon-gun/design.md).
 
 **42 meshes:** 35 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
 same mesh as the AK47's, so only one of them needs uploading. Prices, damage and ammo
@@ -282,6 +283,7 @@ are left alone, so `build({ Minigun = CFrame.new(42, 6, 15) })` only does that o
 | M240 | 0.1 | 3.7 | 0.75 |
 | Minigun | 0.05, SpinUp 0.5, SpinDown 0.6 | 4.5 | 0.9 |
 | Ball launchers | 0.3 | 2.6, loaded at 1.86 | 0.7 |
+| HarpoonGun | 0.35, Pull 1 | 2.4, loaded at 2 | 0.7 |
 
 Seconds. A gun's `cooldown` can't be shorter than its Fire.
 
@@ -445,11 +447,12 @@ Harpoon Gun, in Studio axes:
 
 - **Hold it low and close**, about (0.95, -1.6, -1.45) from the camera, as with the Ball Launcher. The harpoon,
   the reel and the gauge are then in view, and the gas tank is not. At the other guns' distance the tank fills
-  the screen. Only checked in Blender, with straight stand-in arms.
+  the screen. Checked in Studio with an avatar's arms.
 - `Harpoon` works alone as the projectile: its tip is at the front, and the line ties to the eye on its left.
 - `Line` is only the slack between the muzzle's eye and the harpoon. Hide it along with `Harpoon` after a shot, and
   draw the line in flight from the muzzle's eye, (-0.235, 0.78, -2.5) from `Handle`, to the harpoon. The
-  stretch from the reel to that eye is part of `Body`, so it stays.
+  stretch from the reel to that eye is part of `Body`, so it stays. The rig has that spot as `LineEye`: see
+  `points` in `GunClips.luau`.
 - `Harpoon` and `Line` have to move together. They touch at the knot, and `Line` starts inside the
   muzzle's eye. Nothing else passes through anything, at rest or along its travel.
 - `Reel` turns around X only, at any angle, with its crank.
@@ -486,6 +489,10 @@ palette swatches match.
 | `Glock_Body` | `81129267725084` | `104860631358865` |
 | `Glock_Magazine` | `114875157887264` | `109134966374689` |
 | `Glock_Slide` | `114906663322177` | `92138285941341` |
+| `HarpoonGun_Body` | `79830067689326` | `127476505096620` |
+| `HarpoonGun_Harpoon` | `110618987692949` | `94614334730142` |
+| `HarpoonGun_Line` | `125996060039536` | `100894927088990` |
+| `HarpoonGun_Reel` | `86858808771262` | `129313350413446` |
 | `Kar98_Body` | `107749045133003` | `113472670889862` |
 | `Kar98_Bolt` | `105049933920018` | `119621967591001` |
 | `M1911_Body` | `91265745679343` | `139153902327227` |

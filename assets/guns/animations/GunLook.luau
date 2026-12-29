@@ -60,6 +60,8 @@ local Sounds: { [string]: Sound } = {
 	CoverOpen = BOLT_BACK,
 	CoverClosed = COVER,
 	BarrelsTurned = COVER,
+	HarpoonIn = ROUND_IN,
+	HarpoonHome = MAG_IN,
 }
 
 local Guns: { [string]: Look } = {
@@ -89,6 +91,13 @@ local Guns: { [string]: Look } = {
 	BeachBallLauncher = { sound = AIR_BLAST, part = THUMP, volume = 0.6, pitch = 1.35, handling = 0.85, flash = 0, icon = LAUNCHER_ICON },
 	DodgeballLauncher = { sound = AIR_BLAST, part = THUMP, volume = 0.75, pitch = 1.1, handling = 0.85, flash = 0, icon = LAUNCHER_ICON },
 	BowlingBallLauncher = { sound = AIR_BLAST, part = THUMP, volume = 1, pitch = 0.75, handling = 0.85, flash = 0, icon = LAUNCHER_ICON },
+	HarpoonGun = {
+		sound = AIR_BLAST, part = THUMP, volume = 0.8, pitch = 1.7, handling = 0.9, flash = 0, icon = 79830067689326,
+		motor = { -- the reel: running out, and winding in under load
+			sound = DRILL,
+			clips = { Fire = Vector3.new(1.3, 0.9, 0.35), Pull = Vector3.new(0.5, 0.8, 1) },
+		},
+	},
 }
 
 return { Guns = Guns, Sounds = Sounds }

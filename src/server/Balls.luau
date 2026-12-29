@@ -29,9 +29,10 @@ local GAP = 0.1 -- studs left between a new ball and what is in its way
 local SPENT_SPEED = 15 -- studs per second
 local SPENT_SECONDS = 0.5
 
--- Studs a ball can be from what it touched. A player's machine can be the one that says so, and
--- the ball has moved on by the time the server hears of it.
-local MAX_HIT_ERROR = 12
+-- How far a ball can be from what it touched, in seconds of flight at launch speed. The shooter's
+-- machine says that it touched, while the server still sees it on its way: up to 0.2 seconds behind
+-- without any added lag. Too little here, and real hits don't count.
+local MAX_HIT_SECONDS = 0.5
 
 type Ball = {
 	player: Player,
@@ -42,6 +43,7 @@ type Ball = {
 	spent: boolean,
 	landed: boolean, -- has hit something
 	hit: { [Model]: true }, -- rafts it has hit, as each counts once
+	paid: boolean, -- each ball pays once, however often it bounces and whatever else it hits
 }
 local balls: { Ball } = {} -- oldest first
 
@@ -86,7 +88,7 @@ local function create(def: Config.BallDef, position: Vector3): Part
 end
 
 -- A player's machine can be the one that says this, so it can't be trusted. All it can do is
--- loosen a raft, and earn the shooter up to MoneyRules.maxShovePay.
+-- loosen a raft, and earn the shooter what a ball that hits is worth.
 local function onTouched(ball: Ball, hit: BasePart)
 	local part = ball.part
 	if not part.Parent or not hit.CanCollide or hit.CollisionGroup == CHARACTERS then
@@ -97,7 +99,8 @@ local function onTouched(ball: Ball, hit: BasePart)
 	end
 	local point = hit:GetClosestPointOnSurface(part.Position)
 	local away = part.Position - point
-	if not (away.Magnitude <= part.Size.X / 2 + MAX_HIT_ERROR) then
+	local speed = (ball.gun.ball :: Config.BallDef).speed
+	if not (away.Magnitude <= part.Size.X / 2 + speed * MAX_HIT_SECONDS) then
 		return
 	end
 
@@ -108,7 +111,8 @@ local function onTouched(ball: Ball, hit: BasePart)
 	if raftPart and raft and not ball.spent and not ball.hit[raft] then
 		ball.hit[raft] = true
 		thump = true
-		Shoves.hit(ball.player, ball.gun, raftPart)
+		Shoves.loosen(raftPart)
+		ball.paid = ball.paid or Shoves.pay(ball.player, ball.gun, raftPart)
 	end
 	if thump then
 		remotes.BallHit:FireAllClients(point, if away.Magnitude > 0.01 then away.Unit else Vector3.yAxis)
@@ -147,6 +151,7 @@ function Balls.launch(player: Player, gun: Config.GunDef, eye: Vector3, directio
 		spent = false,
 		landed = false,
 		hit = {},
+		paid = false,
 	}
 	table.insert(balls, ball)
 	part.Touched:Connect(function(hit)

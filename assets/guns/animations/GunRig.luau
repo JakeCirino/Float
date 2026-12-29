@@ -17,6 +17,7 @@ export type Gun = {
 	shoulders: { [string]: Vector3 }?, -- instead of Shoulders below
 	rolls: { [string]: number }?, -- for a hand on a bar across the gun: degrees it is turned around its arm to be palm down
 	cocked: { [string]: number }?, -- degrees a piece is turned while the gun is ready
+	points: { [string]: Vector3 }?, -- more attachments for the Handle, besides those in the data
 	spares: { [string]: Spare }?, -- rounds and clips, hidden inside the gun until a hand has them
 }
 export type Data = {
@@ -125,6 +126,13 @@ function GunRig.build(name: string, gun: Gun, data: Data, pieces: Instance, spar
 		local attachment = Instance.new("Attachment")
 		attachment.Name = point
 		attachment.Position = GunRig.point(data, point)
+		attachment.Parent = handle
+	end
+
+	for point, position in gun.points or {} :: { [string]: Vector3 } do
+		local attachment = Instance.new("Attachment")
+		attachment.Name = point
+		attachment.Position = position
 		attachment.Parent = handle
 	end
 

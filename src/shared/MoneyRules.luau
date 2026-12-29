@@ -24,19 +24,9 @@ function MoneyRules.split(amount: number): (number, number)
 	return whole, amount - whole
 end
 
--- The most that a launcher of this price can earn in one round.
-function MoneyRules.maxShovePay(price: number): number
-	return price * Config.Money.MaxShoveShare
-end
-
--- What moving another player's raft of this weight this many studs pays. `price` is what the
--- launcher that did it costs, and `paid` is what it already earned this round.
-function MoneyRules.shovePay(weight: number, studs: number, price: number, paid: number): number
-	-- Written so that NaN, from a raft that physics has lost, pays nothing.
-	if not (studs >= Config.Money.MinShove and weight > 0) then
-		return 0
-	end
-	return math.clamp(weight * studs * Config.Money.PerShove, 0, math.max(MoneyRules.maxShovePay(price) - paid, 0))
+-- The most that a weapon that moves rafts can earn in one round, if every shot it has pays.
+function MoneyRules.mostShovePay(def: Config.GunDef): number
+	return (def.pay or 0) * (def.magazine + def.spare)
 end
 
 return MoneyRules

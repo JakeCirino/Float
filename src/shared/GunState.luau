@@ -8,6 +8,9 @@
 -- Guns with a windUp only shoot while they are spinning. windUp() starts that and release()
 -- ends it, as do reloading, running empty and putting the gun away. They can stay at full
 -- speed without shooting for as long as the player likes.
+--
+-- Harpoon guns can't reload while their harpoon is out. The server says when it is stuck in
+-- something. Then pull() brings it back, or recover() if it missed or came loose.
 
 local Config = require("./Config")
 
@@ -31,9 +34,11 @@ export type Gun = {
 	shotAt: number?, -- kept while the gun is away only if it still has to be cycled
 	reload: Reload?,
 	spin: Spin?, -- only for guns with a windUp; kept while it slows down
+	out: boolean?, -- its harpoon has been shot and isn't back yet
+	pulledAt: number?, -- when it last pulled with its harpoon
 }
 -- A gun with times counted from now, to send to a machine with another clock.
-export type Packed = { loaded: number, spare: number, readyIn: number, reload: Reload?, woundIn: number? }
+export type Packed = { loaded: number, spare: number, readyIn: number, reload: Reload?, woundIn: number?, out: boolean? }
 
 -- Frames rarely land on the moment a gun is ready. Up to this many seconds late, the next
 -- shot is timed from that moment, or fast guns would lose part of a frame on every shot.
@@ -136,7 +141,7 @@ end
 function GunState.startReload(gun: Gun, now: number): boolean
 	advance(gun, now)
 	local rounds = math.min(gun.def.magazine - gun.loaded, gun.spare)
-	if gun.reload or rounds <= 0 then
+	if gun.reload or gun.out or rounds <= 0 then
 		return false
 	end
 	GunState.release(gun, now)
@@ -144,6 +149,28 @@ function GunState.startReload(gun: Gun, now: number): boolean
 	gun.reload = { startsAt = startsAt, rounds = rounds, loaded = 0, early = gun.loaded > 0 }
 	gun.readyAt = startsAt + GunState.reloadSeconds(gun.def, rounds)
 	return true
+end
+
+-- Brings a harpoon back that missed or came loose, and loads the next one. Returns whether it was out.
+function GunState.recover(gun: Gun, now: number): boolean
+	if not gun.out then
+		return false
+	end
+	gun.out = nil
+	GunState.startReload(gun, now)
+	return true
+end
+
+-- Pulls with a harpoon that is stuck in something, and then loads the next one. Returns whether it
+-- was out.
+function GunState.pull(gun: Gun, now: number): boolean
+	local harpoon = gun.def.harpoon
+	if not harpoon or not gun.out then
+		return false
+	end
+	gun.pulledAt = now
+	gun.readyAt = math.max(gun.readyAt, now + harpoon.pullSeconds)
+	return GunState.recover(gun, now)
 end
 
 -- Ends a one-at-a-time reload after the current round, if there is something to shoot.
@@ -187,6 +214,7 @@ function GunState.shoot(gun: Gun, now: number, early: number): boolean
 	end
 	gun.loaded -= 1
 	gun.shotAt = now
+	gun.out = if gun.def.harpoon then true else nil
 	local from = if now - readyAt < CATCH_UP then readyAt else now
 	gun.readyAt = from + gun.def.cooldown
 	gun.cooledAt = gun.readyAt
@@ -199,6 +227,7 @@ end
 function GunState.draw(gun: Gun, now: number)
 	gun.reload = nil
 	gun.spin = nil
+	gun.out, gun.pulledAt = nil, nil
 	gun.drawnAt = now
 	local drawn = now + gun.def.equip
 	if gun.shotAt then
@@ -212,11 +241,12 @@ function GunState.draw(gun: Gun, now: number)
 	end
 end
 
--- Cancels a reload. Rounds that had counted stay in the gun.
+-- Cancels a reload. Rounds that had counted stay in the gun, and a harpoon that is out is lost.
 function GunState.putAway(gun: Gun, now: number)
 	advance(gun, now)
 	gun.reload = nil
 	gun.spin = nil
+	gun.out, gun.pulledAt = nil, nil
 	if gun.shotAt and now - gun.shotAt >= (gun.def.cycles or 0) then
 		gun.shotAt = nil
 	end
@@ -260,6 +290,8 @@ function GunState.getClip(gun: Gun, now: number): (string?, number)
 		return early .. "ReloadEnd", elapsed - def.time * reload.rounds
 	elseif now < gun.drawnAt + gun.def.equip then
 		return "Equip", now - gun.drawnAt
+	elseif gun.pulledAt and gun.def.harpoon and now < gun.pulledAt + gun.def.harpoon.pullSeconds then
+		return "Pull", now - gun.pulledAt
 	elseif spin and gun.def.windUp then
 		local slowed = getSlowed(gun, now)
 		if slowed then
@@ -293,6 +325,7 @@ function GunState.pack(gun: Gun, now: number): Packed
 		readyIn = gun.readyAt - now,
 		reload = reload,
 		woundIn = if gun.spin and isSpinning(gun) then gun.spin.woundAt - now else nil,
+		out = gun.out,
 	}
 end
 
@@ -304,6 +337,7 @@ function GunState.apply(gun: Gun, packed: Packed, now: number)
 		GunState.release(gun, now)
 	end
 	gun.loaded, gun.spare = packed.loaded, packed.spare
+	gun.out = packed.out
 	gun.readyAt = now + packed.readyIn
 	gun.reload = packed.reload and table.clone(packed.reload)
 	if gun.reload then

@@ -24,13 +24,16 @@ Three things should stay true as features are added:
   parts makes it float worse, and losing enough of them sinks it.
 - **Weapons only affect rafts.** Shots and balls pass through players and never cost them
   health. Guns only damage raft parts, and never push or move them. Ball launchers only push
-  rafts, and never damage them.
+  rafts, and never damage them. The harpoon gun only pulls rafts toward the shooter, and never
+  damages them.
   Players can carry as many guns as they can pay for, but only one of each.
 - **Money is a trade-off.** Spending on weapons means spending less on the raft.
   Neither should be the right answer every time.
 
-Players earn money by surviving, winning, damaging rafts and shoving rafts, and keep it
+Players earn money by surviving, winning, damaging rafts and shoving or pulling rafts, and keep it
 between rounds.
+There is never a limit on how much they can earn. Pay is balanced by its amounts: balls and harpoons pay
+a flat amount each, and all of a weapon's ammo pays less than it costs, so friends can't farm it.
 There is a limit on how much they can spend in one round. Guns are bought in the build
 panel, last one round, and can be sold back for full price until building ends.
 
@@ -72,9 +75,11 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
 - `GunState.luau` counts ammo and times reloads. The server and the player's machine both run
   it, so change it there and never in only one of them.
 - Ball launchers are guns with a `ball` in `Config.luau`. `Balls.luau` launches the balls
-  and `Shoves.luau` pays for them. Balls are plain physics parts: don't steer them, cancel their
+  and `Shoves.luau` pays for them, once for each ball however often it bounces. Balls are plain physics parts: don't steer them, cancel their
   gravity or show stand-ins. Their looks are in `ReplicatedStorage.BallMeshes`, and don't
   affect physics.
+- The harpoon gun is a gun with a `harpoon` in `Config.luau`: the first shot sticks, the next one pulls.
+  `Harpoons.luau` decides both, and `HarpoonController.luau` draws them. See `.kiro/specs/harpoon-gun`.
 - Tracers, impacts, casings and the empty click are in `ReplicatedStorage.GunEffects`. Check
   that toolbox assets load before using them: many are private to whoever uploaded them.
 - Money coming in during the flood is shown by `MoneyEffects.luau` (the number, bills and sounds,
@@ -92,7 +97,7 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   go in `src/shared/Config.luau`, not inline in game logic.
 
 - `balance/` is a simulator for tuning the numbers, and isn't part of the game. `Match.luau` there
-  repeats what `Guns`, `Shoves`, `RaftDamage` and `Rounds` do on the server, and `Place.luau` holds a copy of
+  repeats what `Guns`, `Harpoons`, `Shoves`, `RaftDamage` and `Rounds` do on the server, and `Place.luau` holds a copy of
   the arena and example rafts, so keep both in step. See `.kiro/specs/balance-simulator`.
 
 ## Conventions

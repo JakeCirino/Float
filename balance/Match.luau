@@ -4,8 +4,8 @@
 -- Plays the flood of one round with bots, and counts what they earn.
 --
 -- Ammo, reloads, prices, pay and who wins come from the game's own modules. This follows
--- src/server for the rest: Guns.shoot, RaftDamage, Shoves, and Rounds.runFlood. When those
--- change, change this too.
+-- src/server for the rest: Guns.shoot, Harpoons, RaftDamage, Shoves, and Rounds.runFlood. When
+-- those change, change this too.
 --
 -- Left out: rafts bumping into each other, players walking around, and balls resting on decks.
 
@@ -13,7 +13,6 @@ local Assume = require("./Assumptions")
 local Config = require("../src/shared/Config")
 local GunRules = require("../src/shared/GunRules")
 local GunState = require("../src/shared/GunState")
-local MoneyRules = require("../src/shared/MoneyRules")
 local Place = require("./Place")
 local Raft = require("./Raft")
 local RoundRules = require("../src/shared/RoundRules")
@@ -24,6 +23,7 @@ local TICK = 0.1 -- as in Rounds
 local GRAVITY = 196.2
 local BALL_STEP = 1 / 30 -- seconds of a ball's flight checked at once
 local WALL_HALF = 2 -- half as thick as the room walls
+local MIN_MOVE = 1 -- studs that a shove has to move a raft to be measured, as it was in Studio
 local LOOK_SECONDS = 0.5 -- until a bot without anything to shoot looks again
 
 export type Entrant = {
@@ -37,9 +37,10 @@ export type GunResult = {
 	pay: number,
 	shots: number,
 	pellets: number,
-	hits: number, -- pellets or balls that hit someone else's raft
+	hits: number, -- pellets, balls or harpoons that hit someone else's raft
 	damage: number,
 	destroyed: number, -- parts
+	moved: number, -- weight times studs that it moved rafts, to compare with what was measured
 }
 
 export type Result = {
@@ -54,6 +55,7 @@ export type Result = {
 }
 
 type Shove = { by: Bot, gun: Config.GunDef, from: vector?, endsAt: number }
+type Pull = { force: vector, endsAt: number }
 
 type Bot = {
 	result: Result,
@@ -74,8 +76,8 @@ type Bot = {
 	aimedAt: Raft.Part?, -- of what the target stands on
 	gaveUp: boolean, -- on their own raft, as nothing on it stays dry
 	shove: Shove?, -- of this bot's raft
+	pull: Pull?, -- by a harpoon in it
 	loosenedUntil: number, -- how long this bot's raft slides easily
-	shovePaid: { [string]: number }, -- what each launcher earned them
 }
 
 local Match = {}
@@ -170,11 +172,11 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 			aimedAt = nil,
 			gaveUp = false,
 			shove = nil,
+			pull = nil,
 			loosenedUntil = 0,
-			shovePaid = {},
 		}
 		for _, def in entrant.guns do
-			bot.result.guns[def.id] = { pay = 0, shots = 0, pellets = 0, hits = 0, damage = 0, destroyed = 0 }
+			bot.result.guns[def.id] = { pay = 0, shots = 0, pellets = 0, hits = 0, damage = 0, destroyed = 0, moved = 0 }
 		end
 		if guns[1] then
 			bot.held = guns[1]
@@ -184,17 +186,13 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 		owners[raft] = bot
 	end
 
-	local function payShove(raft: Raft.Raft, shove: Shove)
+	-- Adds how far a shove moved a raft. Only tests/balance.luau looks at that: the game doesn't.
+	local function measureShove(raft: Raft.Raft, shove: Shove)
 		local body = Raft.getBody(raft)
-		if not body or not shove.from then
-			return
+		local moved = if body and shove.from then vector.magnitude(body.place - shove.from) else 0
+		if body and moved >= MIN_MOVE then
+			shove.by.result.guns[shove.gun.id].moved += body.mass * moved
 		end
-		local paid, id = shove.by.shovePaid, shove.gun.id
-		local moved = vector.magnitude(body.place - shove.from)
-		local amount = MoneyRules.shovePay(body.mass, moved, shove.gun.price, paid[id] or 0)
-		paid[id] = (paid[id] or 0) + amount
-		shove.by.result.pay.Shove += amount
-		shove.by.result.guns[id].pay += amount
 	end
 
 	-- Puts someone in the water, on the way back to a raft if they find one.
@@ -255,7 +253,7 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 		local owner = owners[raft]
 		owner.result.partsLost += 1
 		if owner.shove then
-			payShove(raft, owner.shove)
+			measureShove(raft, owner.shove)
 		end
 		local old = part.piece :: Raft.Piece
 		local up = old.up
@@ -330,6 +328,50 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 		end
 	end
 
+	-- Loosens a raft and pays for it, as Shoves does, and starts measuring how far it goes.
+	local function startShove(bot: Bot, def: Config.GunDef, raft: Raft.Raft, body: Raft.Piece)
+		local pay = def.pay or 0
+		bot.result.pay.Shove += pay
+		bot.result.guns[def.id].pay += pay
+		local owner = owners[raft]
+		owner.loosenedUntil = now + Config.Balls.ShovedSeconds
+		local shove = owner.shove
+		if shove and shove.by == bot and shove.gun == def then
+			shove.endsAt = owner.loosenedUntil
+			return
+		elseif shove then
+			measureShove(raft, shove)
+		end
+		owner.shove = { by = bot, gun = def, from = body.place, endsAt = owner.loosenedUntil }
+	end
+
+	-- Shoots a harpoon, and pulls once it is stuck. Returns when the bot is done with that.
+	local function shootHarpoon(bot: Bot, gun: GunState.Gun, origin: vector, aim: vector): number
+		local def = gun.def
+		local harpoon = def.harpoon :: Config.HarpoonDef
+		local result = bot.result.guns[def.id]
+		result.pellets += 1
+		local path = tilt(aim, math.rad(def.spread) * math.sqrt(math.random()), math.random() * 2 * math.pi) * def.range
+		local raft, part, at = cast(bot, origin, path, 0)
+		if not raft or not part or isWalled(origin, origin + path * at) then
+			GunState.recover(gun, now + def.range / harpoon.speed)
+			return now
+		end
+		result.hits += 1
+		local pullsAt = now + def.range * at / harpoon.speed + Assume.PullSeconds
+		GunState.pull(gun, pullsAt)
+		local body = Raft.getBody(raft)
+		if body and part.piece == body then
+			startShove(bot, def, raft, body)
+			local toward = vector.create(origin.x - body.place.x, 0, origin.z - body.place.z)
+			owners[raft].pull = {
+				force = vector.normalize(toward) * (harpoon.pull * Assume.PullPower),
+				endsAt = now + harpoon.pullSeconds,
+			}
+		end
+		return pullsAt + harpoon.pullSeconds
+	end
+
 	local function shootBall(bot: Bot, def: Config.GunDef, origin: vector, aim: vector)
 		local ball = def.ball :: Config.BallDef
 		local result = bot.result.guns[def.id]
@@ -343,24 +385,14 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 			if isWalled(at, at + path) then
 				return
 			elseif raft and part then
-				local owner, body = owners[raft], Raft.getBody(raft)
+				local body = Raft.getBody(raft)
 				result.hits += 1
 				if not body or part.piece ~= body then
 					return
 				end
 				local push = GunRules.push(ball, body.mass)
 				body.velocity += vector.normalize(vector.create(velocity.x, 0, velocity.z)) * (push * Assume.ShovePower)
-				owner.loosenedUntil = now + Config.Balls.ShovedSeconds
-				local shove = owner.shove
-				if shove and (shove.by ~= bot or shove.gun ~= def) then
-					payShove(raft, shove)
-					shove = nil
-				end
-				if shove then
-					shove.endsAt = owner.loosenedUntil
-				else
-					owner.shove = { by = bot, gun = def, from = body.place, endsAt = owner.loosenedUntil }
-				end
+				startShove(bot, def, raft, body)
 				for _, other in bots do
 					if other.piece == body and math.random() < push * Assume.KnockedOff then
 						other.place = Raft.toArena(raft, body, other.spot :: vector, level)
@@ -503,12 +535,21 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 		aim = tilt(aim, gaussian() * error, math.pi / 2)
 		if ball then
 			shootBall(bot, def, eye, aim)
+		elseif def.harpoon then
+			bot.nextAt = shootHarpoon(bot, gun, eye, aim)
 		else
 			shootBullets(bot, def, eye, aim)
 		end
 	end
 
 	local function drift(bot: Bot, dt: number)
+		local pull, body = bot.pull, Raft.getBody(bot.raft)
+		if pull and body then
+			body.velocity += pull.force * (dt / body.mass)
+		end
+		if pull and now >= pull.endsAt then
+			bot.pull = nil
+		end
 		for _, piece in bot.raft.pieces do
 			local speed = vector.magnitude(piece.velocity)
 			if speed > 0.01 then
@@ -519,7 +560,7 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 		end
 		local shove = bot.shove
 		if shove and now >= shove.endsAt then
-			payShove(bot.raft, shove)
+			measureShove(bot.raft, shove)
 			bot.shove = nil
 		end
 	end
@@ -567,7 +608,7 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 	local results = {}
 	for i, bot in bots do
 		if bot.shove then
-			payShove(bot.raft, bot.shove)
+			measureShove(bot.raft, bot.shove)
 		end
 		if bot.result.alive and RoundRules.isWon(#bots, alive) then
 			bot.result.won = true

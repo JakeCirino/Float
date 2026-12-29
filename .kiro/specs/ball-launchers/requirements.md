@@ -9,12 +9,13 @@ check is in [design.md](design.md#not-tested-yet).
 Decided on 2026-12-26:
 
 - **Balls do no damage**, to rafts or players. They only push.
-- **Shoving pays**, by how far the raft moves.
+- **Shoving pays.** How was changed on 2026-12-28.
 - **Balls pass through players** and never knock them about.
 
 Decided on 2026-12-28:
 
-- **Shoving pays by weight as well as distance**, and about as much as damaging rafts does.
+- **Shoving pays a flat amount for each ball that hits**, with no limit on earning. This replaces pay by
+  weight and distance.
 
 ## The rule this changed
 
@@ -80,38 +81,30 @@ calculated, not measured.
 
 ## Earning
 
-**$0.04 × the raft's weight × the studs it moved**, for other players' rafts. So moving a raft of 168 by 5
-studs pays $34. Each launcher can earn up to **90% of its price** a round: $81, $153 and $270.
+**Each ball that hits another player's raft pays a flat amount**, at once:
 
-1. Distance is a straight line across the water, from where the raft was when the ball hit to where
-   it is 2 seconds after the last hit. Bobbing, tipping and spinning on the spot pay nothing.
-2. More hits by the same player within those 2 seconds count as one long shove. If someone else hits it,
-   the first player is paid up to there, and the rest is the second player's. That includes the
-   raft's owner, who gets nothing for it. Switching launchers also starts a new shove.
-3. Shoves under 1 stud pay nothing, as rocking alone can move a raft that much.
-4. The shooter's own raft pays nothing, and neither do pieces that have broken off a raft.
-5. Each ball counts once per raft, and not once it has slowed down. Otherwise a ball rolling on a
-   deck, or floating into a raft, would keep a shove going.
-6. Pay shows up in what the player earned that round, like the rest.
+| Launcher | A ball | Balls in a round | If every one hits | Price |
+| --- | ---: | ---: | ---: | ---: |
+| Beach Ball | $2 | 32 | $64 | $90 |
+| Dodgeball | $6 | 24 | $144 | $170 |
+| Bowling Ball | $24 | 12 | $288 | $300 |
 
-Why these amounts:
+1. **A ball pays once**, for the first raft it hits that pays. It can bounce, roll or hit other rafts as much as it
+   likes after that.
+2. The raft's weight and how far it moves don't matter.
+3. The shooter's own raft pays nothing, and neither do pieces that have broken off a raft. A ball that
+   hits one of those first can still pay for another raft.
+4. A ball that has slowed down pays nothing, or one floating into a raft would.
+5. Pay shows up in what the player earned that round, like the rest.
 
-- **It is worth about as much as shooting.** This is what one magazine pays, on average over six rafts
-  of 118 to 450 ([measured](design.md#what-a-magazine-pays)), next to what guns of about that price make in
-  the same time if every bullet hits:
+Why it works like this:
 
-  | Launcher | One magazine | Guns |
-  | --- | ---: | ---: |
-  | Beach Ball | $40 | $29 |
-  | Dodgeball | $34 | $37 |
-  | Bowling Ball | $56 | $67 |
-
-- **It can't be farmed.** A launcher always earns less than it costs, so two friends pushing each
-  other lose money on it. A test holds the limit to this.
-- **Dearer launchers can earn more**, as with guns. One limit for all of them held the Bowling Ball Launcher
-  to what the cheapest one can make.
-- **Any raft is worth shoving.** Light rafts move further and heavy ones weigh more. Heavy ones still pay
-  about twice as much, as the water slows them less.
+- **There is no limit on earning.** Until 2026-12-28 pay was by weight and distance, and it had to
+  stop at 90% of the launcher's price. Players saw their pay stop for no reason.
+- **Ammo keeps it from being farmed.** Even if every ball hits, a launcher pays less than it costs, so two friends
+  pushing each other lose money on it. `tests/money.luau` holds every price, pay and ammo count to this.
+- **It pays about as well as guns.** The [simulator](../balance-simulator/design.md) has the launchers earn back 43%, 51%
+  and 43% of their price in a round, against 50% for the middle weapon.
 
 ## To decide
 
@@ -124,6 +117,5 @@ Why these amounts:
 3. Swimmers still can't shove a raft along: the reason for the water's drag.
 4. 12 rafts and 40 balls hold 60 FPS on a PC, and stay playable on a phone.
 5. No ball, or its effect on a raft, is left over in the next round.
-6. A shove pays for the raft's weight and the distance it really moved, to within a stud, and never past the
-   launcher's limit.
+6. Every ball that hits another player's raft pays once, however often it touches rafts.
 7. No raft part or player loses health to a ball.

@@ -36,8 +36,8 @@ export type GunDef = {
 	id: string, -- name in ReplicatedStorage.Guns
 	name: string,
 	price: number,
-	damage: number, -- to one raft part, per pellet; 0 for ball launchers
-	pellets: number, -- per shot; 0 for ball launchers
+	damage: number, -- to one raft part, per pellet; 0 for ball launchers and harpoon guns
+	pellets: number, -- per shot; 0 for the same ones
 	cooldown: number, -- seconds between shots
 	cycles: number?, -- seconds after a shot until a gun worked by hand is; its clip's Eject marker
 	automatic: boolean, -- keeps shooting while the button is held
@@ -53,6 +53,8 @@ export type GunDef = {
 	locksOpen: boolean?, -- the slide or bolt stays back when empty: needs Early reload clips
 	casing: string?, -- what it throws out, from ReplicatedStorage.GunEffects.Casings
 	ball: BallDef?, -- what it launches, for guns that push rafts instead of hurting them
+	harpoon: HarpoonDef?, -- for guns that pull rafts instead; `range` is how long the line is
+	pay: number?, -- dollars for each ball that hits another player's raft, once however often it bounces, or each pull
 }
 
 -- A ball's mass comes from its size and density, and how hard it pushes from that and its speed.
@@ -62,6 +64,16 @@ export type BallDef = {
 	density: number, -- water is 1, so above that it sinks
 	bounce: number, -- 0 to 1
 	speed: number, -- studs per second
+}
+
+-- The first shot fires the harpoon and the next one pulls, with the same force whatever the raft
+-- weighs. The magazine has to be 1, as there is only one line.
+export type HarpoonDef = {
+	speed: number, -- studs per second
+	drop: number, -- studs per second it falls faster every second; 196 is like everything else
+	pull: number, -- force on the part it is stuck in; it takes 196 to lift a weight of 1
+	pullSeconds: number, -- how long the pull goes on; the length of its Pull clip
+	holdSeconds: number, -- until it comes loose if the player doesn't pull
 }
 
 -- These are the lengths of the gun's clips, so change both together.
@@ -252,16 +264,14 @@ local Money = {
 	PerRound = 500, -- for playing, paid before building so that nobody goes broke
 	PerSecond = 3, -- for each second alive in the flood
 	PerHealth = 0.15, -- for damage to other rafts; much higher and friends could farm each other's
-	PerShove = 0.04, -- for shoving other rafts: times the raft's weight, times the studs it moved
-	MinShove = 1, -- studs a shove has to move a raft to pay, as rocking alone can move it that much
-	MaxShoveShare = 0.9, -- of its price that a launcher can earn in one round; from 1, friends could farm it
 	Win = 250, -- for the last one alive
 	MaxSpend = 2000, -- in one round, however much they have
 }
 
 -- Cheapest first. The numbers and what they are for come from .kiro/specs/gun-stats: keep
 -- its tables in step. The more a gun costs, the more damage it does per second with its
--- reloads counted. The ball launchers come from .kiro/specs/ball-launchers.
+-- reloads counted. The ball launchers come from .kiro/specs/ball-launchers, and the harpoon gun
+-- from .kiro/specs/harpoon-gun.
 local Guns: { GunDef } = {
 	{
 		id = "M1911", name = "M1911", price = 60,
@@ -283,6 +293,7 @@ local Guns: { GunDef } = {
 		spread = 1, range = 0, kick = 4,
 		magazine = 8, spare = 24, equip = 0.7, reload = { time = 2.6, counts = 1.86 },
 		ball = { mesh = "BeachBall", size = 3, density = 0.3, bounce = 0.9, speed = 110 },
+		pay = 2,
 	},
 	{
 		id = "PumpShotgun", name = "Pump Shotgun", price = 140,
@@ -304,6 +315,7 @@ local Guns: { GunDef } = {
 		spread = 0.3, range = 0, kick = 6,
 		magazine = 6, spare = 18, equip = 0.7, reload = { time = 2.6, counts = 1.86 },
 		ball = { mesh = "Dodgeball", size = 2.2, density = 0.92, bounce = 0.8, speed = 120 },
+		pay = 6,
 	},
 	{
 		id = "SKS", name = "SKS", price = 180,
@@ -311,6 +323,14 @@ local Guns: { GunDef } = {
 		spread = 0.5, range = 400, kick = 4,
 		magazine = 10, spare = 70, equip = 0.5, reload = { time = 2.2, counts = 1.1 },
 		locksOpen = true, casing = "RifleCasing",
+	},
+	{
+		id = "HarpoonGun", name = "Harpoon Gun", price = 200,
+		damage = 0, pellets = 0, cooldown = 0.5, automatic = false,
+		spread = 0.2, range = 90, kick = 7,
+		magazine = 1, spare = 9, equip = 0.7, reload = { time = 2.4, counts = 2 },
+		harpoon = { speed = 180, drop = 40, pull = 8000, pullSeconds = 1, holdSeconds = 8 },
+		pay = 18,
 	},
 	{
 		id = "SemiShotgun", name = "Semi Shotgun", price = 220,
@@ -339,6 +359,7 @@ local Guns: { GunDef } = {
 		spread = 0.5, range = 0, kick = 11,
 		magazine = 3, spare = 9, equip = 0.7, reload = { time = 2.6, counts = 1.86 },
 		ball = { mesh = "BowlingBall", size = 2, density = 6.2, bounce = 0.05, speed = 100 },
+		pay = 24,
 	},
 	{
 		id = "RPK", name = "RPK", price = 340,
@@ -375,7 +396,7 @@ local Balls = {
 	Seconds = 8, -- until a ball vanishes
 	Max = 40, -- at once, from everyone; the oldest goes first
 	StartAhead = 3, -- studs from the shooter's eye to the back of a new ball
-	ShovedSeconds = 2, -- a raft slides more easily after a hit, and how far it goes is measured
+	ShovedSeconds = 2, -- a raft slides more easily for this long after a hit
 	ShovedDrag = 0.3, -- replaces DriftDrag for that long
 	TypicalRaft = 168, -- weight of the raft the shop describes a launcher's push with
 }

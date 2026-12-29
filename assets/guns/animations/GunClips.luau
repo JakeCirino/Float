@@ -873,6 +873,77 @@ local function ballLauncher(): Def
 	}
 end
 
+local function harpoonGun(): Def
+	-- The reel turns by quarters, as poses would take the short way around for more than half a turn.
+	-- Line runs off the top of it to the front, so it turns forward to let line out.
+	local function spin(from: number, to: number, quarters: number): { ClipBuilder.Key<ClipBuilder.Placement> }
+		local keys = {}
+		for i = 0, math.abs(quarters) do
+			local t = from + (to - from) * i / math.abs(quarters)
+			table.insert(keys, { t = t, to = turn(90 * i * math.sign(quarters), 0, 0), ease = "Linear" })
+		end
+		return keys :: any
+	end
+
+	-- The game hides the harpoon as it leaves.
+	local fire = new("Fire", 0.35)
+	fire.pieces.Reel = spin(0, 0.35, -8)
+	fire.gun = {
+		{ t = 0, to = REST, ease = "Out" },
+		{ t = 0.07, to = tilt(v(0, 0.04, 0.22), 4, 0, -2) },
+		{ t = 0.22, to = tilt(v(0, -0.02, -0.03), -1, 0, 0.5) },
+		{ t = 0.35, to = REST },
+	}
+
+	-- The line snaps tight and drags the muzzle down, and then the player heaves back.
+	local yank = new("Pull", 1)
+	yank.pieces.Reel = spin(0, 1, 16)
+	yank.gun = {
+		{ t = 0, to = REST, ease = "Out" },
+		{ t = 0.07, to = tilt(v(0, -0.03, -0.2), -4, 0, 0) },
+		{ t = 0.28, to = tilt(v(-0.03, 0.08, 0.35), 8, 2, 4) },
+		{ t = 0.75, to = tilt(v(-0.03, 0.06, 0.3), 6, 2, 3) },
+		{ t = 1, to = REST },
+	}
+
+	-- The hand puts the tail of a new harpoon in the muzzle ring, and then winds it in with the
+	-- crank, as the line is tied to it. The game shows the slack of the line once it is home.
+	local reload = new("Reload", 2.4)
+	local tail, crank = v(0, 0.72, -1.05), v(-0.665, 0.81, -0.615)
+	local ahead, inRing = move(0, 0, -2.55), move(0, 0, -1.9)
+	local up = tilt(v(-0.15, 0, 0.55), 10, 10, -10)
+	local pocket = { eye = POCKET, grab = tail }
+	reload.gun = {
+		{ t = 0, to = REST },
+		{ t = 0.4, to = up },
+		{ t = 0.98, to = up, ease = "Out" },
+		{ t = 1.06, to = up * tilt(v(0, 0, 0.05), 1.5, 0, 0) },
+		{ t = 1.25, to = up },
+		{ t = 1.94, to = up, ease = "Out" },
+		{ t = 2.02, to = up * tilt(v(0, 0, 0.08), 2, 0, 1) }, -- it clunks into the breech
+		{ t = 2.4, to = REST },
+	}
+	reload.left = { { t = 0 }, { t = 0.3, to = { eye = POCKET } } }
+	reload.pieces.Harpoon = { { t = 0, to = pocket, ease = "Hold" } }
+	carry(reload, "Harpoon", "left", tail, {
+		{ t = 0.4, to = pocket, ease = "Out" },
+		{ t = 0.85, to = ahead, ease = "InOut" },
+		{ t = 1.05, to = inRing, ease = "Hold" },
+	})
+	table.insert(reload.pieces.Harpoon, { t = 1.3, to = inRing, ease = "Linear" })
+	table.insert(reload.pieces.Harpoon, { t = 2, to = REST })
+	reload.left[#reload.left].ease = "InOut" -- the hand lets go, though the harpoon stays
+	carry(reload, "Reel", "left", crank, spin(1.3, 2, 8))
+	reload.left[#reload.left].ease = "InOut"
+	table.insert(reload.left, { t = 2.3 })
+	reload.marks = { HarpoonIn = 1.05, HarpoonHome = 2 }
+
+	return {
+		gun = { hold = v(0.95, -1.6, -1.45), points = { LineEye = v(-0.235, 0.78, -2.5) } },
+		clips = { fire, yank, reload, equip(0.7, true) },
+	}
+end
+
 local GunClips: { [string]: Def } = {
 	M1911 = pistol({
 		hold = v(0.45, -0.85, -2.1), cocked = { Hammer = 45 },
@@ -911,6 +982,7 @@ local GunClips: { [string]: Def } = {
 	BeachBallLauncher = ballLauncher(),
 	DodgeballLauncher = ballLauncher(),
 	BowlingBallLauncher = ballLauncher(),
+	HarpoonGun = harpoonGun(),
 }
 
 return GunClips

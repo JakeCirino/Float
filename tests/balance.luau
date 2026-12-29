@@ -5,7 +5,6 @@ local Assume = require("../balance/Assumptions")
 local Config = require("../src/shared/Config")
 local GunRules = require("../src/shared/GunRules")
 local Match = require("../balance/Match")
-local MoneyRules = require("../src/shared/MoneyRules")
 local Place = require("../balance/Place")
 local Raft = require("../balance/Raft")
 
@@ -69,8 +68,8 @@ for seed = 1, 20 do
 			local def = GunRules.getDef(id) :: Config.GunDef
 			assert(gun.shots <= def.magazine + def.spare, `{id} shot more than it has`)
 			assert(gun.hits <= gun.pellets and gun.damage <= gun.hits * def.damage)
-			if def.ball then
-				assert(gun.damage == 0 and gun.pay <= MoneyRules.maxShovePay(def.price) + 1e-6, `{id} earned too much`)
+			if GunRules.isShover(def) then
+				assert(gun.damage == 0 and gun.pay <= gun.hits * (def.pay or 0) + 1e-6, `{id} should pay by the hit`)
 				assert(math.abs(gun.pay - pay.Shove) < 1e-6)
 			else
 				assert(math.abs(gun.pay - gun.damage * Config.Money.PerHealth) < 1e-6, `{id} should pay by damage`)
@@ -83,7 +82,7 @@ end
 -- One magazine of each launcher at 25 studs, on average over the six rafts it was measured on. See
 -- .kiro/specs/ball-launchers/design.md.
 local measuredPay = { BeachBallLauncher = 40, DodgeballLauncher = 34, BowlingBallLauncher = 56 }
-local perShove = 0.04 -- when it was measured
+local perShove = 0.04 -- times weight times studs, which is what shoves paid when it was measured
 local rooms, wallsX, wallsZ, spares = Place.Rooms, Place.WallsX, Place.WallsZ, {}
 Place.Rooms, Place.WallsX, Place.WallsZ = { { 0, 0 }, { 25, 0 } }, { 1e4 }, { 1e4 }
 local flood, knockedOff = table.clone(Config.Round), Assume.KnockedOff
@@ -97,12 +96,36 @@ for id, expected in measuredPay do
 	for _, name in { "Spa Day", "Dumpster Fire", "Out of Office", "Main Stage", "Cargo Cult", "Dock Fortress" } do
 		for seed = 1, 20 do
 			local shooter = { skill = steady, plan = plans["Couch Surfer"], guns = { def } }
-			total += Match.run({ shooter, { skill = steady, plan = plans[name], guns = {} } }, seed)[1].pay.Shove
+			total += Match.run({ shooter, { skill = steady, plan = plans[name], guns = {} } }, seed)[1].guns[id].moved
 			count += 1
 		end
 	end
-	local pay = total / count / Config.Money.PerShove * perShove
-	assert(math.abs(pay / expected - 1) < 0.35, `a magazine of {def.name} pays {pay}, but {expected} was measured`)
+	local pay = total / count * perShove
+	assert(math.abs(pay / expected - 1) < 0.35, `a magazine of {def.name} would have paid {pay}, but {expected} was measured`)
+end
+
+-- One pull of the harpoon gun: weight of the raft, and studs it moved. See
+-- .kiro/specs/harpoon-gun/design.md. Some rafts have fewer parts here than in the place, so only
+-- those of about the same weight are compared.
+local pulled = { ["Spa Day"] = { 118, 13.3 }, ["Couch Surfer"] = { 127, 11.5 }, ["Dumpster Fire"] = { 168, 10.5 }, ["Cargo Cult"] = { 427, 5.4 }, ["Dock Fortress"] = { 450, 5.8 } }
+local harpoonGun = GunRules.getDef("HarpoonGun") :: Config.GunDef
+spares[harpoonGun], harpoonGun.spare = harpoonGun.spare, 0
+if harpoonGun.harpoon.pull == 8000 and harpoonGun.harpoon.pullSeconds == 1 then -- as when it was measured
+	for name, measured in pulled do
+		local weight, studs = Raft.create(plans[name], 0, 0, 0).pieces[1].mass, measured[2]
+		if math.abs(weight / measured[1] - 1) > 0.1 then
+			continue
+		end
+		local shooter = { skill = steady, plan = plans["Bathroom Break"], guns = { harpoonGun } }
+		local total, hits = 0, 0
+		for seed = 1, 20 do
+			local result = Match.run({ shooter, { skill = steady, plan = plans[name], guns = {} } }, seed)[1]
+			total += result.guns.HarpoonGun.moved
+			hits += result.guns.HarpoonGun.hits
+		end
+		local moved = total / hits / weight
+		assert(math.abs(moved / studs - 1) < 0.35, `a pull moves {name} by {moved} studs, but {studs} was measured`)
+	end
 end
 for def, spare in spares do
 	def.spare = spare

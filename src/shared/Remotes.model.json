@@ -11,6 +11,8 @@
     { "Name": "StopReload", "ClassName": "RemoteEvent" },
     { "Name": "SyncGun", "ClassName": "RemoteEvent" },
     { "Name": "ShotFired", "ClassName": "UnreliableRemoteEvent" },
+    { "Name": "PullHarpoon", "ClassName": "RemoteEvent" },
+    { "Name": "HarpoonMoved", "ClassName": "RemoteEvent" },
     { "Name": "BallHit", "ClassName": "UnreliableRemoteEvent" },
     { "Name": "Paid", "ClassName": "RemoteEvent" }
   ]

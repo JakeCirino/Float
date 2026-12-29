@@ -11,8 +11,8 @@
 -- When a shot is turned down, SyncGun tells that machine what the gun is really doing.
 --
 -- Bullets are instant and only take health: they never push what they hit. They go
--- straight through players: weapons only affect rafts. Ball launchers are guns too, but
--- what they shoot is up to Balls.
+-- straight through players: weapons only affect rafts. Ball launchers and harpoon guns are guns
+-- too, but what they shoot is up to Balls and Harpoons.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +21,7 @@ local Balls = require(script.Parent.Balls)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GunRules = require(ReplicatedStorage.Shared.GunRules)
 local GunState = require(ReplicatedStorage.Shared.GunState)
+local Harpoons = require(script.Parent.Harpoons)
 local RaftBuilder = require(script.Parent.RaftBuilder)
 local RaftDamage = require(script.Parent.RaftDamage)
 local Wallet = require(script.Parent.Wallet)
@@ -99,6 +100,9 @@ local function give(player: Player)
 		tool.ToolTip = def.name
 		tool.Equipped:Connect(function()
 			GunState.draw(gun, os.clock())
+			if def.harpoon then
+				Harpoons.showLoaded(tool, gun)
+			end
 		end)
 		tool.Unequipped:Connect(function()
 			GunState.putAway(gun, os.clock())
@@ -159,6 +163,19 @@ local function windUp(player: Player)
 	end
 end
 
+-- Shots go through players.
+local function createParams(): RaycastParams
+	local ignored: { Instance } = {}
+	for _, player in Players:GetPlayers() do
+		table.insert(ignored, player.Character :: Instance)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignored
+	params.IgnoreWater = true -- floats are mostly under it
+	return params
+end
+
 -- The arguments come from the client, so nothing about them can be assumed.
 local function shoot(player: Player, origin: unknown, direction: unknown)
 	local gun, tool, head = getHeldGun(player)
@@ -179,16 +196,12 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 		Balls.launch(player, def, origin, stray(aim, def.spread))
 		remotes.ShotFired:FireAllClients(player, def.id, {}, {}, {}) -- for the flash and sound
 		return
+	elseif def.harpoon then
+		Harpoons.launch(player, tool, gun, origin, stray(aim, def.spread))
+		remotes.ShotFired:FireAllClients(player, def.id, {}, {}, {})
+		return
 	end
-
-	local characters = {}
-	for _, other in Players:GetPlayers() do
-		table.insert(characters, other.Character)
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = characters
-	params.IgnoreWater = true -- floats are mostly under it
+	local params = createParams()
 
 	-- Separate lists instead of one table per pellet, because ShotFired can only carry
 	-- 1000 bytes.
@@ -226,6 +239,13 @@ local function shoot(player: Player, origin: unknown, direction: unknown)
 	remotes.ShotFired:FireAllClients(player, def.id, ends, normals, results)
 end
 
+local function pullHarpoon(player: Player)
+	local gun, tool = getHeldGun(player)
+	if gun and tool and not Harpoons.pull(player, gun) then
+		sync(player, tool, gun)
+	end
+end
+
 local function reload(player: Player)
 	local gun, tool = getHeldGun(player)
 	if gun and tool and not GunState.startReload(gun, os.clock()) then
@@ -242,9 +262,11 @@ local function stopReload(player: Player, rounds: unknown)
 end
 
 function Guns.start()
+	Harpoons.start(createParams)
 	remotes.ToggleGun.OnServerInvoke = toggle
 	remotes.WindUp.OnServerEvent:Connect(windUp)
 	remotes.Shoot.OnServerEvent:Connect(shoot)
+	remotes.PullHarpoon.OnServerEvent:Connect(pullHarpoon)
 	remotes.Reload.OnServerEvent:Connect(reload)
 	remotes.StopReload.OnServerEvent:Connect(stopReload)
 

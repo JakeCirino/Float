@@ -25,6 +25,7 @@ local scoped = false
 local hits = 0
 local ammoLabels = { ammoGui.Ammo, shootGui.Ammo }
 local ammoColor = ammoGui.Ammo.TextColor3 :: Color3
+local shootText = shootGui.Shoot.Text :: string
 
 local GunGui = {}
 
@@ -66,6 +67,17 @@ function GunGui.setAmmo(loaded: number, spare: number)
 	for _, label in ammoLabels do
 		label.Text = `{loaded} / {spare}`
 		label.TextColor3 = if loaded == 0 then EMPTY_COLOR else ammoColor
+	end
+end
+
+-- Whether shooting now pulls with a harpoon. Call it after setAmmo, as it takes the count's place.
+function GunGui.setPulls(pulls: boolean)
+	shootGui.Shoot.Text = if pulls then "Pull" else shootText
+	if pulls then
+		for _, label in ammoLabels do
+			label.Text = "Shoot again to pull"
+			label.TextColor3 = ammoColor
+		end
 	end
 end
 

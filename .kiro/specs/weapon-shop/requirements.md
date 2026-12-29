@@ -9,7 +9,8 @@ amounts are a starting point, not playtested yet.
 Decided on 2026-12-26:
 
 - **Money is earned** by surviving, winning, damaging rafts and, since the
-  [ball launchers](../ball-launchers/requirements.md), shoving them. It carries over between rounds
+  [ball launchers](../ball-launchers/requirements.md) and the
+  [harpoon gun](../harpoon-gun/design.md), moving them. It carries over between rounds
   and is saved when players leave.
 - **Guns are bought in a tab of the build panel**, during the build phase.
 - **One of each gun.** Choosing a gun you own sells it back for full price while you are still
@@ -56,7 +57,8 @@ It has to work with a mouse, a gamepad and touch, on a phone held either way.
 | Playing a round | $500 | Build phase starts |
 | Surviving | $3 per second | While alive in the flood, up to $180 |
 | Damage to other players' rafts | $0.15 per health removed | On each hit |
-| Shoving other players' rafts | $0.04 × weight × studs, up to 90% of the launcher's price a round | 2 seconds after the last hit |
+| Shoving other players' rafts | $2, $6 or $24 for each ball that hits, by launcher | On its first hit |
+| Pulling other players' rafts | $18 for each harpoon | When the player pulls |
 | Winning | $250 | Last one alive, with at least two players |
 
 - A player can spend at most **$2000** in one round, on parts and guns together. Selling or
@@ -88,11 +90,12 @@ Why these amounts:
   enough for a raft and a pistol.
 - **Winning is worth less than double.** Winners get ahead, but not out of reach.
 - **The spending limit** keeps regulars from outspending new players by more than 2.5 times,
-  however much they have saved. All 15 weapons cost $3675, so nobody can own them all.
+  however much they have saved. All 16 weapons cost $3875, so nobody can own them all.
 - **Damage can't be farmed.** At $0.15, destroying a part always pays less than it cost, so two
   friends can't make money by shooting each other's rafts. The Toilet is the closest, at $13.50
   for a $15 part. A test should hold every part to this.
-- **Shoving can't be farmed** either: a launcher earns at most 90% of its price.
+- **Shoving can't be farmed** either, without any limit on earning: all the ammo of a launcher or harpoon gun
+  pays less than the weapon costs. The same test checks it.
 
 ## Saving
 

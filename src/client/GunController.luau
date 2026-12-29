@@ -15,6 +15,7 @@ local GunEffects = require(script.Parent:WaitForChild("GunEffects"))
 local GunGui = require(script.Parent:WaitForChild("GunGui"))
 local GunRules = require(shared:WaitForChild("GunRules"))
 local GunState = require(shared:WaitForChild("GunState"))
+local HarpoonController = require(script.Parent:WaitForChild("HarpoonController"))
 local Scope = require(script.Parent:WaitForChild("Scope"))
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel"))
 
@@ -97,7 +98,7 @@ local function findHandle(shooter: Player): BasePart?
 	return tool and tool:FindFirstChild("Handle") :: BasePart?
 end
 
--- The air that comes out of a ball launcher.
+-- The air that comes out of a ball launcher or a harpoon gun.
 local function puff(handle: any)
 	local muzzle: Vector3 = handle.Muzzle.WorldPosition
 	GunEffects.burst("Puff", muzzle, (muzzle - handle.Position).Unit, true)
@@ -114,7 +115,7 @@ local function showShot(
 	local muzzle: Vector3? = handle and handle.Muzzle.WorldPosition
 	if handle and shooter ~= player then
 		GunEffects.fire(handle)
-		if def.ball then
+		if GunRules.isShover(def) then
 			puff(handle)
 		end
 	end
@@ -142,12 +143,24 @@ local function fire(gun: GunState.Gun, handle: BasePart)
 	local def = gun.def
 	local look = workspace.CurrentCamera.CFrame
 	remotes.Shoot:FireServer(look.Position, look.LookVector)
-	if def.ball then
+	if GunRules.isShover(def) then
 		puff(handle)
+	end
+	if def.harpoon then
+		HarpoonController.shoot(def, look.Position, look.LookVector)
 	end
 	GunEffects.fire(handle)
 	Viewmodel.kick(def.kick)
 	Scope.kick(def.kick)
+end
+
+-- Yanks the raft that the player's harpoon is stuck in.
+local function pull(gun: GunState.Gun, now: number)
+	if HarpoonController.isStuck() and GunState.pull(gun, now) then
+		remotes.PullHarpoon:FireServer()
+		HarpoonController.pull()
+		Viewmodel.kick(-gun.def.kick / 2) -- the line tugs at the gun
+	end
 end
 
 local function pose(gun: GunState.Gun, handle: BasePart, now: number)
@@ -167,6 +180,11 @@ local function pose(gun: GunState.Gun, handle: BasePart, now: number)
 			elapsed = math.min(elapsed, ejects)
 		end
 	end
+	if gun.def.harpoon then
+		-- The hand brings the next one from out of view. The slack is only there once it is loaded.
+		Viewmodel.showPiece("Harpoon", gun.loaded > 0 or clip == "Reload")
+		Viewmodel.showPiece("Line", gun.loaded > 0)
+	end
 	local slowing = GunState.getSpinDown(gun, now)
 	Viewmodel.pose(clip, elapsed, if slowing then "SpinDown" else nil, slowing)
 end
@@ -180,6 +198,13 @@ end
 
 function GunController.start()
 	GunGui.start()
+	HarpoonController.start(findHandle, function()
+		GunGui.showHit(Result.Damaged)
+	end, function()
+		for _, gun in guns do
+			GunState.recover(gun, os.clock())
+		end
+	end)
 	local gunContext = createContext("GunContext")
 	local shootAction = addAction(gunContext, "Shoot", { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 }, GunGui.shootButton)
 	local reloadAction = addAction(gunContext, "Reload", { Enum.KeyCode.R, Enum.KeyCode.ButtonX }, GunGui.reloadButton)
@@ -267,6 +292,8 @@ function GunController.start()
 		local wantsShot = tapped or (gun.def.automatic and holding)
 		if wantsShot and GunState.shoot(gun, now, 0) then
 			fire(gun, handle)
+		elseif tapped and gun.out then
+			pull(gun, now)
 		elseif tapped then
 			local rounds = GunState.stopReload(gun, now)
 			if rounds then
@@ -279,6 +306,7 @@ function GunController.start()
 		setScope(gun.def.zoom, aiming and GunState.canScope(gun, now), dt)
 		GunGui.setSpins(gun.def.windUp ~= nil)
 		GunGui.setAmmo(gun.loaded, gun.spare)
+		GunGui.setPulls(gun.out == true and HarpoonController.isStuck())
 	end)
 
 	remotes.ShotFired.OnClientEvent:Connect(showShot)
@@ -286,6 +314,9 @@ function GunController.start()
 		local gun = tool and guns[tool]
 		if gun then
 			GunState.apply(gun, packed, os.clock())
+			if gun.def.harpoon and not gun.out then
+				HarpoonController.remove()
+			end
 		end
 	end)
 end

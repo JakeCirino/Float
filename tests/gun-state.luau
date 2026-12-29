@@ -130,6 +130,28 @@ GunState.advance(gun, 5)
 assert(gun.loaded == 2 and gun.spare == 7)
 assert(GunState.startReload(gun, 5) and GunState.getClip(gun, 5) == "EarlyReloadStart")
 
+-- A harpoon has to come back before the next one is loaded.
+local harpoons = table.clone(base)
+harpoons.magazine, harpoons.spare = 1, 2
+harpoons.harpoon = { speed = 1, drop = 0, pull = 1, pullSeconds = 0.6, holdSeconds = 8 }
+gun = drawn(harpoons)
+assert(not GunState.pull(gun, 1) and not GunState.recover(gun, 1), "there is nothing to bring back yet")
+assert(GunState.shoot(gun, 1, 0) and gun.out and not gun.reload, "it shouldn't reload while its harpoon is out")
+assert(not GunState.startReload(gun, 5) and not GunState.shoot(gun, 5, 0))
+assert(GunState.getClip(gun, 5) == "Fire" and GunState.pack(gun, 5).out)
+assert(GunState.pull(gun, 6) and not gun.out and not GunState.pull(gun, 6), "it should pull once")
+assert(GunState.getClip(gun, 6.3) == "Pull" and GunState.getClip(gun, 6.7) == "Reload")
+assert(near(gun.readyAt, 6 + 0.6 + 2), "the reload should wait for the pull")
+assert(GunState.shoot(gun, 9, 0) and GunState.recover(gun, 10) and gun.reload and near(gun.readyAt, 12))
+assert(GunState.shoot(gun, 12, 0) and gun.spare == 0 and GunState.pull(gun, 13))
+assert(gun.reload == nil and GunState.getClip(gun, 13.1) == "Pull", "it should pull with its last harpoon too")
+gun = drawn(harpoons)
+assert(GunState.shoot(gun, 1, 0))
+GunState.putAway(gun, 2)
+assert(not gun.out, "putting it away should cut the line")
+GunState.draw(gun, 3)
+assert(gun.reload and not GunState.pull(gun, 3.5))
+
 -- The server goes along with a player who is a round off, but no further.
 for _, check in { { 1, 1 }, { 2, 2 }, { 0, 1 }, { -5, 1 }, { 1000, 2 } } do
 	gun = drawn(shellsDef)

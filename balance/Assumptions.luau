@@ -42,4 +42,9 @@ return {
 	-- magazine pays what was measured in .kiro/specs/ball-launchers/design.md: tests/balance.luau
 	-- compares them.
 	ShovePower = 0.1,
+
+	-- The same for the force of a harpoon's pull. Set so that rafts move as far as was measured in
+	-- .kiro/specs/harpoon-gun/design.md: tests/balance.luau compares them.
+	PullPower = 0.4,
+	PullSeconds = 0.4, -- from when a harpoon is stuck until the player pulls; guess
 }

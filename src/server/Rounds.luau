@@ -13,9 +13,9 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Balls = require(script.Parent.Balls)
 local Flood = require(script.Parent.Flood)
+local Harpoons = require(script.Parent.Harpoons)
 local RaftBuilder = require(script.Parent.RaftBuilder)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
-local Shoves = require(script.Parent.Shoves)
 local Wallet = require(script.Parent.Wallet)
 
 local state = ReplicatedStorage.Shared.RoundState
@@ -187,7 +187,6 @@ local function runFlood(alive: { [Player]: true }): string
 		end
 		sinceCheck = 0
 	end
-	Shoves.finish()
 	local winner = next(alive)
 	if winner and RoundRules.isWon(started, #getNames()) then
 		Wallet.earn(winner, Config.Money.Win)
@@ -197,6 +196,7 @@ end
 
 local function cleanUp(rooms: Rooms, alive: { [Player]: true })
 	Balls.clear()
+	Harpoons.clear()
 	for player in rooms do
 		RaftBuilder.reset(player)
 		player:SetAttribute("InRound", nil)
@@ -221,17 +221,12 @@ local function runPractice()
 			raft:SetAttribute("OwnerId", 0) -- nobody's, but hitting rafts without an owner pays nothing
 		end
 	end
-	local elapsed = 0
 	while true do
-		elapsed += task.wait(1)
+		task.wait(1)
 		for _, player in Players:GetPlayers() do
 			if getLivingHumanoid(player) then
 				Wallet.earn(player, Config.Money.PerSecond, "Survival")
 			end
-		end
-		if elapsed >= Config.Round.FloodSeconds then
-			elapsed = 0
-			Shoves.finish() -- or shoving would stop paying for good at MoneyRules.maxShovePay
 		end
 	end
 end
