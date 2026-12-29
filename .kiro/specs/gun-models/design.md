@@ -10,6 +10,9 @@ clips, all published, and the game uses them. See
 The `BallLauncher` came later, and the counts here leave it out. It was uploaded on 2026-12-26 and stands
 in `Workspace.PropShowcase.Guns.Launchers`, once for each label. It isn't rigged or animated yet.
 
+The `HarpoonGun` came later too, and isn't counted either. It was modeled on 2026-12-28 and passes the
+file checks. It isn't uploaded, rigged or animated yet, and what it does in the game isn't decided.
+
 **42 meshes:** 35 gun pieces and 7 extras. The RPK's bolt has its own file, but it is the
 same mesh as the AK47's, so only one of them needs uploading. Prices, damage and ammo
 counts are in [gun-stats](../gun-stats/requirements.md).
@@ -66,6 +69,12 @@ One model for all three [ball launchers](../ball-launchers/design.md#models).
 | Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
 | `BallLauncher` | 1.36 × 2 × 4.6 | 1.36 × 4.6 × 2 | 4000 | 6000 | 4 | 5 | Black, Gray, Steel, Sand, Brown, Cream, Tan, Olive, White, Red, Yellow | Wide tiled barrel with a fluted mouth and a plunger in it, steel collar, ribbed drum, twin gas canisters, control box with loose wires and a label panel, hazard-striped butt plate, raked foregrip |
+
+### Harpoon guns (1)
+
+| Gun | Size in Studio (X × Y × Z) | Size in Blender (X × Y × Z) | Target tris | Max tris | Pieces | Batch | Swatches | Must show |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `HarpoonGun` | 1.1 × 1.4 × 5.5 | 1.1 × 5.5 × 1.4 | 3200 | 4800 | 4 | 6 | Black, Gray, Steel, Mustard, Brown, Tan, Sand, Yellow, Red, White | Barbed steel harpoon lying in an open cradle, rope reel with a crank on the left, line from the reel to the harpoon, brass-banded breech with a pressure gauge, wood forend, yellow gas tank as the stock |
 
 Batch 1 is the pilot. Its three guns cover the three main kinds of reload: magazine from
 the grip, one shell at a time, and a magazine that rocks in.
@@ -133,6 +142,10 @@ full stroke, in studs, as modeled.
 | | `Barrel` | 850 | Back 0.18 with every shot | Its center |
 | | `Plunger` | 100 | Forward 0.45 with every shot, throwing the ball out | Its center |
 | | `Magazine` | 350 | Both gas canisters as one piece, straight up 1 | Its center |
+| Harpoon Gun | `Body` | 2000 | – | Grip |
+| | `Harpoon` | 350 | Forward 2.4, out through the muzzle ring | Its center |
+| | `Line` | 150 | Forward 2.4 with the harpoon, when loading | Its center |
+| | `Reel` | 700 | Turns around its axle, any amount | On the axle |
 
 Triggers don't move, since the block hands cover them. Bipods stay folded.
 
@@ -386,6 +399,7 @@ moving pieces uncover. Guns average 2,275 triangles, so 12 held guns are about 2
 | M240 | 3498 | Open the cover at least 30° before the belt moves, then lift the belt left and up before it goes down. Casings drop out of the bottom |
 | Minigun | 4130 | Notes below |
 | Ball Launcher | 5994 | The heaviest, for its size and detail. Notes below |
+| Harpoon Gun | 4232 | Notes below |
 
 Minigun, in Studio axes:
 
@@ -426,6 +440,20 @@ Ball Launcher, in Studio axes:
   0.17 short of the mouth, or level with it when the barrel is all the way back.
 - The bore is 0.9 wide at its narrowest, so a ball shown inside has to be smaller than that.
 - `Eject` is a vent on the right of the main tank. It throws no casings, but could puff gas.
+
+Harpoon Gun, in Studio axes:
+
+- **Hold it low and close**, about (0.95, -1.6, -1.45) from the camera, as with the Ball Launcher. The harpoon,
+  the reel and the gauge are then in view, and the gas tank is not. At the other guns' distance the tank fills
+  the screen. Only checked in Blender, with straight stand-in arms.
+- `Harpoon` works alone as the projectile: its tip is at the front, and the line ties to the eye on its left.
+- `Line` is only the slack between the muzzle's eye and the harpoon. Hide it along with `Harpoon` after a shot, and
+  draw the line in flight from the muzzle's eye, (-0.235, 0.78, -2.5) from `Handle`, to the harpoon. The
+  stretch from the reel to that eye is part of `Body`, so it stays.
+- `Harpoon` and `Line` have to move together. They touch at the knot, and `Line` starts inside the
+  muzzle's eye. Nothing else passes through anything, at rest or along its travel.
+- `Reel` turns around X only, at any angle, with its crank.
+- `Eject` is a vent on the right of the breech. It throws no casings, but could puff gas.
 
 SKS clip, relative to `Handle` in Studio axes, with the bolt back: `SksClip` at
 (0, 0.665, -0.755), `SksClipRounds` at (0, 0.665, -0.93), sliding down to (0, 0.022, -0.93).
