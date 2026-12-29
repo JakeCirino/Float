@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local GunRules = require(ReplicatedStorage.Shared.GunRules)
 local GunState = require(ReplicatedStorage.Shared.GunState)
 local RaftDamage = require(script.Parent.RaftDamage)
 local Shoves = require(script.Parent.Shoves)
@@ -166,7 +167,7 @@ function Harpoons.pull(player: Player, gun: GunState.Gun): boolean
 	anchor.WorldPosition = head.Position
 	harpoon.anchor = anchor
 	local force = Instance.new("LineForce")
-	force.Magnitude = harpoon.def.pull
+	force.Magnitude = GunRules.pullForce(harpoon.def, part.AssemblyMass)
 	force.ApplyAtCenterOfMass = false
 	force.ReactionForceEnabled = false
 	force.Attachment0 = spot

@@ -133,7 +133,7 @@ assert(GunState.startReload(gun, 5) and GunState.getClip(gun, 5) == "EarlyReload
 -- A harpoon has to come back before the next one is loaded.
 local harpoons = table.clone(base)
 harpoons.magazine, harpoons.spare = 1, 2
-harpoons.harpoon = { speed = 1, drop = 0, pull = 1, pullSeconds = 0.6, holdSeconds = 8 }
+harpoons.harpoon = { speed = 1, drop = 0, pull = 1, limit = 1, pullSeconds = 0.6, holdSeconds = 8 }
 gun = drawn(harpoons)
 assert(not GunState.pull(gun, 1) and not GunState.recover(gun, 1), "there is nothing to bring back yet")
 assert(GunState.shoot(gun, 1, 0) and gun.out and not gun.reload, "it shouldn't reload while its harpoon is out")

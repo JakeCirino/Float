@@ -25,6 +25,8 @@ for i, def in Config.Guns do
 		local flight = def.range / harpoon.speed
 		assert(harpoon.drop * flight ^ 2 / 2 < 6, `{def.id}'s harpoon should land near the crosshair`)
 		assert(GunRules.pullSpeed(harpoon, 100) > GunRules.pullSpeed(harpoon, 400), "light rafts should be pulled harder")
+		assert(GunRules.pullForce(harpoon, 200) == harpoon.pull, `{def.id} should pull most rafts with all its force`)
+		assert(GunRules.pullSpeed(harpoon, 25) <= harpoon.limit * harpoon.pullSeconds, `{def.id} shouldn't fling the lightest rafts`)
 	else
 		table.insert(shooters, def)
 		assert(def.damage > 0 and def.range > 0, `{def.id} should be able to hurt something`)

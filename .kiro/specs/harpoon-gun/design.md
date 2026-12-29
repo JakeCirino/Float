@@ -17,8 +17,9 @@ Decided on 2026-12-28:
    else's raft that it hits. Anything else, the shooter's own raft included, and it comes back.
 3. The next shot pulls for 1 second, toward where the shooter is at that moment. Then the next
    harpoon is loaded, which takes 2.4 seconds. There are 10 in all.
-4. The pull has the same force on every raft, so light ones come further. As it pulls at the
-   spot that was hit, a raft hit off center also turns.
+4. The pull has the same force on every raft that weighs 100 or more, so lighter ones come further. Below
+   that, `limit` weakens it to match the weight, so they are pulled like a raft of 100 and not flung. As it
+   pulls at the spot that was hit, a raft hit off center also turns.
 5. The harpoon comes loose after 8 seconds without a pull, if the part is destroyed, if the raft gets
    more than 15% past the line's length, or if the shooter puts the gun away or dies.
 6. A pull ends early 6 studs from the shooter, so it doesn't drag a raft past them.
@@ -61,6 +62,20 @@ One pull each in the test pool on 2026-12-28: one player, no added lag, `pull = 
 
 Studs and studs per second. None of them rose by more than 0.5 studs, and nearly all of the movement was
 toward the shooter. At 7000 for 0.6 seconds, Dumpster Fire only moved 6.3.
+
+That was before `limit`, which was added the same day because light rafts were thrown around too much. One
+pull each, without it and with `limit = 80`:
+
+| Raft, weight | Distance | Moved | Top speed | Most it leaned |
+| --- | ---: | ---: | ---: | ---: |
+| Spring Break, 24 | 66 | 37.7 → 14.4 | 46 → 13 | 8° → 5° |
+| Last Resort, 31 | 39 | 26.2 → 12.8 | 28 → 12 | 161° → 13° |
+| Old Salt, 46 | 63 | 21.0 → 12.7 | 21 → 13 | 110° → 111° |
+| Bathroom Break, 66 | 22 | 8.1 → 9.3 | 21 → 15 | 9° → 8° |
+| Up the Creek, 68 | 34 | 13.0 → 13.0 | 17 → 15 | 9° → 13° |
+
+Spa Day, Couch Surfer and Dumpster Fire are over 100, so it doesn't change them. Old Salt floats on two round
+buoys, and rolls over either way.
 
 ## Not tested yet
 

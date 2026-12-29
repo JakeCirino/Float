@@ -365,7 +365,7 @@ function Match.run(entrants: { Entrant }, seed: number): { Result }
 			startShove(bot, def, raft, body)
 			local toward = vector.create(origin.x - body.place.x, 0, origin.z - body.place.z)
 			owners[raft].pull = {
-				force = vector.normalize(toward) * (harpoon.pull * Assume.PullPower),
+				force = vector.normalize(toward) * (GunRules.pullForce(harpoon, body.mass) * Assume.PullPower),
 				endsAt = now + harpoon.pullSeconds,
 			}
 		end

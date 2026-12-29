@@ -63,9 +63,14 @@ function GunRules.push(ball: Config.BallDef, raftWeight: number): number
 	return (1 + (ball.bounce + RAFT_BOUNCE) / 2) * mass * ball.speed / (mass + raftWeight)
 end
 
+-- How hard a harpoon pulls on a raft of this weight.
+function GunRules.pullForce(harpoon: Config.HarpoonDef, raftWeight: number): number
+	return math.min(harpoon.pull, harpoon.limit * raftWeight)
+end
+
 -- Studs per second that a harpoon's pull would give a raft of this weight without any water.
 function GunRules.pullSpeed(harpoon: Config.HarpoonDef, raftWeight: number): number
-	return harpoon.pull * harpoon.pullSeconds / raftWeight
+	return GunRules.pullForce(harpoon, raftWeight) * harpoon.pullSeconds / raftWeight
 end
 
 return GunRules

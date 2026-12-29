@@ -67,11 +67,13 @@ export type BallDef = {
 }
 
 -- The first shot fires the harpoon and the next one pulls, with the same force whatever the raft
--- weighs. The magazine has to be 1, as there is only one line.
+-- weighs, unless it is so light that `limit` holds it back. The magazine has to be 1, as there is
+-- only one line.
 export type HarpoonDef = {
 	speed: number, -- studs per second
 	drop: number, -- studs per second it falls faster every second; 196 is like everything else
 	pull: number, -- force on the part it is stuck in; it takes 196 to lift a weight of 1
+	limit: number, -- studs per second it speeds a raft up by every second at most, or light ones would fly
 	pullSeconds: number, -- how long the pull goes on; the length of its Pull clip
 	holdSeconds: number, -- until it comes loose if the player doesn't pull
 }
@@ -329,7 +331,7 @@ local Guns: { GunDef } = {
 		damage = 0, pellets = 0, cooldown = 0.5, automatic = false,
 		spread = 0.2, range = 90, kick = 7,
 		magazine = 1, spare = 9, equip = 0.7, reload = { time = 2.4, counts = 2 },
-		harpoon = { speed = 180, drop = 40, pull = 8000, pullSeconds = 1, holdSeconds = 8 },
+		harpoon = { speed = 180, drop = 40, pull = 8000, limit = 80, pullSeconds = 1, holdSeconds = 8 },
 		pay = 18,
 	},
 	{
