@@ -8,8 +8,9 @@ wins. Players can also buy weapons to sink each other's rafts.
 
 A round has two phases:
 
-1. **Build** (20 seconds): up to 12 players are in separate rooms. They spend money on raft parts and
-   weapons, and assemble a raft before the water arrives.
+1. **Build** (20 seconds): up to 16 players are in separate rooms. They spend money on raft parts and
+   weapons, and assemble a raft before the water arrives. Building is private: nobody can see
+   anyone else's raft until the flood.
 2. **Flood**: players start on top of their raft, in first person. The water rises over the walls of
    the rooms, so all the rafts float out onto the same water. Players have to stay
    alive while attacking everyone else's rafts. Last one alive wins, or the round
@@ -92,9 +93,14 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
   `Config.luau`.
 - `vendor/` is third-party code, copied in unchanged. Don't edit it.
 - `Workspace.PropShowcase` displays every uploaded model.
-- The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
-  `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and
-  walls tagged `ArenaWall` fade when they block the build camera.
+- The arena is `Workspace.Arena` in the place. It is only an example: there will be many, of different shapes
+  and sizes. Code must work in any of them, so never move or resize an arena's parts during the game, and don't
+  put a map's measurements or part names in code. All an arena needs is:
+  - a part tagged `BuildArea` for each player, as wide as `MaxRaftSize`, with a few studs of floor around it
+  - `WaterVolume`, the space that floods (keep it on the 4-stud terrain grid)
+  - walls between the build areas that are low enough for rafts to float over once it is full
+- `BuildCamera.luau` looks for walls around the build area and keeps the camera inside them.
+  `RaftPrivacy.luau` hides everyone else's raft until the flood, whatever the walls are like.
 - Files in `src/` are the source of truth for code. Never put scripts in
   `float.rbxl`: it is a binary, so they can't be diffed or reviewed.
 - `Main.server.luau` and `Main.client.luau` are entry points. Keep them small and

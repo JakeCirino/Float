@@ -37,7 +37,7 @@ end
 
 local function byPlayers(options: Report.Options): Report.Table
 	local rows = {}
-	for _, players in { 2, 4, 8, 12 } do
+	for _, players in { 2, 4, 8, 12, 16 } do
 		local survival, damage, shove, win = Report.mean(), Report.mean(), Report.mean(), Report.mean()
 		local survived, minutes, decided = Report.mean(), Report.mean(), Report.mean()
 		for round = 1, options.rounds do

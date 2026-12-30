@@ -1,9 +1,8 @@
 --!strict
--- While the player builds, keeps the camera on their build area and their
--- character still. Roblox's own camera scripts do the moving, so turning and
--- zooming work as usual on every device.
+-- While the player builds, keeps the camera on their build area, inside whatever walls the
+-- arena has around it, and their character still. Roblox's own camera scripts do the
+-- moving, so turning and zooming work as usual on every device.
 
-local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,12 +14,15 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local FOCUS_HEIGHT = 1 -- studs above the floor
 local MIN_CAMERA_HEIGHT = 1 -- studs above the floor
-local PITCH = math.rad(-30)
-local START_DISTANCE = 38 -- studs from the focus
+local START_DISTANCE = 26 -- studs from the focus
 local MIN_DISTANCE = 8
 local WALKING_DISTANCE = 12.5 -- where Roblox puts the camera when a player joins
-local WALL_FADE = 0.8 -- how see-through walls in front of the camera get
-local WALL_NEAR = 8 -- studs from the focus toward the camera before a wall is in front
+local WALKING_PITCH = math.rad(-10) -- how far down players look once they stop building
+local MIN_START_PITCH = math.rad(50) -- for arenas where walls don't make it steeper
+local MAX_START_PITCH = math.rad(78) -- the camera scripts allow 80, and turn sideways if it starts beyond that
+local WALL_GAP = 3 -- studs the camera keeps from walls
+local WALL_CHECK_HEIGHT = 4 -- studs above the focus to look for walls; lower ones don't block the view
+local WALL_CHECK_DISTANCE = 100 -- studs from the focus to look for them
 
 local player = Players.LocalPlayer
 
@@ -30,18 +32,23 @@ type View = {
 }
 local view: View? = nil
 
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Include
+wallParams.FilterDescendantsInstances = { workspace:WaitForChild("Arena") }
+wallParams.RespectCanCollide = true
+
 local BuildCamera = {}
 
 -- There is no way to set the zoom directly, but the camera scripts keep it
 -- between the player's limits, so closing the limits for a moment moves it.
-local function zoomTo(distance: number, minAfter: number)
+local function zoomTo(distance: number, minAfter: number, maxAfter: number)
 	local current = view
 	player.CameraMaxZoomDistance = distance
 	player.CameraMinZoomDistance = distance
 	RunService.PreRender:Wait() -- the camera scripts have run by then; task.wait can be too early
 	if view == current then
 		player.CameraMinZoomDistance = minAfter
-		player.CameraMaxZoomDistance = StarterPlayer.CameraMaxZoomDistance
+		player.CameraMaxZoomDistance = maxAfter
 	end
 end
 
@@ -54,32 +61,57 @@ local function getStartDistance(camera: Camera): number
 	return math.max(START_DISTANCE, halfWidth + halfWidth / slope)
 end
 
+-- How far placeCamera() lowers the camera for each stud it is from the focus.
+local function getPanelDrop(camera: Camera): number
+	return math.tan(math.rad(camera.FieldOfView / 2)) * BuildGui.getCoveredHeight() / camera.ViewportSize.Y
+end
+
+-- How far the camera can go sideways from the focus before it is too close to a wall.
+-- Arenas come in every shape and size, so this looks for walls instead of knowing them.
+local function getReach(focus: Vector3, sideways: Vector3): number
+	if sideways.Magnitude < 0.01 then
+		return math.huge -- straight above
+	end
+	local start = focus + Vector3.yAxis * WALL_CHECK_HEIGHT
+	local hit = workspace:Spherecast(start, WALL_GAP, sideways.Unit * WALL_CHECK_DISTANCE, wallParams)
+	return if hit then hit.Distance else math.huge
+end
+
+-- The lowest angle to look down from that far away without leaving the room.
+local function getStartPitch(camera: Camera, focus: CFrame, distance: number): number
+	local drop = getPanelDrop(camera)
+	local reach = getReach(focus.Position, -focus.LookVector) / (distance * math.sqrt(1 + drop * drop))
+	return -math.clamp(math.atan(drop) + math.acos(math.min(reach, 1)), MIN_START_PITCH, MAX_START_PITCH)
+end
+
 local function lookAtArea(current: View)
 	local camera = workspace.CurrentCamera
 	local distance = getStartDistance(camera)
+	local facing = current.focus.CFrame * CFrame.Angles(getStartPitch(camera, current.focus.CFrame, distance), 0, 0)
 	camera.CameraSubject = current.focus
 
 	-- On touch screens the camera scripts turn to face the build area from wherever
 	-- they last were, such as the lobby. Taking over for a frame makes them forget.
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = current.focus.CFrame * CFrame.Angles(PITCH, 0, 0) * CFrame.new(0, 0, distance)
+	camera.CFrame = facing * CFrame.new(0, 0, distance)
 	RunService.PreRender:Wait()
 	if view ~= current then
 		return
 	end
 	camera.CameraType = Enum.CameraType.Custom
 
-	zoomTo(distance, MIN_DISTANCE)
+	-- Zooming out further would only show the rest of the arena.
+	zoomTo(distance, MIN_DISTANCE, distance)
 	if view == current then
 		-- The camera scripts keep the direction and work out the position.
-		camera.CFrame = current.focus.CFrame * CFrame.Angles(PITCH, 0, 0)
+		camera.CFrame = facing
 	end
 end
 
--- Centers the build area in the space above the panel, not on the whole screen.
--- The camera scripts work out the position again every frame, so this doesn't
--- add up.
-local function clearPanel()
+-- Centers the build area in the space above the panel, not on the whole screen, and
+-- moves the camera closer where it would leave the room, so the walls never block the
+-- view. The camera scripts work out the position again every frame, so this doesn't add up.
+local function placeCamera()
 	local current = view
 	if not current then
 		return
@@ -87,30 +119,18 @@ local function clearPanel()
 	local camera = workspace.CurrentCamera
 	local cframe = camera.CFrame
 	local focus = current.focus.Position
-	local distance = (cframe.Position - focus).Magnitude
-	local covered = BuildGui.getCoveredHeight() / camera.ViewportSize.Y
-	local drop = distance * math.tan(math.rad(camera.FieldOfView / 2)) * covered
+	local offset = cframe.Position - focus
+	local drop = offset.Magnitude * getPanelDrop(camera)
+	offset -= cframe.UpVector * drop
+
+	local sideways = offset * Vector3.new(1, 0, 1)
+	local scale = math.min(1, getReach(focus, sideways) / math.max(sideways.Magnitude, 0.01))
+	offset *= scale
 
 	-- Looking from low down, stop before the camera goes through the floor.
-	local room = cframe.Position.Y - (focus.Y - FOCUS_HEIGHT) - MIN_CAMERA_HEIGHT
-	drop = math.min(drop, math.max(room, 0) / math.max(cframe.UpVector.Y, 0.01))
-	camera.CFrame = cframe * CFrame.new(0, -drop, 0)
-end
-
--- Fades the arena walls on the camera's side of the build area. The camera would
--- otherwise jump inside the room, as it does with anything solid in the way.
-local function fadeWalls()
-	local current = view
-	if not current then
-		return
-	end
-	local look = workspace.CurrentCamera.CFrame.LookVector
-	local back = -Vector3.new(look.X, 0, look.Z)
-	back = if back.Magnitude > 0.01 then back.Unit else Vector3.zero
-	for _, wall in CollectionService:GetTagged("ArenaWall") do
-		local inFront = (wall.Position - current.focus.Position):Dot(back) > WALL_NEAR
-		wall.LocalTransparencyModifier = if inFront then WALL_FADE else 0
-	end
+	local missing = MIN_CAMERA_HEIGHT - FOCUS_HEIGHT - offset.Y
+	local raise = math.clamp(missing / math.max(cframe.UpVector.Y, 0.01), 0, drop * scale)
+	camera.CFrame = cframe.Rotation + focus + offset + cframe.UpVector * raise
 end
 
 -- Holds the character still while building, and frees it otherwise. This works on
@@ -164,8 +184,7 @@ function BuildCamera.start(origin: CFrame)
 	if player.Character then
 		task.spawn(updateMovement, player.Character)
 	end
-	RunService:BindToRenderStep("BuildCamera", Enum.RenderPriority.Camera.Value + 1, clearPanel)
-	RunService:BindToRenderStep("BuildWalls", Enum.RenderPriority.Camera.Value - 1, fadeWalls)
+	RunService:BindToRenderStep("BuildCamera", Enum.RenderPriority.Camera.Value + 1, placeCamera)
 	GuiService.TouchControlsEnabled = false -- hides the thumbstick and jump button
 	task.spawn(lookAtArea, current)
 end
@@ -173,7 +192,7 @@ end
 -- Moves the camera back to where it is when a player joins, unless they are building.
 function BuildCamera.resetZoom()
 	if not view then
-		task.spawn(zoomTo, WALKING_DISTANCE, StarterPlayer.CameraMinZoomDistance)
+		task.spawn(zoomTo, WALKING_DISTANCE, StarterPlayer.CameraMinZoomDistance, StarterPlayer.CameraMaxZoomDistance)
 	end
 end
 
@@ -184,22 +203,22 @@ function BuildCamera.stop()
 	end
 	view = nil
 	RunService:UnbindFromRenderStep("BuildCamera")
-	RunService:UnbindFromRenderStep("BuildWalls")
-	for _, wall in CollectionService:GetTagged("ArenaWall") do
-		wall.LocalTransparencyModifier = 0
-	end
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
-	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Custom
 	GuiService.TouchControlsEnabled = true
 
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if character and humanoid then
 		updateMovement(character)
-		workspace.CurrentCamera.CameraSubject = humanoid
+		camera.CameraSubject = humanoid
 	end
+	-- Look ahead, or they would start the flood looking at their feet.
+	local _, yaw = camera.CFrame:ToOrientation()
+	camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(WALKING_PITCH, yaw, 0)
 	current.focus:Destroy()
 	BuildCamera.resetZoom()
 end

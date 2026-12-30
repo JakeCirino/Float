@@ -9,7 +9,7 @@
 --   lune run balance rounds --set Guns.AK47.price=300 --set RaftParts.DockFloat.health=90
 --
 --   --rounds 300    rounds to play for each number; more is slower and steadier
---   --players 12    in a round
+--   --players 16    in a round
 --   --money 800     that everyone can spend in a round; 800 is a new player's first
 
 local process = require("@lune/process")
@@ -75,7 +75,7 @@ local function set(change: string)
 	end
 end
 
-local options: Report.Options = { rounds = 300, players = 12, money = Config.Money.Start + Config.Money.PerRound }
+local options: Report.Options = { rounds = 300, players = 16, money = Config.Money.Start + Config.Money.PerRound }
 local chosen: { string }, changes: { string } = {}, {}
 local isWorker = false
 local args = process.args

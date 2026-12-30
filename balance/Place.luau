@@ -151,13 +151,14 @@ local Rafts: { RaftPlan } = {
 return {
 	Rafts = Rafts,
 	Rooms = { -- the middle of each BuildArea, in the order that players get them: X, Z
-		{ -54, -36 }, { -18, -36 }, { 18, -36 }, { 54, -36 },
-		{ -54, 0 }, { -18, 0 }, { 18, 0 }, { 54, 0 },
-		{ -54, 36 }, { -18, 36 }, { 18, 36 }, { 54, 36 },
+		{ -66, -66 }, { -22, -66 }, { 22, -66 }, { 66, -66 },
+		{ -66, -22 }, { -22, -22 }, { 22, -22 }, { 66, -22 },
+		{ -66, 22 }, { -22, 22 }, { 22, 22 }, { 66, 22 },
+		{ -66, 66 }, { -22, 66 }, { 22, 66 }, { 66, 66 },
 	},
 	FloorY = 1, -- the top of a BuildArea, from the bottom of WaterVolume
 	WaterDepth = 28, -- the height of WaterVolume
-	WallsX = { -72, -36, 0, 36, 72 }, -- the middle of the room walls that run along Z
-	WallsZ = { -54, -18, 18, 54 }, -- and along X
+	WallsX = { -88, -44, 0, 44, 88 }, -- the middle of the room walls that run along Z
+	WallsZ = { -88, -44, 0, 44, 88 }, -- and along X
 	WallHeight = 12,
 }

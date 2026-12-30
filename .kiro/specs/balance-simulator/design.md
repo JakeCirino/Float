@@ -15,7 +15,7 @@ lune run tests/balance                            # after changing the simulator
 
 - `--set` takes any number in `Config.luau`, such as `Guns.AK47.price`, `RaftParts.DockFloat.health`
   or `Round.FloodSeconds`, and any in `Assumptions.luau`, as `Assume.Skills.Low.aim`. Repeat it for more.
-- `--rounds` (300), `--players` (12) and `--money` (800) change what is played.
+- `--rounds` (300), `--players` (16) and `--money` (800) change what is played.
 - Before and after play the same random rounds, so most of the difference is the change. Differences of
   a few points in who survives are still luck.
 - Lines that start with `LOOK` are what stands out from the rest. They aren't errors.

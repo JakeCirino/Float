@@ -255,7 +255,7 @@ local Build = {
 local Round = {
 	-- Turn off to work on the first person view: players then stay in the lobby, with
 	-- every gun, in the view they get during the flood.
-	Enabled = false,
+	Enabled = true,
 	MinPlayers = 1, -- the lobby countdown waits for this many; 1 lets people play alone
 	LobbySeconds = 10,
 	BuildSeconds = 20, -- ends early if everyone is finished
