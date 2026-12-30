@@ -58,8 +58,8 @@ These depend on the panel's outline, so they have to count `Header` too:
   in `Wallet` until they add up. `Earned` next to it is what this round paid so far. The client
   only displays them.
 - **With `Round.Enabled` off**, everyone still gets every gun, for testing.
-- **Leaving:** the raft has to be refunded before the wallet is saved, so one `PlayerRemoving`
-  handler in `Main.server.luau` calls both in order.
+- **Leaving:** the refund for an unfinished raft has to be in the last save, so `Wallet` runs it just
+  before that: see [saving-and-receipts](../saving-and-receipts/design.md#wallet).
 
 ## Shared
 
@@ -72,24 +72,7 @@ These depend on the panel's outline, so they have to count `Header` too:
 
 ## Saving
 
-Data store `Wallets`, key `User_<UserId>`, value `{ money = 540 }`.
-
-- **Each save adds the change since the last one**, through `UpdateAsync`, instead of writing the
-  total. A player can briefly be on two servers when they switch. If both wrote totals, the later
-  one would erase the other's. Added changes can come in any order, so this needs no session
-  locks, which are the usual fix.
-- **Known gaps:** if a save fails but went through anyway, retrying counts it twice. Joining a new
-  server before the old one has saved can show old money. Both are rare and worth at most one
-  round's money. Before money is ever sold for Robux, this needs session locking and receipts.
-- **When:** on leaving, on server shutdown (`BindToClose` waits for it), and every 3 minutes from
-  a random start, as Roblox advises. A server crash loses up to 3 minutes.
-- **Failures:** retry with growing waits, one save at a time per player. If loading still fails,
-  the wallet is temporary and never saved.
-- **Data deletion:** the key has the user ID in it, so Roblox can delete it when a player asks.
-  Somebody has to register the template `User_{UserId}` in Creator Hub, under Data Stores
-  Manager > RTBF Deletion. It is a beta feature.
-- **In Studio**, data stores fail unless Enable Studio Access to API Services is on, so playtests
-  use temporary wallets. With it on, they save to a separate store, `WalletsStudio`.
+See [saving-and-receipts](../saving-and-receipts/design.md).
 
 ## As built
 
@@ -103,8 +86,7 @@ Playtested alone in Studio on 2026-12-26:
 
 Not tested yet:
 
-- **Saving**, because Studio has no access to data stores. Turn on Enable Studio Access to API
-  Services, play a round, stop, and play again: the money should still be there.
+- **Saving**: the checks are in [saving-and-receipts](../saving-and-receipts/tasks.md#1-saving).
 - **Winning**, which needs two players. `tests/round-rules.luau` checks who wins, not the pay.
 - **Leaving while building**, which should give back what was spent.
 - **The spending limit** in the game. `tests/money.luau` checks the rule.

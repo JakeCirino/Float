@@ -6,7 +6,8 @@
       "Shared": { "$path": "src/shared" }
     },
     "ServerScriptService": {
-      "Server": { "$path": "src/server" }
+      "Server": { "$path": "src/server" },
+      "ProfileStore": { "$path": "vendor/ProfileStore.luau" }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {

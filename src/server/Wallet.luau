@@ -2,118 +2,131 @@
 -- Every player's money: loading, spending, earning and saving it.
 --
 -- Clients see it as attributes on their Player: Money, Earned (what this round paid so
--- far) and MoneyUnsaved (set when it couldn't be loaded). What they spent this round is
+-- far) and MoneyUnsaved (set when it won't be saved). What they spent this round is
 -- the Spent attribute of their raft, so it is gone when the raft is.
 --
--- Each save adds what changed since the last one instead of writing the total. A player
--- who switches servers can be on both for a moment, and added changes can come in any
--- order. If money is ever sold for Robux, this needs session locks as well.
+-- ProfileStore saves it, and lets only one server at a time use a player's data. Some of what
+-- this relies on isn't in its docs: see .kiro/specs/saving-and-receipts before updating it.
 
-local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MoneyRules = require(ReplicatedStorage.Shared.MoneyRules)
+local ProfileStore = require(ServerScriptService.ProfileStore)
+local ReceiptRules = require(ReplicatedStorage.Shared.ReceiptRules)
 
-local STORE = if RunService:IsStudio() then "WalletsStudio" else "Wallets"
-local ATTEMPTS = 3
-local SAVE_INTERVAL = 180 -- seconds
+local STORE = if RunService:IsStudio() then "PlayersStudio" else "Players"
+-- A server that crashed holds on to its players' data for about 45 seconds, so this has to be
+-- longer.
+local LOAD_SECONDS = 60
+local RETRY_SECONDS = 10 -- between tries to save a purchase
 
 -- What a payment is for, when the player should see it come in: see MoneyEffects.
 export type Reason = "Damage" | "Shove" | "Survival"
 
-type Wallet = {
+type PlayerData = {
 	money: number, -- whole dollars
+	purchases: { string }, -- receipts that were paid out, oldest first: see ReceiptRules
+}
+type Profile = ProfileStore.Profile<PlayerData>
+
+type Wallet = {
+	data: PlayerData, -- the profile's, or a table that is never saved
+	profile: Profile?, -- nil when the money is temporary, because it couldn't be loaded
 	-- What was earned but doesn't make a dollar yet, for each reason, so that what players
 	-- see coming in for one never has cents of another in it.
 	fractions: { [string]: number },
-	unsaved: number, -- how much `money` changed since the last save
-	temporary: boolean, -- couldn't be loaded, so it must never be saved
-	saving: boolean,
 }
 local wallets: { [Player]: Wallet } = {}
 local remotes = ReplicatedStorage.Shared.Remotes
-local closing = 0 -- wallets of players who left that are still being saved
+
+local function newPlayerData(): PlayerData
+	return { money = Config.Money.Start, purchases = {} }
+end
+
+local store = ProfileStore.New(STORE, newPlayerData() :: any) -- its types only take plain tables
+local beforeLastSave: (player: Player) -> () = function() end
 
 local Wallet = {}
-
--- Runs a data store request until it works, waiting longer after each failure.
-local function try(request: () -> any): (boolean, any)
-	local ok, result
-	for attempt = 1, ATTEMPTS do
-		ok, result = pcall(request)
-		if ok then
-			break
-		elseif attempt < ATTEMPTS then
-			task.wait(2 ^ (attempt - 1) * (1 + math.random()))
-		end
-	end
-	return ok, result
-end
 
 local function getKey(player: Player): string
 	return `User_{player.UserId}` -- Roblox can only delete a player's data if the ID is in the key
 end
 
 local function change(player: Player, wallet: Wallet, amount: number)
-	wallet.money += amount
-	wallet.unsaved += amount
-	player:SetAttribute("Money", wallet.money)
+	wallet.data.money += amount
+	player:SetAttribute("Money", wallet.data.money)
 end
 
-local function save(player: Player, wallet: Wallet)
-	while wallet.saving do
-		task.wait()
+-- Waits up to `seconds`, or until `isDone` says to stop.
+local function waitUntil(seconds: number, isDone: () -> boolean)
+	local deadline = os.clock() + seconds
+	while os.clock() < deadline and not isDone() do
+		task.wait(0.1)
 	end
-	local amount = wallet.unsaved
-	if wallet.temporary or amount == 0 then
+end
+
+-- Gives the player their wallet. Without a profile, the money in it is temporary.
+local function open(player: Player, profile: Profile?)
+	if not player.Parent then
+		if profile then
+			profile:EndSession()
+		end
 		return
 	end
-	wallet.saving = true
-	wallet.unsaved = 0
-	local ok, problem = try(function()
-		DataStoreService:GetDataStore(STORE):UpdateAsync(getKey(player), function(saved: any)
-			local money = if saved then saved.money else 0
-			return { money = math.max(money + amount, 0) }, { player.UserId }
+
+	if profile then
+		profile:AddUserId(player.UserId)
+		profile:Reconcile()
+		profile.OnLastSave:Connect(function()
+			beforeLastSave(player)
 		end)
-		return nil
-	end)
-	if not ok then
-		wallet.unsaved += amount
-		warn(`[float] couldn't save {player.Name}'s money: {problem}`)
+		profile.OnSessionEnd:Connect(function()
+			wallets[player] = nil
+			if player.Parent then
+				player:Kick("This server can't save your money anymore. Please rejoin.")
+			end
+		end)
+	else
+		warn(`[float] {player.Name}'s money won't be saved, because it couldn't be loaded`)
 	end
-	wallet.saving = false
+	local data = if profile then profile.Data else newPlayerData()
+	local wallet: Wallet = { data = data, profile = profile, fractions = {} }
+	wallets[player] = wallet
+	change(player, wallet, 0)
+	-- In Studio without access to data stores, ProfileStore only pretends to save.
+	if not profile or ProfileStore.DataStoreState ~= "Access" then
+		player:SetAttribute("MoneyUnsaved", true)
+	end
 end
 
 local function load(player: Player)
-	local ok, result = try(function()
-		local options = Instance.new("DataStoreGetOptions")
-		options.UseCache = false -- it could be out of date for someone coming back
-		return (DataStoreService:GetDataStore(STORE):GetAsync(getKey(player), options))
+	local loading = true
+	-- ProfileStore only checks Cancel between tries, which can be 20 seconds apart, so this doesn't
+	-- wait for it. Once Cancel returns true, StartSessionAsync never returns a profile.
+	task.delay(LOAD_SECONDS, function()
+		if loading then
+			loading = false
+			open(player, nil)
+		end
 	end)
-	if not player.Parent then
-		return
-	end
-	local wallet: Wallet = { money = 0, fractions = {}, unsaved = 0, temporary = not ok, saving = false }
-	wallets[player] = wallet
-	if ok and result then
-		wallet.money = result.money
-		change(player, wallet, 0)
-	else
-		change(player, wallet, Config.Money.Start)
-	end
+	-- It errors if this server still has the data open from the player's last visit.
+	local ok, result = pcall(function(): Profile?
+		return store:StartSessionAsync(getKey(player), {
+			Cancel = function()
+				return not player.Parent or not loading
+			end,
+		})
+	end)
 	if not ok then
-		warn(`[float] {player.Name}'s money won't be saved, because it couldn't be loaded: {result}`)
-		player:SetAttribute("MoneyUnsaved", true)
-		return
+		warn(`[float] couldn't load {player.Name}'s money: {result}`)
 	end
-
-	-- The first wait is random so that servers don't all save at once.
-	task.wait(math.random() * SAVE_INTERVAL)
-	while wallets[player] == wallet do
-		save(player, wallet)
-		task.wait(SAVE_INTERVAL)
+	-- Nothing may yield before the profile's events are connected, or its session could end unnoticed.
+	if loading then
+		loading = false
+		open(player, if ok then result else nil)
 	end
 end
 
@@ -157,7 +170,7 @@ function Wallet.buy(player: Player, raft: Model, price: number): string?
 		return "Your money is still loading"
 	end
 	local spent = getSpent(raft)
-	local problem = MoneyRules.problem(price, wallet.money, spent)
+	local problem = MoneyRules.problem(price, wallet.data.money, spent)
 	if not problem then
 		change(player, wallet, -price)
 		raft:SetAttribute("Spent", spent + price)
@@ -181,23 +194,56 @@ function Wallet.join(player: Player)
 	task.spawn(load, player)
 end
 
--- Saves and forgets the money of a player who is leaving. Refund them first.
+-- Saves and forgets the money of a player who is leaving.
 function Wallet.leave(player: Player)
 	local wallet = wallets[player]
-	if not wallet then
-		return
+	if wallet and wallet.profile then
+		wallet.profile:EndSession() -- first, as the refund still needs the wallet
 	end
 	wallets[player] = nil
-	closing += 1
-	save(player, wallet)
-	closing -= 1
 end
 
--- Waits for everyone who left to be saved, before the server shuts down.
-function Wallet.waitForSaves()
-	while closing > 0 do
+-- Sets what gives a player back what they spent on an unfinished raft. It runs right before
+-- their data is saved for the last time, also when the server shuts down. It must not yield,
+-- or the refund comes too late.
+function Wallet.beforeLastSave(callback: (player: Player) -> ())
+	beforeLastSave = callback
+end
+
+-- Gives the player money they bought, once for each purchase. Returns true only once that is
+-- known to be saved, which can take a while.
+function Wallet.redeem(player: Player, purchaseId: string, money: number): boolean
+	while not wallets[player] do
+		if not player.Parent then
+			return false
+		end
 		task.wait()
 	end
+	local wallet = wallets[player]
+	local profile = wallet.profile
+	-- Without access to data stores, a save would look like it worked.
+	if not profile or ProfileStore.DataStoreState ~= "Access" then
+		return false
+	end
+
+	-- Nothing may yield between these two, or a save could have one without the other.
+	if ReceiptRules.record(wallet.data.purchases, purchaseId) then
+		change(player, wallet, money)
+	end
+
+	-- LastSavedData is a copy of what the data store has, so it only has the receipt after a save.
+	local function isSaved(): boolean
+		return ReceiptRules.has(profile.LastSavedData.purchases or {}, purchaseId)
+	end
+	while profile:IsActive() and not isSaved() do
+		profile:Save()
+		waitUntil(RETRY_SECONDS, function()
+			return isSaved() or not profile:IsActive()
+		end)
+	end
+	-- If the session ended meanwhile, its last save has the receipt too, but may not be done yet.
+	waitUntil(RETRY_SECONDS, isSaved)
+	return isSaved()
 end
 
 return Wallet

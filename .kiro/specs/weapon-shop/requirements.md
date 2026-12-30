@@ -99,9 +99,7 @@ Why these amounts:
 
 ## Saving
 
-1. Money is still there when a player comes back, on any server.
-2. If it can't be loaded, the player gets a new player's money for that visit, is told so, and
-   nothing is saved over their real money.
+See [saving-and-receipts](../saving-and-receipts/requirements.md).
 
 ## To decide
 

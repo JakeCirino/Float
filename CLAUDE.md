@@ -49,6 +49,7 @@ decided, move it into the rules above.
 
 - Whether running out of time is the final answer to a stalemate, and the length of
   the flood (60 seconds for now)
+- What to sell for Robux
 
 ## Code layout
 
@@ -85,6 +86,11 @@ Rojo syncs `src/` into Studio (see `default.project.json`):
 - Money coming in during the flood is shown by `MoneyEffects.luau` (the number, bills and sounds,
   from `ReplicatedStorage.MoneyEffects`) and `MoneyGui.luau` (the counter, `StarterGui.MoneyGui`).
   To show a new kind of pay, give `Wallet.earn` a reason and a position.
+- Player data is kept in a ProfileStore profile, in the data store `Players`, or `PlayersStudio` in
+  Studio. Only `Wallet.luau` touches it. See `.kiro/specs/saving-and-receipts`.
+- `Purchases.luau` handles receipts for things bought with Robux. Add what is for sale to `Products` in
+  `Config.luau`.
+- `vendor/` is third-party code, copied in unchanged. Don't edit it.
 - `Workspace.PropShowcase` displays every uploaded model.
 - The arena is `Workspace.Arena` in the place. Rooms are the parts tagged `BuildArea`,
   `WaterVolume` is the space that floods (keep it on the 4-stud terrain grid), and

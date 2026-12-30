@@ -86,6 +86,13 @@ export type ReloadDef = {
 	finish: number?, -- and after the last one
 }
 
+-- Things sold for Robux. The price is set in Creator Hub, not here.
+export type ProductDef = {
+	id: number, -- of the developer product
+	name: string,
+	money: number, -- what it gives, in whole dollars
+}
+
 -- Waves that push rafts around, added together. Lengths and directions that
 -- don't line up keep the motion from looking like a loop. Height sets the bob;
 -- height / length sets the tilt. The look of the water surface is separate:
@@ -270,6 +277,10 @@ local Money = {
 	MaxSpend = 2000, -- in one round, however much they have
 }
 
+-- Nothing is for sale yet. Add a product here before it goes on sale, as players don't get what
+-- they paid for until it is: see .kiro/specs/saving-and-receipts.
+local Products: { ProductDef } = {}
+
 -- Cheapest first. The numbers and what they are for come from .kiro/specs/gun-stats: keep
 -- its tables in step. The more a gun costs, the more damage it does per second with its
 -- reloads counted. The ball launchers come from .kiro/specs/ball-launchers, and the harpoon gun
@@ -444,6 +455,7 @@ return {
 	Build = Build,
 	Round = Round,
 	Money = Money,
+	Products = Products,
 	Viewmodel = Viewmodel,
 	RaftParts = RaftParts,
 	Guns = Guns,
