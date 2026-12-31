@@ -5,8 +5,8 @@ Concept, with a 3D view: <https://claude.ai/artifact/GbRJwsVqq37AvYDhQfffhn>
 A tropical atoll. A cargo ship is wedged in the only gap in the reef, and the lagoon behind it has
 dried out. Players build on the sea floor, then the sea pours back in past the ship.
 
-This is a **prototype**: layout, scale, look and a playable round. Models that need Blender are simple
-stand-ins for now, listed in [blender-meshes.md](blender-meshes.md) for a later pass.
+This is a **prototype**: layout, scale, look and a playable round. Models made in Blender are listed in
+[blender-meshes.md](blender-meshes.md).
 
 ## Where it lives
 
@@ -52,8 +52,7 @@ Offsets are from the middle of the lagoon, which is **(280, 0, 18)** in the worl
 ## Parts of the map
 
 New things go in `Workspace.Arena.Scenery`, in one folder each: `Ridges`, `Coral`, `LagoonFloor`, `Ship`, `Wreckage`,
-`Palms`, `BeachBar`, `Leaks`. Stand-ins for Blender models have the attribute `MeshNeeded`, set to their name in the
-master list.
+`Palms`, `BeachBar`, `Leaks`.
 
 - **Water and light:** pale turquoise, much clearer than now, over white sand. Bright afternoon sun and
   light haze that hides the end of the ocean.

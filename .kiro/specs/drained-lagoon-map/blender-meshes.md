@@ -1,8 +1,8 @@
 # Drained lagoon map: Blender master list
 
 Every model that needs making in Blender. What to make is in the first table and the notes, and the exact limits, budgets and colors
-the build scripts check are in [Build list](#build-list). All are [uploaded](#uploaded-assets). Until they are placed, each has a stand-in in the
-prototype with the attribute `MeshNeeded` set to its name here. Sizes are X x Y x Z in studs, and 1 Blender unit is 1 stud.
+the build scripts check are in [Build list](#build-list). All are [uploaded](#uploaded-assets), and all are placed in
+the prototype. The stand-ins they replaced, and the attribute `MeshNeeded` that marked them, are gone. Sizes are X x Y x Z in studs, and 1 Blender unit is 1 stud.
 
 Offsets are from the middle of the lagoon, (280, 0, 18) in the world.
 
@@ -16,8 +16,8 @@ Roblox allows 20,000 triangles in one mesh. Aim far lower, as the budget is for 
 | Medium | 12 | 225 |
 | Low | 9 | 36 |
 
-Checked by script against the place: every `MeshNeeded` name has one row here, and the counts match. The bottles are one model in the
-place, so they count as 1 copy. `Container`, `Boulder` and `Palm` would look better with 2 or 3 shapes each, and the hull should be split
+The counts match the place. The column "Stand-in now" tells what each one replaced. The bottles are one model in the
+place, so they count as 1 copy. `Container`, `Boulder` and `Palm` have 2 or 3 shapes each, and the hull is split
 in 3, which aren't counted here. The waterfalls, bubbles and tide pools are effects or flat discs, and need no mesh.
 
 | Name | Where (offset from the middle) | Count | Size X x Y x Z | What it looks like | Collision | Stand-in now | Priority |
@@ -42,7 +42,7 @@ in 3, which aren't counted here. The waterfalls, bubbles and tide pools are effe
 | `Bush` | On the ring, near grass and the rim | 44 | About 9.4 x 6.6 x 7.9 at scale 1. Used at 0.55 to 1.05 | Low tropical plant, broad pointed leaves from one foot | None | `Palms.Bush`, 1 union | Medium |
 | `BarShelf` | (-163, 36, 0), behind the counter | 1 | 2.3 x 7.5 x 22 | Cabinet with two shelves above and a plank back | None | `BeachBar.BarShelf`, 4 parts | Medium |
 | `BarStool` | Along the counter, X 129.35 in the world | 7 | 1.35 x 2.7 x 1.35 | Round seat in coral or yellow on a white leg | None | `BeachBar.BarStool`, 2 parts each | Medium |
-| `Umbrella` | On the deck, (-131 and -115, 36, -22.5 and 22.5) | 4 | About 11 across x 10.5 | Beach umbrella with 8 panels, white pole. Coral, yellow, teal and orange | None | `BeachBar.Umbrella`, pole and 1 union | Medium |
+| `Umbrella` | On the deck, (-131 and -115, 36, -22.5 and 22.5) | 4 | About 11 across x 10.5. Placed at 0.85, to clear the string lights | Beach umbrella with 8 panels, white pole. Coral, yellow, teal and orange | None | `BeachBar.Umbrella`, pole and 1 union | Medium |
 | `Lounger` | 2 at each umbrella, 3.2 to each side | 8 | 6.8 x 2.8 x 2.3 | Wooden sun lounger with a white cushion and raised, colored back | Invisible box, 6 x 1.2 x 2.3 | `BeachBar.Lounger`, 3 parts each | Medium |
 | `DeckRail` | On all 4 sides of the deck, except at the bar | 12 | 16 x 3.5 x 0.5 | White wooden railing, 2 posts and 2 thin rails, very open | None. The invisible `Rail` boxes collide | `BeachBar.DeckRail`, 4 parts each | Medium |
 | `ShipForemast` | (109, 53, 44), on the raised bow | 1 | 6 x 16 x 5.9 | White pole with a yard and light, winch at its foot | None | `Ship.Foremast`, 3 parts | Low |

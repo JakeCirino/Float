@@ -208,13 +208,17 @@ Suggestions:
   - To place one: clone it, then `PivotTo(origin)`, as its pivot is the mesh's origin. If scaled, set `Size` and then `CFrame = origin * CFrame.new(Center * scale)`.
     `Center` is an attribute, the middle of the mesh measured from its origin. The pivot doesn't follow `Size`, so set `PivotOffset = CFrame.new(-Center * scale)` too.
   - Checked against the `.glb` files: sizes, triangles, facing and texture coordinates match for all 45. The 7 ship pieces line up when given the same pivot.
-- [ ] Swap the stand-ins in the prototype, and seat the coral on the new rock
-  - Done: `Ship`, `Ridges`, `Coral`, `LagoonFloor` and `Wreckage`, 341 stand-ins. Still to do: `Palms` (106) and `BeachBar` (41).
-  - Names are as before, but each is now one MeshPart, not a model. Only `Ship.Hull` is a model, with `Stern`, `Middle` and `Bow`. All of `Scenery` is
-    971 parts, down from 1,398. The 5 folders cast 96 shadows: ridges 65, ship 23, containers on the ring 8.
-  - **A part's color does nothing on a textured mesh.** Tinted meshes need a `SurfaceAppearance` with `ColorMap` set to the palette and `Color` to the tint. The 236
-    placed ones have it, and the same color on the part. Studio made one texture pack for them all by itself, asset `95726228071670`.
-  - **Rock has the material `Rock`**, not `SmoothPlastic`, which mirrored the sky and drew gray lines along the edges.
+- [x] Swap the stand-ins in the prototype, and seat the coral on the new rock
+  - All 488 are done, and no `MeshNeeded` is left. `Scenery` is 691 parts, 167 casting shadows: ridges 65, palms 62, ship 23, bar and deck 9,
+    containers on the ring 8. The whole place is 821 parts.
+  - Names are as before, but each is now one MeshPart, not a model. Still models: `Ship.Hull` (`Stern`, `Middle`, `Bow`), and in `BeachBar`
+    `BarStool` (`Leg`, `Seat`), `Umbrella` (`Pole`, `Canopy`), `Lounger` (`Frame`, `Back`), `StringLights` (`Line` and 7 `Bulb`) and `Bottles`
+    (`Low`, `Middle`, `Top` and 3 `Coconut`).
+  - **A part's color does nothing on a textured mesh.** Tinted meshes need a `SurfaceAppearance` with `ColorMap` set to the palette and `Color` to the tint. The 258
+    placed ones have it, and the same color on the part. Studio made one texture pack for them all by itself, asset `95726228071670`. To make more,
+    clone a `SurfaceAppearance` that is already placed and change its `Color`, which makes no new asset.
+  - **Rock has the material `Rock`**, not `SmoothPlastic`, which mirrored the sky and drew gray lines along the edges. For the same reason palms and
+    bushes have `Grass`, and the roof, counter, shelf and lounger frames `Wood`. Only the shine changes, not the look.
   - Ship: containers on deck are at Y 3.28, 9.86 and 16.44 in the ship frame. A few moved up to 0.4 so that none run into each other or the hold. The leaning one,
     `Container16`, now has its bow end up on the coaming, at 8.6°. Numbers 2, 6 and 16 are dented, and 3 on the ring.
     Lifeboats have their davits toward the house. The crane's cable hangs along the world's vertical.
@@ -226,5 +230,22 @@ Suggestions:
   - Water edge: 133,000 rays from 19 places, against the terrain and the hull meshes. None got through. No edge in 3 screenshots at 28. Drained: 0 wet cells.
   - The hull reaches offset X 96.24 at most below Y 40, bent plates included.
   - Nothing new collides, touches or can be hit by rays, so the build camera's distances are as before. The build areas are clear, and there are no scripts or tags.
-  - Those 13 have not been looked at since they were moved: Studio stopped drawing the 3D view, though everything in the place is intact.
+  - Those 13 have been looked at since. All stand in the sand or the rock, and none float or are swallowed, so none were moved.
   - A chip of the terrain's rock, about 2 studs, sticks out through the hull at about (377, 25, -17), left of the first leak. The terrain wasn't changed.
+  - Palms: 20 `PalmA`, 21 `PalmB` and 21 `PalmC`, none next to its own kind. Checked with points all over the meshes: no leaf is over the invisible
+    walls (0.35 to spare), the deck (0.55) or the bar's roof, or in the ship. For that, 3 palms were turned by 10 to 60° and 3 bushes moved by 1 to 2 studs.
+    Every trunk ends in the ground.
+  - Umbrellas are at 0.85 of their size, 9.3 across and 8.9 high. At full size the string lights went through all four, as they did through the stand-ins.
+  - Surfboards moved 0.74 toward the rail, so that they rest on it. Bulbs didn't need moving: they sit in the sockets of the new wires.
+  - The 10 invisible boxes weren't changed. Posts are 1.1 thick in boxes of 1.2. Loungers stick out of theirs by 0.3 at the feet and 0.4 at the head, and their
+    backs stand 1.6 above it, about as with the stand-ins.
+  - Nothing in the 16 build volumes, no scripts or new tags, and nothing decorative collides but those 10 boxes.
+  - Playtest, `Config` untouched: one round of full length, flooded (17,828 wet cells) and dry after it (0). Jumping at all four sides of the deck, the west
+    one too, doesn't get over. No errors from the game's scripts.
+    - Lobby, looking at the ship: 450 draws, 377,000 triangles, 16.7 ms. Over the full lagoon: 364 draws, 312,000 triangles, 16.7 ms. Compare part 3.
+      The counter for shadow draws showed 0, so those weren't compared.
+    - The player was a plain block figure put in by script, and couldn't die. This Studio had lost its own files, see below.
+
+Before the next playtest, **save and reopen the map's place**. Opening Float on 2026-12-30 updated Studio, and that deleted the version the map was still running in.
+Until it is reopened, playtests there can't load the player's character. Sounds and many of the game's own meshes don't load either, probably for the
+same reason. The lagoon's meshes still show.
