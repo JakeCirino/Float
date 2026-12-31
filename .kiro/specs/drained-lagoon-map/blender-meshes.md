@@ -1,7 +1,7 @@
 # Drained lagoon map: Blender master list
 
 Every model that needs making in Blender. What to make is in the first table and the notes, and the exact limits, budgets and colors
-the build scripts check are in [Build list](#build-list). Until they are uploaded and placed, each has a stand-in in the
+the build scripts check are in [Build list](#build-list). All are [uploaded](#uploaded-assets). Until they are placed, each has a stand-in in the
 prototype with the attribute `MeshNeeded` set to its name here. Sizes are X x Y x Z in studs, and 1 Blender unit is 1 stud.
 
 Offsets are from the middle of the lagoon, (280, 0, 18) in the world.
@@ -114,8 +114,8 @@ Change the script, never the `.blend`.
 - **Limits** are in Studio's axes, from the mesh's origin. A mesh may not reach outside them, and has to fill at least 85% of each.
   Roblox puts a MeshPart by the middle of its bounds, so the `.json` has that middle, `center`, measured from the origin.
 - **Axes:** Studio (X, Y, Z) is Blender (X, Z, -Y), so Blender (x, y, z) is Studio (x, z, -y). `S(x, y, z)` in the kit takes Studio's.
-- **Color:** `Palette` meshes use the swatches below. `Tinted` ones get their color from the part in Studio, so they use only the `Tint`
-  swatches, which are whites and grays that the part's color is multiplied by. Things with a colored and a plain half are two meshes
+- **Color:** `Palette` meshes use the swatches below. `Tinted` ones get their color from a `SurfaceAppearance` in Studio, so they use only the `Tint`
+  swatches, which are whites and grays that the color is multiplied by. Things with a colored and a plain half are two meshes
   with the same origin.
 - **Must cover** is solid rock with no gap, checked with points on its surface.
 - Style: the shop props' chunky low-poly look, flat colors, small bevels on large edges, nothing smaller than about 0.1 studs, no
@@ -221,3 +221,59 @@ The texture is `assets/lagoon/palette.png`, laid out like the shop props' palett
 | TintLight | `#E6E6E6` | Same, second shade |
 | TintMid | `#C4C4C4` | Same, grooves and shade |
 | TintDark | `#8E8E8E` | Same, holes and undersides |
+
+## Uploaded assets
+
+All 45 were uploaded on 2026-12-30, once each. `palette.png` is image `103830841972081`. Set it as the `TextureID` of every mesh, as
+the uploads don't carry a texture. The part's color doesn't show through it: `Tinted` ones need a `SurfaceAppearance` too, with the palette as
+its `ColorMap` and the color wanted as its `Color`. Use the mesh ID for `MeshId`; the model ID is the asset in the owner's inventory.
+
+`ServerStorage.LagoonMeshes` in the map's place has one finished part of each, named as here. Clone those instead of loading the IDs.
+
+| Mesh | Model ID | Mesh ID |
+| --- | --- | --- |
+| `BarBottlesLow` | `89880632263327` | `133195449598021` |
+| `BarBottlesMiddle` | `134397462125276` | `115765964616394` |
+| `BarBottlesTop` | `122883025451020` | `103477800733465` |
+| `BarCounter` | `82482098420894` | `105551473367543` |
+| `BarShelf` | `123990402812579` | `111690024598074` |
+| `BarSign` | `124031366112870` | `94374850997297` |
+| `BarStoolLeg` | `97198151206616` | `93481158833086` |
+| `BarStoolSeat` | `76341492149979` | `129655937707069` |
+| `BoulderA` | `78623235473765` | `137407415530560` |
+| `BoulderB` | `79821608056195` | `126427350070811` |
+| `BoulderC` | `121075253089458` | `129510899320637` |
+| `Bush` | `80749674186041` | `127464331445631` |
+| `CoconutDrink` | `91175557956738` | `70730961559396` |
+| `Container` | `84791043238694` | `95255514310268` |
+| `ContainerDented` | `73521818477857` | `127155777892162` |
+| `CoralBrain` | `91835863856914` | `112767752093025` |
+| `CoralBranch` | `89213545848691` | `104151385874085` |
+| `CoralTable` | `79662433749550` | `82690345725373` |
+| `CoralTube` | `112982282150910` | `126576396983098` |
+| `DeckRail` | `100828545613158` | `117969234300947` |
+| `LoungerBack` | `98929067187040` | `102322385327872` |
+| `LoungerFrame` | `93688938634781` | `77766033814443` |
+| `PalmA` | `128691958170080` | `84313127259581` |
+| `PalmB` | `90736992555761` | `75651510401949` |
+| `PalmC` | `110304320642682` | `85489295195876` |
+| `Pebbles` | `87840241803152` | `138089219380382` |
+| `RidgeA` | `84487292426417` | `114900423603215` |
+| `RidgeB` | `91056703136157` | `118930160798975` |
+| `RidgeC` | `89490125171093` | `109129789545728` |
+| `RidgePost` | `108068079660030` | `123532265111365` |
+| `Shell` | `103362003128242` | `83143486480504` |
+| `ShipBridge` | `105900550978067` | `106295700633137` |
+| `ShipCrane` | `125695866299846` | `129753767057868` |
+| `ShipForemast` | `125209783129646` | `81059947516714` |
+| `ShipFunnel` | `113839525141885` | `85872803970040` |
+| `ShipHullBow` | `71915865652493` | `75416531368557` |
+| `ShipHullMiddle` | `118361539747312` | `124526324668565` |
+| `ShipHullStern` | `81209531170040` | `73642377458816` |
+| `ShipLifeboat` | `136597783742797` | `96745347775772` |
+| `Starfish` | `81258508103276` | `111521240709503` |
+| `StringLights` | `82367294739802` | `108586219539569` |
+| `Surfboard` | `75093282944231` | `134487092713994` |
+| `ThatchRoof` | `126256971875893` | `113541302731995` |
+| `UmbrellaCanopy` | `80546153492481` | `83794703834644` |
+| `UmbrellaPole` | `129771638478532` | `131149934632560` |

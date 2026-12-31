@@ -198,7 +198,33 @@ Suggestions:
   - All 45 pass a clean rebuild, and every `.glb` came out byte for byte the same.
   - 33,364 triangles in all meshes, about 267,000 with every copy placed. The most: palms 68,000, ridges and posts 64,000, corals 64,000.
     Almost all are over their target and under their max.
-  - Seen together only in Blender, never yet in Studio's light.
-- [ ] `[review]` The looks, before anything is uploaded, as uploads are permanent
-- [ ] Upload, and record the IDs in `blender-meshes.md`
+  - Seen together only in Blender then. For Studio's light, see the last task.
+- [x] `[review]` The looks, before anything is uploaded, as uploads are permanent
+  - The user asked for the upload on 2026-12-30.
+- [x] Upload, and record the IDs in `blender-meshes.md`
+  - Uploaded with Float open: the map's place isn't published, so it couldn't upload. The IDs load there.
+  - `ServerStorage.LagoonMeshes` in the map's place has a template of each: textured, white, anchored, at its own size, with collision, touch and queries off.
+    Shadows are on, so turn them off for what shouldn't cast them. Tinted ones need a `SurfaceAppearance`, see the last task.
+  - To place one: clone it, then `PivotTo(origin)`, as its pivot is the mesh's origin. If scaled, set `Size` and then `CFrame = origin * CFrame.new(Center * scale)`.
+    `Center` is an attribute, the middle of the mesh measured from its origin. The pivot doesn't follow `Size`, so set `PivotOffset = CFrame.new(-Center * scale)` too.
+  - Checked against the `.glb` files: sizes, triangles, facing and texture coordinates match for all 45. The 7 ship pieces line up when given the same pivot.
 - [ ] Swap the stand-ins in the prototype, and seat the coral on the new rock
+  - Done: `Ship`, `Ridges`, `Coral`, `LagoonFloor` and `Wreckage`, 341 stand-ins. Still to do: `Palms` (106) and `BeachBar` (41).
+  - Names are as before, but each is now one MeshPart, not a model. Only `Ship.Hull` is a model, with `Stern`, `Middle` and `Bow`. All of `Scenery` is
+    971 parts, down from 1,398. The 5 folders cast 96 shadows: ridges 65, ship 23, containers on the ring 8.
+  - **A part's color does nothing on a textured mesh.** Tinted meshes need a `SurfaceAppearance` with `ColorMap` set to the palette and `Color` to the tint. The 236
+    placed ones have it, and the same color on the part. Studio made one texture pack for them all by itself, asset `95726228071670`.
+  - **Rock has the material `Rock`**, not `SmoothPlastic`, which mirrored the sky and drew gray lines along the edges.
+  - Ship: containers on deck are at Y 3.28, 9.86 and 16.44 in the ship frame. A few moved up to 0.4 so that none run into each other or the hold. The leaning one,
+    `Container16`, now has its bow end up on the coaming, at 8.6°. Numbers 2, 6 and 16 are dented, and 3 on the ring.
+    Lifeboats have their davits toward the house. The crane's cable hangs along the world's vertical.
+  - Leaks weren't moved: their water starts 1.1 to 1.9 in front of the hull, or of the dark wall inside the cracks.
+  - Ridge posts are turned at random. All 65 wall boxes are covered, with 0.2 to spare: 577,485 points checked, none outside the rock.
+  - Coral was seated by working it out from the `.glb` files, not with raycasts. Every foot, and the skirt of every `CoralBrain`, is in rock or sand. None is
+    above Y 14.28, or further than 3.32 from a wall box. Most moved less than 2 studs. 13 on the floor moved up to 9 along their ridge, as too
+    much of them was inside the wider foot of the new rock. At least a third of each one shows.
+  - Water edge: 133,000 rays from 19 places, against the terrain and the hull meshes. None got through. No edge in 3 screenshots at 28. Drained: 0 wet cells.
+  - The hull reaches offset X 96.24 at most below Y 40, bent plates included.
+  - Nothing new collides, touches or can be hit by rays, so the build camera's distances are as before. The build areas are clear, and there are no scripts or tags.
+  - Those 13 have not been looked at since they were moved: Studio stopped drawing the 3D view, though everything in the place is intact.
+  - A chip of the terrain's rock, about 2 studs, sticks out through the hull at about (377, 25, -17), left of the first leak. The terrain wasn't changed.
