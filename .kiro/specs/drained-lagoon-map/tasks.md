@@ -165,4 +165,40 @@ Suggestions:
 
 ## 4. Look it over
 
-- [ ] `[review]` The prototype, and the mesh list before any Blender work
+- [x] `[review]` The prototype, and the mesh list before any Blender work
+  - The user asked for all the meshes to be made on 2026-12-30.
+
+## 5. Meshes in Blender
+
+45 meshes for the 32 names in the list, as some are split or have several shapes. All come from scripts in `assets/lagoon/scripts/`, checked against the
+[build list](blender-meshes.md#build-list). They run without a window, so several can be worked on at once.
+
+- [x] Kit, palette and build list: `mapkit.py`, `build.sh`, `scene.py` (several meshes in one render), `assets/lagoon/palette.png`
+- [x] Ship's hull: `ShipHullStern`, `ShipHullMiddle`, `ShipHullBow`
+  - Rings of vertices at Z -14 and 30 are identical on both pieces. 11,935 rays from the lagoon side all hit the hull at X -14.3 to 0.
+  - The deck is at Y 0, where the stand-in's was at 0.2: lower the containers on it by about 0.3. The leaning one at Z 12.4 reaches Z 19.9, past the coaming
+    at 18.5, so check it.
+- [x] On the ship: `ShipBridge`, `ShipFunnel`, `ShipCrane`, `ShipForemast`, `ShipLifeboat`, `Container`, `ContainerDented`
+  - The containers are 7.2 x 6.6 x 15.1 with doors at +Z. The stand-in body is 7 x 6.4 x 15, so keep the mesh's own size.
+  - `ContainerDented` is caved in on -X, so turn that side to the lagoon. Others can stand on it.
+- [x] Rock: `RidgeA`, `RidgeB`, `RidgeC`, `RidgePost`, `BoulderA`, `BoulderB`, `BoulderC`, `Pebbles`
+  - Every ridge and post covers its wall box. Tops are at Y 12.3 to 13.2 and sides 2.3 to 3.8 out, so coral has to be seated again with raycasts.
+  - Posts can be turned any way, which hides that they are all the same. The ends of ridges are plain and only look right inside a post.
+- [x] Coral and floor: `CoralTable`, `CoralBranch`, `CoralBrain`, `CoralTube`, `Starfish`, `Shell`
+  - `CoralBranch` is a little darker than the others. The plain skirt of `CoralBrain`, below Y 0, has to be in the rock or sand.
+- [x] Plants: `PalmA`, `PalmB`, `PalmC`, `Bush`
+  - No leaf is further than 10.83 from the top of the trunk at scale 1, so 13.4 at 1.24: check large palms against the invisible walls.
+- [x] Bar: `ThatchRoof`, `BarCounter`, `BarShelf`, `BarStoolLeg`, `BarStoolSeat`, `BarBottlesLow`, `BarBottlesMiddle`, `BarBottlesTop`, `CoconutDrink`, `BarSign`
+  - Places, from (128, 36, 18): roof (0, 0, 0), counter (-1, 0, 0), shelf (-11.2, 0, 0), bottles (-11, 0, 0), sign (14.5, 12.6, 0), stools at X 1.35, coconuts at
+    (-0.8, 3.8, -8, -0.5 and 7).
+  - The sign stands on the thatch, in front of two short props that are part of the roof.
+- [x] Deck: `UmbrellaPole`, `UmbrellaCanopy`, `LoungerFrame`, `LoungerBack`, `DeckRail`, `StringLights`, `Surfboard`
+  - The second `StringLights`, at Z -12.6 in the world, is turned 50.46° about its pole. Both wires then end at the roof's front posts.
+- [x] Check them together: hull joints, ridges against posts, bar and ship as a whole
+  - All 45 pass a clean rebuild, and every `.glb` came out byte for byte the same.
+  - 33,364 triangles in all meshes, about 267,000 with every copy placed. The most: palms 68,000, ridges and posts 64,000, corals 64,000.
+    Almost all are over their target and under their max.
+  - Seen together only in Blender, never yet in Studio's light.
+- [ ] `[review]` The looks, before anything is uploaded, as uploads are permanent
+- [ ] Upload, and record the IDs in `blender-meshes.md`
+- [ ] Swap the stand-ins in the prototype, and seat the coral on the new rock

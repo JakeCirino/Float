@@ -1,6 +1,7 @@
 # Drained lagoon map: Blender master list
 
-Every model that needs making in Blender, to go over in another pass. Until then each has a stand-in in the
+Every model that needs making in Blender. What to make is in the first table and the notes, and the exact limits, budgets and colors
+the build scripts check are in [Build list](#build-list). Until they are uploaded and placed, each has a stand-in in the
 prototype with the attribute `MeshNeeded` set to its name here. Sizes are X x Y x Z in studs, and 1 Blender unit is 1 stud.
 
 Offsets are from the middle of the lagoon, (280, 0, 18) in the world.
@@ -103,3 +104,120 @@ in 3, which aren't counted here. The waterfalls, bubbles and tide pools are effe
 - **Shadows:** only roof, posts, umbrellas, palms and the bodies of containers cast them.
 - **Plain parts for good:** the bar's floor and its piles, the boards over the spawn pad, and the corner posts of the rail.
 - The props in the wreckage and on the deck (`Cooler`, `BeachBall`, `SwimRing`) are the shop's own meshes, and need no work.
+
+## Build list
+
+`assets/lagoon/scripts/mapkit.py` reads the two tables here, and every mesh is checked against its row. One script for each mesh,
+`assets/lagoon/scripts/<Mesh>.py`, run with `build.sh <Mesh> [render-dir]`, writes `assets/lagoon/<Mesh>.blend`, `.glb` and `.json`.
+Change the script, never the `.blend`.
+
+- **Limits** are in Studio's axes, from the mesh's origin. A mesh may not reach outside them, and has to fill at least 85% of each.
+  Roblox puts a MeshPart by the middle of its bounds, so the `.json` has that middle, `center`, measured from the origin.
+- **Axes:** Studio (X, Y, Z) is Blender (X, Z, -Y), so Blender (x, y, z) is Studio (x, z, -y). `S(x, y, z)` in the kit takes Studio's.
+- **Color:** `Palette` meshes use the swatches below. `Tinted` ones get their color from the part in Studio, so they use only the `Tint`
+  swatches, which are whites and grays that the part's color is multiplied by. Things with a colored and a plain half are two meshes
+  with the same origin.
+- **Must cover** is solid rock with no gap, checked with points on its surface.
+- Style: the shop props' chunky low-poly look, flat colors, small bevels on large edges, nothing smaller than about 0.1 studs, no
+  words or logos. Watertight pieces, no n-gons, no z-fighting.
+- All `Ship` meshes but `ShipLifeboat` share one origin, the ship frame's: deck level, middle of the beam. The hull is split at Z -14 and 30, not
+  26, so that the hold and the third crack are in one piece.
+- `ShipLifeboat`: origin in the middle of the boat, davits on its -X side. One is at (12, 9.3, -38) in the ship frame, the other at
+  (-12, 9.3, -38), turned half round.
+- `StringLights`: one mesh for both, as the pole is round. The other one is turned about the pole. Bulbs stay parts.
+- `Boulder` and `Container` meshes have their origin in the middle, like the stand-in parts, so they can take their CFrame and size.
+
+| Mesh | For | Limits X | Limits Y | Limits Z | Target tris | Max tris | Color | Must cover |
+| --- | --- | --- | --- | --- | ---: | ---: | --- | --- |
+| `ShipHullStern` | `ShipHull` | -14.3..13.4 | -32..3.2 | -54..-14 | 1800 | 3000 | Palette | |
+| `ShipHullMiddle` | `ShipHull` | -14.3..13.4 | -32..7 | -14..30 | 2200 | 3500 | Palette | |
+| `ShipHullBow` | `ShipHull` | -14.3..13.4 | -32..7.2 | 30..63 | 1800 | 3000 | Palette | |
+| `ShipBridge` | `ShipBridge` | -14..14 | 0..33 | -47..-28.5 | 1800 | 3000 | Palette | |
+| `ShipFunnel` | `ShipFunnel` | -3.3..3.3 | 17.7..32.5 | -47.5..-40.1 | 350 | 600 | Palette | |
+| `ShipCrane` | `ShipCrane` | -2.7..2.7 | 0..28.5 | 6.3..36 | 1400 | 2200 | Palette | |
+| `ShipForemast` | `ShipForemast` | -3..3 | 4.5..20.5 | 41.5..47.5 | 400 | 700 | Palette | |
+| `ShipLifeboat` | `ShipLifeboat` | -1.9..1.3 | -2.6..2 | -4.8..4.8 | 400 | 700 | Palette | |
+| `Container` | `Container` | -3.6..3.6 | -3.3..3.3 | -7.55..7.55 | 500 | 800 | Tinted | |
+| `ContainerDented` | `Container` | -3.6..3.6 | -3.3..3.3 | -7.55..7.55 | 600 | 900 | Tinted | |
+| `RidgeA` | `RidgeA` | -21..21 | 0..13.2 | -3.8..3.8 | 1200 | 1500 | Palette | -20.8..20.8, 0..12.25, -2.25..2.25 |
+| `RidgeB` | `RidgeB` | -21..21 | 0..13.2 | -3.8..3.8 | 1200 | 1500 | Palette | -20.8..20.8, 0..12.25, -2.25..2.25 |
+| `RidgeC` | `RidgeC` | -21..21 | 0..13.2 | -3.8..3.8 | 1200 | 1500 | Palette | -20.8..20.8, 0..12.25, -2.25..2.25 |
+| `RidgePost` | `RidgePost` | -4.2..4.2 | 0..13.3 | -4.2..4.2 | 500 | 800 | Palette | -2.25..2.25, 0..12.25, -2.25..2.25 |
+| `BoulderA` | `Boulder` | -2..2 | -2..2 | -2.5..2.5 | 180 | 300 | Palette | |
+| `BoulderB` | `Boulder` | -2..2 | -2..2 | -2.5..2.5 | 180 | 300 | Palette | |
+| `BoulderC` | `Boulder` | -2..2 | -2..2 | -2.5..2.5 | 180 | 300 | Palette | |
+| `Pebbles` | `Pebbles` | -1.15..1.15 | -0.25..0.6 | -1..1 | 120 | 200 | Palette | |
+| `CoralTable` | `CoralTable` | -1.75..1.75 | -0.4..1.25 | -1.75..1.75 | 160 | 250 | Tinted | |
+| `CoralBranch` | `CoralBranch` | -1.4..1.4 | -0.4..2.5 | -1.4..1.4 | 280 | 400 | Tinted | |
+| `CoralBrain` | `CoralBrain` | -1.3..1.3 | -0.7..0.8 | -1.3..1.3 | 260 | 400 | Tinted | |
+| `CoralTube` | `CoralTube` | -1..1.2 | -0.4..2.5 | -1.1..1.1 | 200 | 300 | Tinted | |
+| `Starfish` | `Starfish` | -0.95..0.95 | -0.04..0.2 | -0.95..0.95 | 80 | 150 | Tinted | |
+| `Shell` | `Shell` | -0.35..0.35 | -0.3..0.4 | -0.35..0.35 | 120 | 200 | Tinted | |
+| `PalmA` | `Palm` | -7..15 | -2..25 | -11..11 | 900 | 1300 | Palette | |
+| `PalmB` | `Palm` | -7..15 | -2..25 | -11..11 | 900 | 1300 | Palette | |
+| `PalmC` | `Palm` | -7..15 | -2..25 | -11..11 | 900 | 1300 | Palette | |
+| `Bush` | `Bush` | -4.7..4.7 | -0.5..6 | -4.2..4.2 | 260 | 400 | Palette | |
+| `ThatchRoof` | `ThatchRoof` | -15.2..15.2 | 0..22.6 | -18.2..18.2 | 3000 | 4500 | Palette | |
+| `BarCounter` | `BarCounter` | -1.5..1.7 | 0..3.8 | -12.8..12.8 | 700 | 1100 | Palette | |
+| `BarShelf` | `BarShelf` | -1.05..1.3 | 0..7.5 | -11..11 | 450 | 700 | Palette | |
+| `BarStoolLeg` | `BarStool` | -0.6..0.6 | 0..2.4 | -0.6..0.6 | 140 | 220 | Palette | |
+| `BarStoolSeat` | `BarStool` | -0.68..0.68 | 2.3..2.75 | -0.68..0.68 | 80 | 130 | Tinted | |
+| `BarBottlesLow` | `BarBottle` | -0.6..0.6 | 2.8..4.3 | -9.7..9.9 | 350 | 550 | Palette | |
+| `BarBottlesMiddle` | `BarBottle` | -0.6..0.6 | 4.52..6.1 | -9.7..9.9 | 350 | 550 | Palette | |
+| `BarBottlesTop` | `BarBottle` | -0.6..0.6 | 6.42..7.95 | -9.7..9.9 | 350 | 550 | Palette | |
+| `CoconutDrink` | `BarBottle` | -0.5..0.5 | 0..1.5 | -0.5..0.5 | 140 | 220 | Palette | |
+| `BarSign` | `BarSign` | -0.3..0.35 | -1.3..1.9 | -4.5..4.5 | 200 | 350 | Palette | |
+| `UmbrellaPole` | `Umbrella` | -5.6..5.6 | 0..10.5 | -5.6..5.6 | 250 | 400 | Palette | |
+| `UmbrellaCanopy` | `Umbrella` | -5.6..5.6 | 7.5..10.5 | -5.6..5.6 | 120 | 200 | Tinted | |
+| `LoungerFrame` | `Lounger` | -3.53..3.3 | 0..2.6 | -1.15..1.15 | 400 | 600 | Palette | |
+| `LoungerBack` | `Lounger` | -3.53..-0.8 | 0.8..2.8 | -1.15..1.15 | 80 | 130 | Tinted | |
+| `DeckRail` | `DeckRail` | -8..8 | 0..3.5 | -0.25..0.25 | 140 | 220 | Palette | |
+| `StringLights` | `StringLights` | -33.2..0.3 | 0..10.5 | -15.7..0.3 | 300 | 450 | Palette | |
+| `Surfboard` | `Surfboard` | -1..1 | 0..7.6 | -0.18..0.8 | 160 | 260 | Tinted | |
+
+The texture is `assets/lagoon/palette.png`, laid out like the shop props' palette. Its first 22 swatches are the
+[props' own](../raft-props/design.md#color), in the same places, and these follow:
+
+| Swatch | Hex | For |
+| --- | --- | --- |
+| RockPale | `#D2AC7E` | Rock, sunlit tops and edges |
+| RockTan | `#C4966A` | Rock |
+| RockMid | `#B4865E` | Rock, main color |
+| RockBrown | `#967254` | Rock, sides and foot |
+| RockDark | `#6E5440` | Rock, cracks and undersides |
+| RockPink | `#D08A80` | Coral crust on rock |
+| RockPinkDark | `#B06C68` | Same, in shade |
+| HullBlue | `#266280` | Ship's side |
+| HullBlueDark | `#1C4A62` | Strakes, bent plates, winches |
+| HullRed | `#B0422E` | Below the waterline |
+| HullRedDark | `#8A3426` | Same, worn |
+| ShipWhite | `#ECF0F0` | Ship's white paint |
+| RustDark | `#68361E` | Rust streaks |
+| DeckRed | `#864838` | Ship's decks |
+| Glass | `#162E3A` | Windows |
+| ShipYellow | `#EEB63A` | Crane, hatches |
+| FunnelOrange | `#FF6F48` | Funnel, bridge roof |
+| Ink | `#0E141A` | Cables, dark holes |
+| LifeOrange | `#FF7A28` | Lifeboats |
+| LeafLight | `#71B547` | Upper leaves |
+| LeafDark | `#348A48` | Lower leaves |
+| LeafYellow | `#A9C452` | Leaf tips, young leaves |
+| LeafDeep | `#256B3C` | Undersides |
+| Trunk | `#A37A4C` | Palm trunk |
+| TrunkDark | `#7E5C3A` | Trunk rings |
+| Coconut | `#5E4028` | Coconuts |
+| Straw | `#E8C87C` | Thatch, upper |
+| StrawMid | `#D6B062` | Thatch, lower |
+| StrawDark | `#B08C48` | Thatch, underside and gaps |
+| WoodPale | `#F0D9A4` | Counter top |
+| WoodLight | `#C4965C` | Shelves, loungers |
+| WoodWarm | `#A87443` | Bar front, cabinet |
+| WoodDark | `#6B4628` | Posts, beams |
+| Teal | `#4FBEB8` | Bar band, sign waves |
+| Coral | `#FF6F5E` | Accents |
+| SignBlue | `#265C6E` | Sign board |
+| SunOrange | `#FFAA46` | Sign sun |
+| TintWhite | `#FFFFFF` | Tinted meshes, main color |
+| TintLight | `#E6E6E6` | Same, second shade |
+| TintMid | `#C4C4C4` | Same, grooves and shade |
+| TintDark | `#8E8E8E` | Same, holes and undersides |
