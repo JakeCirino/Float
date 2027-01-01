@@ -1,10 +1,15 @@
 --!strict
--- The rules of a round that don't need Roblox: how high the water is, when the
--- round is over, and who won.
+-- The rules of a round that don't need Roblox: when building ends, how high the
+-- water is, when the round is over, and who won.
 
 local Config = require("./Config")
 
 local RoundRules = {}
+
+-- When the build phase ends once everyone is ready: soon, but never later than it would have.
+function RoundRules.readyDeadline(endsAt: number, now: number): number
+	return math.min(endsAt, now + Config.Round.AllReadySeconds)
+end
 
 -- How far the water has risen after this many seconds of flood. `depth` is how far
 -- it rises in total.

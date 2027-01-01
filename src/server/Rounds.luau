@@ -12,9 +12,12 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Balls = require(script.Parent.Balls)
+local Characters = require(script.Parent.Characters)
 local Flood = require(script.Parent.Flood)
 local Harpoons = require(script.Parent.Harpoons)
 local RaftBuilder = require(script.Parent.RaftBuilder)
+local RaftTests = require(script.Parent.RaftTests)
+local RoomDoors = require(script.Parent.RoomDoors)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 local Wallet = require(script.Parent.Wallet)
 
@@ -23,8 +26,6 @@ local state = ReplicatedStorage.Shared.RoundState
 -- What players would notice is in Config.Round. These only keep the loop working.
 local TICK = 0.1 -- seconds between checks of who the water hurts
 local BOARD_SECONDS = 5 -- longest wait for characters to load before the flood starts without them
-local STANDING_HEIGHT = 4 -- studs from the ground to the middle of a tall avatar, and a little over
-local ROOM_CORNER = Vector3.new(-14, 0, -14) -- from the middle of a build area to a spot beside it
 
 type Rooms = { [Player]: BasePart } -- the build area each player was given
 
@@ -44,23 +45,6 @@ local function getReadyPlayers(): { Player }
 		end
 	end
 	return ready
-end
-
-local function getLivingHumanoid(player: Player): Humanoid?
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return if humanoid and humanoid.Health > 0 and humanoid.RootPart then humanoid else nil
-end
-
--- Stands the player on a spot, giving them a new character if they need one.
-local function standAt(player: Player, spot: Vector3, facing: Vector3)
-	if not getLivingHumanoid(player) and player.Parent then
-		player:LoadCharacterAsync()
-	end
-	if player.Character then
-		local position = spot + Vector3.yAxis * STANDING_HEIGHT
-		player.Character:PivotTo(CFrame.lookAlong(position, facing))
-	end
 end
 
 -- Waits up to `seconds`, or until `isDone` says to stop.
@@ -86,9 +70,40 @@ local function runLobby()
 	until not isShort()
 end
 
+-- Roblox puts new characters in the lobby. Whoever gets one during the build phase goes back to
+-- their room instead.
+local function returnToRoom(player: Player, character: Model)
+	while character.Parent == nil and player.Character == character do
+		task.wait()
+	end
+	task.wait() -- it is moved to the lobby right after it appears
+	if player.Character == character then
+		RaftBuilder.enterRoom(player)
+	end
+end
+
+local function isEveryoneReady(rooms: Rooms): boolean
+	for player in rooms do
+		if player.Parent and not RaftBuilder.isReady(player) then
+			return false
+		end
+	end
+	return true
+end
+
+local function isAnyoneLeft(rooms: Rooms): boolean
+	for player in rooms do
+		if player.Parent then
+			return true
+		end
+	end
+	return false
+end
+
 -- Returns the room of everyone who is playing this round.
 local function runBuild(): Rooms
 	local rooms: Rooms = {}
+	local respawns: { RBXScriptConnection } = {}
 	setPhase("Build", Config.Round.BuildSeconds)
 	for _, player in Players:GetPlayers() do
 		Wallet.startRound(player)
@@ -101,18 +116,28 @@ local function runBuild(): Rooms
 		end
 		rooms[player] = area
 		Wallet.earn(player, Config.Money.PerRound)
-		local spot = area.CFrame * ROOM_CORNER
-		task.spawn(standAt, player, spot, (area.Position - spot) * Vector3.new(1, 0, 1))
+		RoomDoors.setOwner(area, player)
+		RaftTests.setOwner(area, player)
+		RaftBuilder.setBuilding(player, true)
+		table.insert(respawns, player.CharacterAdded:Connect(function(character)
+			returnToRoom(player, character)
+		end))
 	end
 
-	waitUntil(Config.Round.BuildSeconds, function()
-		for player in rooms do
-			if player.Parent and not RaftBuilder.isFinished(player) then
-				return false
-			end
+	-- Once everyone is ready the end moves closer, and stays there if someone changes their mind.
+	local endsAt = state:GetAttribute("EndsAt") :: number
+	local hurried = false
+	while workspace:GetServerTimeNow() < endsAt and isAnyoneLeft(rooms) do
+		if not hurried and isEveryoneReady(rooms) then
+			hurried = true
+			endsAt = RoundRules.readyDeadline(endsAt, workspace:GetServerTimeNow())
+			state:SetAttribute("EndsAt", endsAt)
 		end
-		return true
-	end)
+		task.wait(TICK)
+	end
+	for _, connection in respawns do
+		connection:Disconnect()
+	end
 	return rooms
 end
 
@@ -123,13 +148,13 @@ local function boardRafts(rooms: Rooms): { [Player]: true }
 	local waiting = 0
 	for player, area in rooms do
 		if player.Parent then
+			RaftTests.finish(player)
 			RaftBuilder.finish(player)
 			waiting += 1
 			task.spawn(function()
 				local spot = RaftBuilder.findDeck(player) or area.Position + Vector3.yAxis * area.Size.Y / 2
-				-- Loading a character fails if the player leaves meanwhile.
-				pcall(standAt, player, spot, area.CFrame.LookVector)
-				if getLivingHumanoid(player) then
+				Characters.standAt(player, spot, area.CFrame.LookVector)
+				if Characters.getLivingHumanoid(player) then
 					alive[player] = true
 					player:SetAttribute("InRound", true)
 				end
@@ -174,7 +199,7 @@ local function runFlood(alive: { [Player]: true }): string
 			continue
 		end
 		for player in alive do
-			local humanoid = getLivingHumanoid(player)
+			local humanoid = Characters.getLivingHumanoid(player)
 			if humanoid and Flood.getDepthAt(getFeet(humanoid)) > Config.Round.WetDepth then
 				humanoid:TakeDamage(Config.Round.WaterDamage * sinceCheck)
 			end
@@ -224,7 +249,7 @@ local function runPractice()
 	while true do
 		task.wait(1)
 		for _, player in Players:GetPlayers() do
-			if getLivingHumanoid(player) then
+			if Characters.getLivingHumanoid(player) then
 				Wallet.earn(player, Config.Money.PerSecond, "Survival")
 			end
 		end

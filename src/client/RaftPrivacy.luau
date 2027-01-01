@@ -1,6 +1,6 @@
 --!strict
--- Hides everyone else's raft until the flood starts, so nobody can see what the others are
--- building. This works in any arena, however high its walls are.
+-- Hides everyone else's raft until the flood starts, unless their door is open, so nobody can
+-- see what the others are building. This works in any arena, however high its walls are.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +13,10 @@ local RaftPrivacy = {}
 
 local function isPrivate(raft: Instance): boolean
 	local owner = raft:GetAttribute("OwnerId") -- the example rafts have none
-	return state:GetAttribute("Phase") == "Build" and owner ~= nil and owner ~= player.UserId
+	return state:GetAttribute("Phase") == "Build"
+		and owner ~= nil
+		and owner ~= player.UserId
+		and not raft:GetAttribute("DoorOpen")
 end
 
 -- Only changes how it looks on this machine, so the raft itself isn't affected.
@@ -33,6 +36,9 @@ end
 local function watch(raft: Instance)
 	raft.DescendantAdded:Connect(function(instance)
 		update(instance, isPrivate(raft))
+	end)
+	raft:GetAttributeChangedSignal("DoorOpen"):Connect(function()
+		updateRaft(raft)
 	end)
 	updateRaft(raft)
 end

@@ -19,6 +19,7 @@
 
 local RunService = game:GetService("RunService")
 
+local Arena = require(script.Parent.Arena)
 local Config = require(script.Parent.Config)
 local Waves = require(script.Parent.Waves)
 
@@ -66,8 +67,7 @@ type Flood = {
 
 -- The flood in the arena, or nil if it is dry or hasn't streamed in.
 local function findFlood(): Flood?
-	local arena = workspace:FindFirstChild("Arena")
-	local volume = arena and arena:FindFirstChild("WaterVolume") :: BasePart?
+	local volume = Arena.get():FindFirstChild("WaterVolume") :: BasePart?
 	local level = volume and volume:GetAttribute("Level") :: number?
 	if not volume or not level then
 		return nil

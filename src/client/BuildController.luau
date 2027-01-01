@@ -1,6 +1,7 @@
 --!strict
--- Lets the player pick raft parts, aim them and place them at any position and angle,
--- and switch to the tab where they buy weapons (see WeaponShop).
+-- The editor: lets the player pick raft parts, aim them and place them at any position and
+-- angle, and switch to the tab where they buy weapons (see WeaponShop). It is open while the
+-- raft's Building attribute is set. RoomController has the buttons that change that.
 --
 -- The part being aimed is only a local preview. Placed parts come back from the
 -- server as children of the player's raft model.
@@ -18,11 +19,11 @@ local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Floatability = require(ReplicatedStorage.Shared.Floatability)
 local MoneyRules = require(ReplicatedStorage.Shared.MoneyRules)
+local OwnRaft = require(script.Parent.OwnRaft)
 local RaftPart = require(ReplicatedStorage.Shared.RaftPart)
 local WeaponShop = require(script.Parent.WeaponShop)
 
 local remotes = ReplicatedStorage.Shared:WaitForChild("Remotes") :: any
-local rafts = workspace:WaitForChild("Rafts")
 local player = Players.LocalPlayer
 
 local REACH = 500 -- studs from the camera to look for a part to remove
@@ -348,7 +349,6 @@ local function startBuilding(raft: Model)
 		current.shapes[part] = nil
 		showCount()
 	end))
-	table.insert(current.connections, raft:GetAttributeChangedSignal("Finished"):Connect(stopBuilding))
 	for _, part in raft:GetChildren() do
 		add(part)
 	end
@@ -420,9 +420,6 @@ function BuildController.start()
 			openTab(tab)
 		end)
 	end
-	BuildGui.finishButton.Activated:Connect(function()
-		remotes.FinishRaft:FireServer()
-	end)
 
 	-- Keep the ray rather than the screen point, so the part stays put while the
 	-- player drags to look around it.
@@ -433,20 +430,15 @@ function BuildController.start()
 		end
 	end)
 
-	local function check(raft: Instance)
-		if raft:IsA("Model") and raft:GetAttribute("OwnerId") == player.UserId and not raft:GetAttribute("Finished") then
-			startBuilding(raft)
-		end
-	end
-	rafts.ChildAdded:Connect(check)
-	rafts.ChildRemoved:Connect(function(raft)
-		if session and session.raft == raft then
+	OwnRaft.watch(function()
+		local raft = if OwnRaft.is("Building") then OwnRaft.get() else nil
+		if session and session.raft ~= raft then
 			stopBuilding()
 		end
+		if raft and not session then
+			startBuilding(raft)
+		end
 	end)
-	for _, raft in rafts:GetChildren() do
-		check(raft)
-	end
 
 	-- After BuildCamera moves the camera, or the preview would trail behind the pointer.
 	RunService:BindToRenderStep("BuildPreview", Enum.RenderPriority.Camera.Value + 2, update)

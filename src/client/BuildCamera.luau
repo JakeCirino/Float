@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local Arena = require(ReplicatedStorage.Shared.Arena)
 local BuildGui = require(script.Parent.BuildGui)
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -34,7 +35,7 @@ local view: View? = nil
 
 local wallParams = RaycastParams.new()
 wallParams.FilterType = Enum.RaycastFilterType.Include
-wallParams.FilterDescendantsInstances = { workspace:WaitForChild("Arena") }
+wallParams.FilterDescendantsInstances = { Arena.get() }
 wallParams.RespectCanCollide = true
 
 local BuildCamera = {}

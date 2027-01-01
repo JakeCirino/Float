@@ -1,11 +1,15 @@
 --!strict
--- The water in the arena. Workspace.Arena.WaterVolume is the space it fills, so the
+-- The water in the arena. The arena's WaterVolume is the space it fills, so the
 -- basin can be moved and resized in Studio. Its sides have to line up with the
 -- 4-stud terrain grid.
 --
 -- This only moves the water. Buoyancy and WaveMotion do the lifting. The terrain
 -- moves in steps, and the volume's Level attribute is where the surface would be
 -- without them, so WaveMotion can lift rafts smoothly.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Arena = require(ReplicatedStorage.Shared.Arena)
 
 local CELL = 4 -- terrain voxel size in studs
 
@@ -14,8 +18,7 @@ local CELL = 4 -- terrain voxel size in studs
 -- chunks of water go missing or freeze at an old height.
 local STEP_SECONDS = 0.2
 
-local arena = workspace:WaitForChild("Arena")
-local volume = arena:WaitForChild("WaterVolume") :: BasePart
+local volume = Arena.get():WaitForChild("WaterVolume") :: BasePart
 local corner = volume.Position - volume.Size / 2
 local cells = volume.Size / CELL
 

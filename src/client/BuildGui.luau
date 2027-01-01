@@ -12,7 +12,9 @@ local GunRules = require(ReplicatedStorage.Shared.GunRules)
 local MoneyRules = require(ReplicatedStorage.Shared.MoneyRules)
 local RaftPart = require(ReplicatedStorage.Shared.RaftPart)
 
-local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("BuildGui") :: any
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+local gui = playerGui:WaitForChild("BuildGui") :: any
+local roomButtons = (playerGui:WaitForChild("RoomGui") :: any).Top.Buttons
 local panel = gui.Panel
 local message = gui.Message
 local header = panel.Header
@@ -27,10 +29,12 @@ local FULL_SIZE_SCREEN = Vector2.new(560, 720)
 local MIN_SCALE = 0.7
 local MARGIN = 12 -- pixels between the panel and the edge of the screen
 local HEADER_GAP = 8 -- between the panel and the tabs above it
+local TOUCH_MESSAGE_TOP = 46 -- where messages start on touch screens, just below the buttons of RoomGui
 
 -- Roblox's jump button and thumbstick: 70 pixels on phones and 120 on tablets.
 local PHONE_SIZE = 500 -- shortest side of the biggest phone screen
 local PHONE_JUMP_BUTTON, TABLET_JUMP_BUTTON = 70, 120
+local CONTROLS_HEIGHT = 1.8 -- from the bottom of the screen to just above them, in jump buttons
 
 local BOUGHT_COLOR = Color3.fromHex("#8CC63F")
 local TOO_MUCH_COLOR = Color3.fromHex("#FF6B62")
@@ -175,8 +179,20 @@ function BuildGui.setMoney(money: number, spent: number, raft: Model)
 	showCount()
 end
 
+-- Hiding a gui doesn't deselect the button in it that a gamepad has selected, and with one
+-- selected the D-pad only moves through menus.
+function BuildGui.deselectIn(hidden: ScreenGui)
+	local selected = GuiService.SelectedObject
+	if selected and selected:IsDescendantOf(hidden) then
+		GuiService.SelectedObject = nil
+	end
+end
+
 function BuildGui.setVisible(visible: boolean)
 	gui.Enabled = visible
+	if not visible then
+		BuildGui.deselectIn(gui)
+	end
 end
 
 -- Marks one card and scrolls to it if it is out of view.
@@ -237,15 +253,20 @@ function BuildGui.setCount(count: number, pieces: number)
 	end
 	partCount = text
 	showCount()
-	BuildGui.finishButton.TextTransparency = if count > 0 then 0 else 0.5
 end
 
--- Whether a point on the screen, as from GetMouseLocation, is over the panel or what is
--- on top of it.
+-- Whether a point on the screen, as from GetMouseLocation, is over the panel, what is
+-- on top of it, or a button of RoomGui.
 function BuildGui.isOver(point: Vector2): boolean
 	-- GUI positions start below the top bar, but mouse positions don't.
 	local below = point - GuiService:GetGuiInset()
-	for _, frame in { panel, header.Tabs, header.Money } do
+	local frames: { any } = { panel, header.Tabs, header.Money }
+	for _, button in roomButtons:GetChildren() do
+		if button:IsA("GuiButton") and button.Visible then
+			table.insert(frames, button)
+		end
+	end
+	for _, frame in frames do
 		local relative = below - frame.AbsolutePosition
 		local size = frame.AbsoluteSize
 		if relative.X >= 0 and relative.Y >= 0 and relative.X <= size.X and relative.Y <= size.Y then
@@ -261,15 +282,27 @@ function BuildGui.getCoveredHeight(): number
 	return math.max(workspace.CurrentCamera.ViewportSize.Y - top, 0)
 end
 
+local function getJumpButtonSize(): number
+	local screen = workspace.CurrentCamera.ViewportSize
+	return if math.min(screen.X, screen.Y) <= PHONE_SIZE then PHONE_JUMP_BUTTON else TABLET_JUMP_BUTTON
+end
+
+-- How much of the bottom of the screen Roblox's thumbstick and jump button take up, in
+-- pixels. Nothing if the player isn't using touch.
+function BuildGui.getControlsHeight(): number
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	return if touch then getJumpButtonSize() * CONTROLS_HEIGHT else 0
+end
+
 -- Sizes the panel for the screen. Touch players get taller buttons and messages
--- out of the way at the top, since the panel takes up so much of a phone. It also
+-- out of the way near the top, since the panel takes up so much of a phone. It also
 -- stays clear of the thumbstick and jump button: between them when the screen is
 -- wide, and above them when it is tall.
 local function fitScreen()
 	local screen = workspace.CurrentCamera.ViewportSize
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	local jumpButton = if math.min(screen.X, screen.Y) <= PHONE_SIZE then PHONE_JUMP_BUTTON else TABLET_JUMP_BUTTON
-	local controls = jumpButton * 1.8
+	local jumpButton = getJumpButtonSize()
+	local controls = jumpButton * CONTROLS_HEIGHT
 
 	local scale = math.clamp(math.min(screen.X / FULL_SIZE_SCREEN.X, screen.Y / FULL_SIZE_SCREEN.Y), MIN_SCALE, 1)
 	local toolHeight = if touch then 44 / scale else 36
@@ -297,7 +330,7 @@ local function fitScreen()
 
 	message.AnchorPoint = Vector2.new(0.5, if touch then 0 else 1)
 	message.Position = if touch
-		then UDim2.new(0.5, 0, 0, 4)
+		then UDim2.new(0.5, 0, 0, TOUCH_MESSAGE_TOP)
 		else UDim2.new(0.5, 0, 1, -(bottom + top + 8))
 	gui.Place.Position = UDim2.new(1, -16, 1, -placeBottom)
 end

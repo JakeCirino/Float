@@ -240,6 +240,10 @@ local FloatRatings: { { name: string, min: number } } = {
 	{ name = "Excellent", min = 50 },
 }
 
+-- The folder in Workspace that rounds are played in: "ArenaHallways", or "Arena" for the first
+-- one. Arena.luau is the only thing that reads this.
+local Arena = "ArenaHallways"
+
 -- Limits on what a player can build. MaxRaftSize is also the space above a build
 -- area that parts can be placed in, so its X and Z must match the BuildArea pads.
 local Build = {
@@ -247,18 +251,20 @@ local Build = {
 	MaxParts = 30,
 	TouchGap = 0.1, -- studs apart two parts can be and still get joined
 	RequestInterval = 0.05, -- least seconds between build requests from one player
+	ToggleInterval = 0.25, -- least seconds between presses of the same button above the build panel that count
 }
 
 -- The main game loop: who it waits for, how long each phase lasts, and what the flood
--- does. Rounds.luau runs it. How high the water gets is the size of
--- Workspace.Arena.WaterVolume, and the arena has one room for each BuildArea in it.
+-- does. Rounds.luau runs it. How high the water gets is the size of the arena's
+-- WaterVolume, and the arena has one room for each BuildArea in it.
 local Round = {
 	-- Turn off to work on the first person view: players then stay in the lobby, with
 	-- every gun, in the view they get during the flood.
 	Enabled = true,
 	MinPlayers = 1, -- the lobby countdown waits for this many; 1 lets people play alone
 	LobbySeconds = 10,
-	BuildSeconds = 20, -- ends early if everyone is finished
+	BuildSeconds = 120,
+	AllReadySeconds = 10, -- what is left of that at most once everyone is ready
 	FloodSeconds = 60, -- includes the time the water takes to rise
 	RiseSeconds = 20, -- until the water is at its highest
 	HurrySeconds = 5, -- the countdown turns red for the last few of every phase
@@ -452,6 +458,7 @@ local Viewmodel = {
 }
 
 return {
+	Arena = Arena,
 	Build = Build,
 	Round = Round,
 	Money = Money,

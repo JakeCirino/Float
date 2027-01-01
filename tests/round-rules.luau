@@ -8,6 +8,12 @@ assert(Round.RiseSeconds > 0 and Round.RiseSeconds < Round.FloodSeconds, "the wa
 assert(Round.WaterDamage > 0, "water should hurt")
 assert(Round.MinPlayers >= 1, "a round needs someone in it")
 assert(Round.LobbySeconds > 0 and Round.BuildSeconds > 0, "every phase should last a while")
+assert(Round.AllReadySeconds > 0 and Round.AllReadySeconds < Round.BuildSeconds, "being ready should save time")
+assert(Config.Build.ToggleInterval > 0, "buttons can't be spammed")
+
+assert(RoundRules.readyDeadline(1000, 900) == 900 + Round.AllReadySeconds, "everyone being ready should shorten the build phase")
+assert(RoundRules.readyDeadline(1000, 1000 - Round.AllReadySeconds / 2) == 1000, "being ready should never add time")
+assert(RoundRules.readyDeadline(1000, 1000 - Round.AllReadySeconds) == 1000, "being ready right on time changes nothing")
 
 assert(RoundRules.waterHeight(0, 28) == 0, "the flood should start dry")
 assert(RoundRules.waterHeight(Round.RiseSeconds / 2, 28) == 14, "water should rise at a steady rate")
