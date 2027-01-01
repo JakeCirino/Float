@@ -35,3 +35,9 @@ Thumbs.db
 # Blender autosave backups
 *.blend1
 *.blend2
+
+# REAPER backups, waveform caches and raw exports
+*.rpp-bak
+*.RPP-bak
+*.reapeaks
+/assets/audio/src/**/renders/
