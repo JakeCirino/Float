@@ -1,0 +1,44 @@
+{
+	"AK47_Fired.wav": {
+		"Fired": {
+			"from": 0.0,
+			"to": 0.85
+		}
+	},
+	"AK47_Handling_H1.wav": {
+		"MagOut": {
+			"from": 0.0,
+			"to": 0.28
+		},
+		"MagIn": {
+			"from": 0.48,
+			"to": 0.76
+		},
+		"BoltBack": {
+			"from": 0.96,
+			"to": 1.12
+		},
+		"BoltForward": {
+			"from": 1.32,
+			"to": 1.62
+		}
+	},
+	"AK47_Handling_H2.wav": {
+		"MagOut": {
+			"from": 0.0,
+			"to": 0.28
+		},
+		"MagIn": {
+			"from": 0.48,
+			"to": 0.76
+		},
+		"BoltBack": {
+			"from": 0.96,
+			"to": 1.12
+		},
+		"BoltForward": {
+			"from": 1.32,
+			"to": 1.62
+		}
+	}
+}

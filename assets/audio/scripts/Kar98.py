@@ -1,0 +1,91 @@
+"""Kar98: one big, hard crack that tears on for longer than any other rifle's, a push behind it, and then
+only the water: it rolls away for almost two seconds.
+
+Nothing moves when it fires, so there is no metal in it at all, which also sets it apart from the rifles that
+load themselves. The player works the bolt at 0.56 s and 0.76 s, over the tail. So the tail falls in
+two steps: fast until 0.45 s, to make room for the bolt, and then slowly, low and even. The shot is at 0 s in the
+project. Handling sounds go from 3 s on, a second apart.
+
+    python3 assets/audio/scripts/Kar98.py           # layers and project
+    python3 assets/audio/scripts/Kar98.py layers    # only the layers, keeping changes made in REAPER
+"""
+
+import sys
+
+from synth import *
+from rpp import *
+
+NAME = "Kar98"
+FIRED = 1.9  # seconds
+
+
+def layer(name, x, peak=-6):
+    save(NAME, name, x, peak)
+
+
+# ------------------------------------------------------------------ the shot
+
+
+def fired():
+    # A long, fast bullet: a wider shock wave than the small rounds have, and hard noise right on it.
+    crack = mix(0.15,
+        (0, shock(0.40, 0.01), 1.0),
+        (0, bands(0.15, 511, [(1700, 1, 1, 0.012), (3000, 1, 3, 0.011), (5400, 1, 4, 0.008), (10000, 1, 1, 0.005)], spike=1.2), 0.62),
+        (0.0034, shock(0.38, 0.01), -0.5))  # back from the ground
+    layer("Fired_crack", crack)
+
+    # The crack goes on: air tearing behind the bullet, flattened until it is dense, and even in how it fades.
+    tear = bands(0.4, 512, [(1300, 1, 0, 0.060), (2300, 1, 2, 0.052), (3900, 1, 1, 0.042), (7000, 1, -4, 0.028)], spike=1.0)
+    layer("Fired_tear", drive(tear, 3) * fall(0.4, 0.075, 0.0004, 0.012))
+
+    # Twice the AK47's powder behind a heavier bullet: the gas pushes for twice as long.
+    # The seeds of this and the push are picked together: with others their lows cancel out after 20 ms.
+    gas = bands(0.6, 610, [
+        (105, 1.2, 0, 0.090, 0.0010), (190, 1.2, 3, 0.090, 0.0007), (350, 1.2, 5, 0.088, 0.0005),
+        (680, 1.2, 4, 0.078, 0.0003), (1300, 1.2, 2, 0.060), (2600, 1.2, -1, 0.040), (5600, 1, -7, 0.024),
+    ], spike=1.0)
+    layer("Fired_blast", mix(0.6, (0, blast(0.7, 0.6), 0.35), (0, drive(gas, 3.5) * fall(0.6, 0.19, 0, 0.055), 1)))
+
+    # The kick, through a full length of wood and into the shoulder. It swells behind the crack.
+    push = bands(0.6, 740, [(85, 1.5, 0, 0.10), (140, 1.5, 2, 0.10), (230, 1.5, 1, 0.085), (370, 2, -3, 0.06)], spike=1.0)
+    layer("Fired_push", drive(push, 2.5) * fall(0.6, 0.17, 0.012, 0.05))
+    layer("Fired_thump", thump(0.4, 185, 66, 0.022, 0.060) * curve(0.4, (0, 1), (0.2, 1), (0.35, 0)))
+
+    # Open water. What comes back from close by is gone before the bolt moves.
+    near = bands(1.0, 525, [
+        (120, 1, 0, 0.13, 0.016), (240, 1, 3, 0.13, 0.014), (480, 1, 3, 0.125, 0.012),
+        (980, 1, 1, 0.11, 0.009), (2000, 1, -3, 0.09, 0.007), (4000, 1, -9, 0.065, 0.005),
+    ])
+    layer("Fired_near", near)
+    # The rest comes from ever further away: no echoes, only the same wash, duller and duller.
+    # This seed is the most even of seventy: with others the noise swells at 0.56 or 0.76 s, like a bolt.
+    far = bands(FIRED, 565, [
+        (130, 0.8, -1, 0.50, 0.03), (260, 0.8, 2, 0.48, 0.03), (520, 0.8, 2, 0.43, 0.03),
+        (1050, 0.8, -2, 0.34, 0.02), (2200, 0.8, -9, 0.24, 0.02),
+    ])
+    layer("Fired_far", far * curve(FIRED, (0, 1), (1.5, 1), (FIRED, 0)))
+
+
+# ------------------------------------------------------------------ the mix
+
+
+def project():
+    p = Project(NAME)
+    a = p.track("FIRED", fx=[eq(("hp", 44), ("bell", 105, 1.3, 2), ("bell", 3000, 1.4, 3.5), gain=-1), comp(-16, 2.2, attack=5, release=70, makeup=3.5), shape(12), limit(-1, -4.5)])
+    p.track("Fired crack", db=10.5, into=a, fx=[eq(("hp", 800), ("high", 4500, 4), gain=-3), shape(15)]).play("Fired_crack")
+    p.track("Fired tear", db=-3, into=a, fx=[eq(("hp", 900))]).play("Fired_tear")
+    p.track("Fired blast", db=-1.5, into=a, fx=[shape(20)]).play("Fired_blast")
+    p.track("Fired push", db=-2, into=a, fx=[warm(30), eq(("lp", 600))]).play("Fired_push")
+    p.track("Fired thump", db=-6, into=a, fx=[warm(40), eq(("lp", 350))]).play("Fired_thump")
+    p.track("Fired near", db=-9, into=a, fx=[eq(("hp", 80), ("lp", 5500))]).play("Fired_near", 0.02)
+    p.track("Fired far", db=-20, into=a, fx=[eq(("hp", 80), ("lp", 3000))]).play("Fired_far", 0.05)
+    space = p.track("Fired space", db=-8, into=a, fx=[echoes((58, -5, 3200), (97, -8, 2400), (151, -12, 1800), (229, -17, 1400)), reverb(-3, 55, 60, dry=-4, hp=120, lp=4500)])
+    for t in p.tracks[1:4]:
+        t.send(space, -6)
+    p.region("Fired", 0, FIRED)
+    p.write()
+
+
+fired()
+if "layers" not in sys.argv:
+    project()

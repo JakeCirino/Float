@@ -1,0 +1,441 @@
+file	gun	what
+A_0	1911	load mag
+A_1	1911	unload mag
+A_2	1911	insert empty mag
+A_3	1911	detatch empty mag
+A_4	1911	insert loaded mag
+A_5	1911	detach loaded mag
+A_6	1911	pull back slide
+A_7	1911	pull back slide empty mag
+A_8	1911	pull back slide loaded mag
+A_9	1911	release slide
+A_10	1911	release slide empty mag
+A_11	1911	release slide loaded mag
+A_12	1911	lock back slide
+A_13	1911	lock back slide empty mag
+A_14	1911	lock back slide loaded mag
+A_15	1911	drop slide
+A_16	1911	drop slide empty mag
+A_17	1911	drop slide loaded mag
+A_18	1911	drop slide loaded mag
+A_19	1911	dry fire
+A_20	1911	trigger pull uncocked
+A_21	1911	trigger pull locked slide
+A_22	1911	insert round into breach
+A_23	1911	insert round into breach
+A_24	1911	full rack
+A_25	1911	full rack empty mag
+A_26	1911	full rack loaded mag
+A_27	1911	0-1/2 cock
+A_28	1911	1/2-full cock
+A_29	1911	0-full cock
+A_30	1911	safety on
+A_31	1911	safety off
+A_32	1911	trigger pull uncocked
+B_0	1917	load mag
+B_1	1917	bolt up
+B_2	1917	bolt back empty mag
+B_3	1917	bolt back loaded mag
+B_4	1917	bolt forward empty mag
+B_5	1917	bolt forward loaded mag
+B_6	1917	bolt down
+B_7	1917	safety on
+B_8	1917	safety off
+B_9	1917	dry fire
+B_10	1917	full cycle loaded mag
+B_11	1917	trigger pull uncocked
+B_12	1917	release trigger after firing
+B_13	1917	safety on
+B_14	1917	insert round into chamber
+C_0	AK-47	pull slide no mag
+C_1	AK-47	release slide no mag
+C_2	AK-47	full cycle no mag
+C_3	AK-47	switch semi to safe
+C_4	AK-47	switch semi to full
+C_5	AK-47	switch safe to full
+C_6	AK-47	switch safe to semi
+C_7	AK-47	dry fire
+C_8	AK-47	trigger release
+C_9	AK-47	uncocked trigger pull
+C_10	AK-47	insert empty mag
+C_11	AK-47	detach empty mag
+C_12	AK-47	pull slide empty mag
+C_13	AK-47	release slide empty mag
+C_14	AK-47	full cycle empty mag
+C_15	AK-47	load round into mag
+C_16	AK-47	unload round from mag
+D_0	AR-15	load mag
+D_1	AR-15	unload mag
+D_2	AR-15	insert empty mag
+D_3	AR-15	detach empty mag
+D_4	AR-15	insert loaded mag
+D_5	AR-15	detach loaded mag
+D_6	AR-15	pull back bolt no mag
+D_7	AR-15	release bolt no mag
+D_8	AR-15	full rack no mag
+D_9	AR-15	pull back bolt empty mag
+D_10	AR-15	return charging handle
+D_11	AR-15	drop bolt empty mag
+D_12	AR-15	drop bolt no mag
+D_13	AR-15	drop bolt loaded
+D_14	AR-15	full rack loaded mag
+D_15	AR-15	full rack loaded mag take two
+D_16	AR-15	dry fire
+D_17	AR-15	extend stock
+D_18	AR-15	collapse stock
+D_19	AR-15	safety on
+D_20	AR-15	safety off
+D_21	AR-15	trigger pull uncocked
+D_22	AR-15	release trigger after firing
+E_0	Arisaka	load mag
+E_1	Arisaka	open mag hatch
+E_2	Arisaka	close mag hatch
+E_3	Arisaka	bolt up
+E_4	Arisaka	bolt back unloaded mag
+E_5	Arisaka	bolt back loaded mag
+E_6	Arisaka	bolt forward unloaded mag
+E_7	Arisaka	bolt forward loaded mag
+E_8	Arisaka	bolt down
+E_9	Arisaka	dry fire
+E_10	Arisaka	safety on
+E_11	Arisaka	safety off
+E_12	Arisaka	full cycle unloaded mag
+E_13	Arisaka	full cycle loaded mag
+E_14	Arisaka	trigger pull uncocked
+E_15	Arisaka	release trigger after firing
+F_0	Bersa	load rounds into mag
+F_1	Bersa	remove rounds from mag
+F_2	Bersa	insert mag
+F_3	Bersa	detach mag
+F_4	Bersa	insert mag loaded
+F_5	Bersa	detach mag loaded
+F_6	Bersa	pull slide to rear
+F_7	Bersa	pull slide to rear empty mag
+F_8	Bersa	pull slide to rear loaded mag
+F_9	Bersa	release slide
+F_10	Bersa	release slide empty mag
+F_11	Bersa	release slide loaded mag
+F_12	Bersa	lock back slide
+F_13	Bersa	lock back slide empty mag
+F_14	Bersa	lock back slide loaded mag
+F_15	Bersa	drop slide
+F_16	Bersa	drop slide empty mag
+F_17	Bersa	drop slide loaded mag
+F_18	Bersa	0-1/2 cock
+F_19	Bersa	1/2-full cock
+F_20	Bersa	0-full cock
+F_21	Bersa	decock
+F_22	Bersa	safety switch off
+F_23	Bersa	sa dry fire
+F_24	Bersa	da dry fire
+F_25	Bersa	half cock dry fire
+F_26	Bersa	trigger pull uncocked
+F_27	Bersa	full trigger release
+F_28	Bersa	reset trigger release
+F_29	Bersa	trigger pull locked back slide
+F_30	Bersa	trigger pull reset position
+F_31	Bersa	full rack
+F_32	Bersa	full rack empty mag
+F_33	Bersa	full rack loaded mag
+F_34	Bersa	insert round manually into breach
+F_35	Bersa	load mag
+F_36	Bersa	unload mag
+F_37	Bersa	0-full cock
+F_38	Bersa	trigger pull uncocked
+F_39	Bersa	release trigger after firing
+G_0	Carl Gustav M45:Swedish K	open stock
+G_1	Carl Gustav M45:Swedish K	close stock
+G_2	Carl Gustav M45:Swedish K	lock back bolt no mag
+G_3	Carl Gustav M45:Swedish K	dry fire no mag
+G_4	Carl Gustav M45:Swedish K	safety on
+G_5	Carl Gustav M45:Swedish K	safety off
+G_6	Carl Gustav M45:Swedish K	trigger release
+G_7	Carl Gustav M45:Swedish K	uncocked trigger pull
+G_8	Carl Gustav M45:Swedish K	insert empty mag
+G_9	Carl Gustav M45:Swedish K	detach empty mag
+G_10	Carl Gustav M45:Swedish K	lock back bolt empty mag
+G_11	Carl Gustav M45:Swedish K	load round into mag
+G_12	Carl Gustav M45:Swedish K	unload round from mag
+H_0	Charles Daly	open action empty mag
+H_1	Charles Daly	close action empty mag
+H_2	Charles Daly	full cycle empty mag
+H_3	Charles Daly	load mag
+H_4	Charles Daly	open action loaded mag
+H_5	Charles Daly	close action loaded mag
+H_6	Charles Daly	full cycle loaded mag
+H_7	Charles Daly	insert round into breach
+H_8	Charles Daly	dry fire
+H_9	Charles Daly	trigger pull uncocked
+H_10	Charles Daly	release trigger after firing
+H_11	Charles Daly	safety on
+H_12	Charles Daly	safety off
+H_13	Charles Daly	unlock action
+I_0	Marlin 336	load mag
+I_1	Marlin 336	lever down empty mag
+I_2	Marlin 336	lever down loaded mag
+I_3	Marlin 336	lever up empty mag
+I_4	Marlin 336	lever up loaded mag
+I_5	Marlin 336	0-1/2 cock
+I_6	Marlin 336	1/2-full cock
+I_7	Marlin 336	0-full cock
+I_8	Marlin 336	dry fire
+I_9	Marlin 336	full cycle empty mag
+I_10	Marlin 336	full cycle loaded mag
+I_11	Marlin 336	trigger pull uncocked
+I_12	Marlin 336	release trigger after firing
+I_13	Marlin 336	let hammer down
+I_14	Marlin 336	insert round into chamber
+K_0	Model 12	open action empty mag
+K_1	Model 12	close action empty mag
+K_2	Model 12	full cycle empty mag
+K_3	Model 12	load mag
+K_4	Model 12	open action loaded mag
+K_5	Model 12	close action loaded mag
+K_6	Model 12	full cycle loaded mag
+K_7	Model 12	dry fire
+K_8	Model 12	trigger pull uncocked
+K_9	Model 12	release trigger after firing
+K_10	Model 12	safety on
+K_11	Model 12	safety off
+K_12	Model 12	unlock action
+K_13	Model 12	insert round into chamber
+K_14	Model 12	return action to unlocked position
+L_0	Model 1894	load mag
+L_1	Model 1894	lever down empty mag
+L_2	Model 1894	lever down loaded mag
+L_3	Model 1894	lever up empty mag
+L_4	Model 1894	lever up loaded mag
+L_5	Model 1894	0-1/2 cock
+L_6	Model 1894	0-1/2 cock take two
+L_7	Model 1894	1/2-full cock
+L_8	Model 1894	0-full cock
+L_9	Model 1894	dry fire
+L_10	Model 1894	full cycle empty mag
+L_11	Model 1894	full cycle loaded mag
+L_12	Model 1894	release trigger after firing
+L_13	Model 1894	trigger pull uncocked
+L_14	Model 1894	let hammer down
+L_15	Model 1894	insert round into chamber
+M_0	Mosin Nagant	insert round into chamber
+M_1	Mosin Nagant	load mag
+M_2	Mosin Nagant	bolt up
+M_3	Mosin Nagant	bolt back empty mag
+M_4	Mosin Nagant	bolt back loaded mag
+M_5	Mosin Nagant	bolt forward empty mag
+M_6	Mosin Nagant	bolt forward loaded mag
+M_7	Mosin Nagant	bolt down
+M_8	Mosin Nagant	open mag hatch
+M_9	Mosin Nagant	close mag hatch
+M_10	Mosin Nagant	dry fire
+M_11	Mosin Nagant	safety off
+M_12	Mosin Nagant	recock mannually
+M_13	Mosin Nagant	full cycle empty mag
+M_14	Mosin Nagant	full cycle loaded mag
+M_15	Mosin Nagant	release trigger after firing
+M_16	Mosin Nagant	trigger pull uncocked
+M_17	Mosin Nagant	safety on
+M_18	Mosin Nagant	insert round into breach
+N_0	Mossberg	load mag
+N_1	Mossberg	unload mag
+N_2	Mossberg	insert empty mag
+N_3	Mossberg	detach empty mag
+N_4	Mossberg	bolt up
+N_5	Mossberg	bolt back no mag
+N_6	Mossberg	bolt back empty mag
+N_7	Mossberg	bolt forward no mag
+N_8	Mossberg	bolt forward empty mag
+N_9	Mossberg	bolt down
+N_10	Mossberg	insert loaded mag
+N_11	Mossberg	detach loaded mag
+N_12	Mossberg	insert round into chamber
+N_13	Mossberg	bolt back loaded mag
+N_14	Mossberg	bolt forward loaded mag
+N_15	Mossberg	full cycle loaded mag
+N_16	Mossberg	full cycle empty mag
+N_17	Mossberg	full cycle no mag
+N_18	Mossberg	dry fire
+N_19	Mossberg	safety on
+N_20	Mossberg	safety off
+N_21	Mossberg	trigger pull uncocked
+N_22	Mossberg	release trigger after firing
+O_0	Nova	open action empty mag
+O_1	Nova	close action empty mag
+O_2	Nova	full cycle empty mag
+O_3	Nova	load mag
+O_4	Nova	open action loaded mag
+O_5	Nova	close action loaded mag
+O_6	Nova	full cycle loaded mag
+O_7	Nova	insert round into chamber
+O_8	Nova	dry fire
+O_9	Nova	trigger pull uncocked
+O_10	Nova	release trigger after firing
+O_11	Nova	safety on
+O_12	Nova	safety off
+O_13	Nova	unlock action
+P_0	PPSh	lock back bolt no mag
+P_1	PPSh	dry fire no mag
+P_2	PPSh	safety on
+P_3	PPSh	safety off
+P_4	PPSh	trigger release
+P_5	PPSh	uncocked trigger pull
+P_6	PPSh	insert empty mag
+P_7	PPSh	detach empty mag
+P_8	PPSh	lock back bolt empty mag
+P_9	PPSh	single to full
+P_10	PPSh	load round into mag
+P_11	PPSh	unload round from mag
+Q_2	Ruger 10.22	insert empty mag
+Q_3	Ruger 10.22	detach empty mag
+Q_4	Ruger 10.22	pull back bolt no mag
+Q_5	Ruger 10.22	pull back bolt empty mag
+Q_6	Ruger 10.22	pull back bolt loaded mag
+Q_7	Ruger 10.22	release bolt no mag
+Q_8	Ruger 10.22	release bolt empty mag
+Q_9	Ruger 10.22	release bolt loaded mag
+Q_10	Ruger 10.22	drop bolt no mag
+Q_11	Ruger 10.22	drop bolt empty mag
+Q_12	Ruger 10.22	drop bolt loaded mag
+Q_13	Ruger 10.22	dry fire
+Q_14	Ruger 10.22	full cycle no mag
+Q_15	Ruger 10.22	full cycle empty mag
+Q_16	Ruger 10.22	full cycle loaded mag
+Q_17	Ruger 10.22	load mag
+Q_18	Ruger 10.22	unload mag
+Q_19	Ruger 10.22	lock back bolt
+Q_20	Ruger 10.22	release trigger after firing
+R_0	Ruger Mark III	pull mag spring down
+R_1	Ruger Mark III	let mag spring up
+R_2	Ruger Mark III	load rounds into mag
+R_3	Ruger Mark III	insert mag
+R_4	Ruger Mark III	detach mag
+R_5	Ruger Mark III	insert mag loaded
+R_6	Ruger Mark III	detach mag loaded
+R_7	Ruger Mark III	pull slide to rear
+R_8	Ruger Mark III	pull slide to rear empty mag
+R_9	Ruger Mark III	pull slide to rear loaded mag
+R_10	Ruger Mark III	release slide
+R_11	Ruger Mark III	release slide with empty mag
+R_12	Ruger Mark III	release slide with loaded mag
+R_13	Ruger Mark III	lock back slide
+R_14	Ruger Mark III	lock back slide with empty mag
+R_15	Ruger Mark III	lock back slide with loaded mag
+R_16	Ruger Mark III	drop slide
+R_17	Ruger Mark III	drop slide with empty mag
+R_18	Ruger Mark III	drop slide with loaded mag
+R_19	Ruger Mark III	dry fire
+R_20	Ruger Mark III	release trigger
+R_21	Ruger Mark III	insert round manually into breach
+R_22	Ruger Mark III	full rack
+R_23	Ruger Mark III	full rack empty mag
+R_24	Ruger Mark III	full rack loaded mag
+R_25	Ruger Mark III	load mag
+R_26	Ruger Mark III	unload mag
+S_0	Ruger Single Six	open loading gate
+S_1	Ruger Single Six	close loading gate
+S_2	Ruger Single Six	insert shells/turn cylinder
+S_3	Ruger Single Six	extract shells
+S_4	Ruger Single Six	0-first cock
+S_5	Ruger Single Six	first-full cock
+S_6	Ruger Single Six	0-full cock
+S_7	Ruger Single Six	let down hammer manually
+S_8	Ruger Single Six	fire on empty (dry fire)
+S_9	Ruger Single Six	release trigger
+S_10	Ruger Single Six	open loading gate
+T_0	Savage 10 .300 Blackout	load mag
+T_1	Savage 10 .300 Blackout	bolt up
+T_2	Savage 10 .300 Blackout	bolt back empty mag
+T_3	Savage 10 .300 Blackout	bolt back loaded mag
+T_4	Savage 10 .300 Blackout	bolt forward empty
+T_5	Savage 10 .300 Blackout	bolt forward loaded mag
+T_6	Savage 10 .300 Blackout	bolt down
+T_7	Savage 10 .300 Blackout	dry fire
+T_8	Savage 10 .300 Blackout	full cycle empty mag
+T_9	Savage 10 .300 Blackout	full cycle loaded mag
+T_10	Savage 10 .300 Blackout	insert round into chamber
+T_11	Savage 10 .300 Blackout	safety on
+T_12	Savage 10 .300 Blackout	safety off
+T_13	Savage 10 .300 Blackout	release trigger after firing
+T_14	Savage 10 .300 Blackout	trigger pull uncocked
+U_0	SKS	load mag
+U_1	SKS	lock back bolt empty mag
+U_2	SKS	drop bolt empty mag
+U_3	SKS	pull back slide loaded mag
+U_4	SKS	release slide loaded mag
+U_5	SKS	full rack loaded mag
+U_6	SKS	dry fire
+U_7	SKS	safety on
+U_8	SKS	safety off
+U_9	SKS	trigger pull uncocked
+U_10	SKS	release trigger after firing
+U_11	SKS	insert round into chamber
+V_0	Smith & Wesson 642	open cylinder
+V_1	Smith & Wesson 642	close cylinder
+V_2	Smith & Wesson 642	insert shells
+V_3	Smith & Wesson 642	extract shells
+V_4	Smith & Wesson 642	spin cylinder
+V_5	Smith & Wesson 642	complete dry fire
+V_6	Smith & Wesson 642	hammer click 1
+V_7	Smith & Wesson 642	hammer click 2
+V_8	Smith & Wesson 642	hammer click 3 (hammer fall)
+V_9	Smith & Wesson 642	flip cylinder open
+V_10	Smith & Wesson 642	flip cylinder closed
+V_11	Smith & Wesson 642	open cylinder loaded
+V_12	Smith & Wesson 642	close cylinder loaded
+V_13	Smith & Wesson 642	spin cylinder loaded
+V_14	Smith & Wesson 642	flip open cylinder loaded
+V_15	Smith & Wesson 642	flip closed cylinder loaded
+V_16	Smith & Wesson 642	spin unloaded cylinder
+V_17	Smith & Wesson 642	take scrapped
+V_18	Smith & Wesson 642	load cylinder
+V_19	Smith & Wesson 642	spin loaded cylinder
+W_0	Tikka	load mag
+W_1	Tikka	unload mag
+W_2	Tikka	insert unloaded mag
+W_3	Tikka	detach unloaded mag
+W_4	Tikka	insert loaded mag
+W_5	Tikka	detach loaded mag
+W_6	Tikka	bolt up
+W_7	Tikka	bolt back no mag
+W_8	Tikka	bolt back empty mag
+W_9	Tikka	bolt back loaded mag
+W_10	Tikka	bolt forward no mag
+W_11	Tikka	bolt forward empty mag
+W_12	Tikka	bolt forward loaded mag
+W_13	Tikka	dry fire
+W_14	Tikka	full cycle no mag
+W_15	Tikka	full cycle empty mag
+W_16	Tikka	full cycle loaded mag
+W_17	Tikka	safety on
+W_18	Tikka	safety off
+W_19	Tikka	release trigger after firing
+W_20	Tikka	trigger pull uncocked
+W_21	Tikka	insert round into chamber
+X_0	Walther PPQ	load mag
+X_1	Walther PPQ	unload mag
+X_2	Walther PPQ	insert mag
+X_3	Walther PPQ	detach mag
+X_4	Walther PPQ	insert loaded mag
+X_5	Walther PPQ	detach loaded mag
+X_6	Walther PPQ	pull back slide
+X_7	Walther PPQ	pull back slide empty mag
+X_8	Walther PPQ	pull back slide loaded mag
+X_9	Walther PPQ	release slide
+X_10	Walther PPQ	release slide empty mag
+X_11	Walther PPQ	release slide loaded mag
+X_12	Walther PPQ	lock back slide
+X_13	Walther PPQ	lock back slide empty mag
+X_14	Walther PPQ	lock back slide loaded mag
+X_15	Walther PPQ	drop slide
+X_16	Walther PPQ	drop slide empty mag
+X_17	Walther PPQ	drop slide loaded mag
+X_18	Walther PPQ	dry fire from full trigger position
+X_19	Walther PPQ	dry fire from reset trigger position
+X_20	Walther PPQ	take scrapped
+X_21	Walther PPQ	full cycle
+X_22	Walther PPQ	full cycle empty mag
+X_23	Walther PPQ	full cycle loaded mag
+X_24	Walther PPQ	release trigger after firing
+X_25	Walther PPQ	release trigger from reset position
+X_26	Walther PPQ	insert round into chamber
+X_27	Walther PPQ	trigger pull uncocked
+X_28	Walther PPQ	trigger pull locked slide

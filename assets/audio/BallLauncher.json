@@ -1,0 +1,20 @@
+{
+	"BeachBallLauncher_Fired.wav": {
+		"Fired": {
+			"from": 0.0,
+			"to": 0.5
+		}
+	},
+	"BowlingBallLauncher_Fired.wav": {
+		"Fired": {
+			"from": 0.0,
+			"to": 1.2
+		}
+	},
+	"DodgeballLauncher_Fired.wav": {
+		"Fired": {
+			"from": 0.0,
+			"to": 0.6
+		}
+	}
+}
