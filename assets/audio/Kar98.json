@@ -4,5 +4,19 @@
 			"from": 0.0,
 			"to": 1.9
 		}
+	},
+	"Kar98_Handling.wav": {
+		"BoltBack": {
+			"from": 0.0,
+			"to": 0.2
+		},
+		"BoltForward": {
+			"from": 0.4,
+			"to": 0.66
+		},
+		"ShellIn": {
+			"from": 0.86,
+			"to": 1.01
+		}
 	}
 }

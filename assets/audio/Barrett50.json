@@ -4,5 +4,23 @@
 			"from": 0.0,
 			"to": 2.7
 		}
+	},
+	"Barrett50_Handling.wav": {
+		"MagOut": {
+			"from": 0.0,
+			"to": 0.42
+		},
+		"MagIn": {
+			"from": 0.62,
+			"to": 1.12
+		},
+		"BoltBack": {
+			"from": 1.32,
+			"to": 1.5
+		},
+		"BoltForward": {
+			"from": 1.7,
+			"to": 2.2
+		}
 	}
 }

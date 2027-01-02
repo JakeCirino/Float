@@ -347,24 +347,19 @@ That is an upload too, so get approval first.
 ### Sounds
 
 `Viewmodel.luau` plays a sound as a clip passes a marker, for the player holding the gun only,
-since nobody else sees the clips. `Sounds` in `GunLook.luau` says which part of which recording
-goes with each marker, and `handling` sets their pitch for each gun. `Install.luau` puts them in
-the rig's `Sounds` folder.
+since nobody else sees the clips. Every gun has its own recording with all of these in it, and `handling`
+in `GunLook.luau` says which part of it goes with each marker. `Install.luau` puts them in the rig's `Sounds`
+folder. They and the shots are our own: see [custom-sounds](../custom-sounds/design.md), which also says how
+to change only the sounds of an installed gun.
 
 - Fire clips have them too, for the Kar98's bolt and the Pump Shotgun's pump.
-- All of them are from Pro Sound Effects on the Creator Store. Many other gun sounds there are
-  taken from other games, so don't use those.
 - **Motor:** `motor` in `GunLook.luau` is a sound that repeats while certain clips play, with its pitch
-  at the start and end of each. The Minigun has a cordless drill, which rises with SpinUp, holds
-  through Fire and falls with SpinDown. Like the reload sounds, only the player holding it hears it.
-- **Minigun shots** are the rifle recording the other guns use, by Roblox. Nearly all of it is in the first 0.06
-  seconds, so it can start over 20 times a second.
-- **Ball launchers** have a low blast of air by Pro Sound Effects (`9125577719`), deeper for heavier balls.
-  It loads, and its waveform is a single thump after 0.3 seconds of silence, which `part` skips. Their
-  `flash` is 0, so they still have the `Flash` that `GunEffects.luau` turns on, but it can't be seen.
-- `Eject` and `MagDrop` are silent.
-- A Barrett shot alone peaks at 1.21 times full volume, and the Kar98 and M240 are just under it.
-  So everything 3D goes through `SoundService.Limiter`, or it would crackle: see
+  at the start and end of each. The Minigun's rises with SpinUp, holds through Fire, falls with SpinDown
+  and then fades out. The harpoon gun's is its reel. Like the reload sounds, only the player holding it hears it.
+- **Ball launchers** have a `flash` of 0, so they still have the `Flash` that `GunEffects.luau` turns on, but it can't be seen.
+- `Eject` and `MagDrop` are silent. Any other marker without a sound is an error when a gun is installed.
+- A Barrett shot alone peaks at full volume, so it goes over with anything on top of it. The Kar98 and M240
+  reach 0.9 times that, along with their hits. So everything 3D goes through `SoundService.Limiter`, or it would crackle: see
   `SoundOutput.luau`. `SoundService.DefaultListenerLocation` has to stay on None for that.
 
 ## Files
@@ -614,8 +609,7 @@ Left over from putting the guns in the game on 2026-12-26.
 
 - [ ] Gamepad controls, and touch on a real phone. On a simulated iPhone 7, shooting and reloading
   work and nothing overlaps
-- [ ] How the guns sound, reloads included: everything in `GunLook.luau` was picked without
-  listening, from waveforms at best
+- [ ] How the guns sound in play. All of their sounds are new: see [custom-sounds](../custom-sounds/tasks.md)
 - [ ] The balance, in a real round
 - [x] The Minigun in play, on 2026-12-26: equipping, spinning, long bursts, whole reloads from empty and
   early, and switching away in the middle of both. Nothing covers the crosshair or shows an arm's end,

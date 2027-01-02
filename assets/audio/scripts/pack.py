@@ -10,8 +10,6 @@ of its own, for effects. Writes AK47.json with the `from` and `to` of each, in s
 Weapons that share a project have renders named BeachBallLauncher_Fired, and so on. They keep that name as
 files, with `Fired` in each, and are all listed in the project's json.
 
-With `--version H2`, it joins H2_MagOut.wav and so on into AK47_Handling_H2.wav, to compare two takes.
-
 Write a sound that repeats as Motor:loop. Its end is blended into its start, and the loop goes on for
 a moment on both sides of `from` and `to`, so that a player that is slightly off finds no gap.
 For an effect that repeats, name only the effect itself: `pack.py LagoonRush LagoonRush:loop` writes LagoonRush.wav.
@@ -43,22 +41,18 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("name")
     args.add_argument("handling", nargs="*")
-    args.add_argument("--version")
     args = args.parse_args()
     name, handling = args.name, args.handling
-    prefix, suffix = (f"{args.version}_", f"_{args.version}") if args.version else ("", "")
     renders, listing = SRC / name / "renders", AUDIO / f"{name}.json"
     # Keep what was packed before, as long as the file is still there.
     sounds = json.loads(listing.read_text()) if listing.exists() else {}
     sounds = {k: v for k, v in sounds.items() if (AUDIO / k).exists()}
 
-    names = [h.partition(":")[0] for h in handling]
-
     def write(file, asked, title=None):
         joined, parts = [], {}
         for item in asked:
             sound, _, kind = item.partition(":")
-            x, start, end = load(renders / f"{prefix * (sound in names)}{sound}.wav", kind == "loop")
+            x, start, end = load(renders / f"{sound}.wav", kind == "loop")
             now = sum(map(len, joined)) / SR
             parts[title or sound] = {"from": round(now + start, 6), "to": round(now + end, 6)} | ({"loops": True} if kind else {})
             joined += [x, np.zeros(int(SPACE * SR))]
@@ -75,7 +69,7 @@ def main():
         elif not handling and not path.stem.startswith(("preview", "compare")):
             write(f"{path.stem}.wav", [path.stem])
     if handling:
-        write(f"{name}.wav" if names == [name] else f"{name}_Handling{suffix}.wav", handling)
+        write(f"{name}.wav" if [h.partition(":")[0] for h in handling] == [name] else f"{name}_Handling.wav", handling)
     listing.write_text(json.dumps(dict(sorted(sounds.items())), indent="\t") + "\n")
 
 

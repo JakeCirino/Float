@@ -3,7 +3,8 @@
 A 9 mm is a small, light bullet, just faster than sound: a shock wave as the rifles have, but little of it. The gas
 is a quarter of a rifle's, so the blast is a tight slap around 1 kHz, over in 0.025 s, with one short knock of body under it.
 The slide is thin and fast, and a plastic frame swallows its ring: back at 27 ms, home at 50. Then it's over, with the
-shortest tail of all guns. The shot is at 0 s in the project. Handling sounds go from 2 s on, a second apart.
+shortest tail of all guns. The shot is at 0 s in the project. Handling sounds go from 2 s on, a second apart: recordings
+of real guns, cut and layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/Glock.py           # layers and project
     python3 assets/audio/scripts/Glock.py layers    # only the layers, keeping changes made in REAPER
@@ -71,6 +72,54 @@ def fired():
     layer("Fired_tail", wash * lumps(FIRED, 2042, 16, 1.5))
 
 
+# ------------------------------------------------------------------ handling
+#
+# A plastic frame around thin, hard steel: a quick, bright snap with a dead knock under it at 300 to 600 Hz, where the M1911 has
+# little. The recordings are of a Walther PPQ, which is built the same way, slowed down a little, as they were made so close
+# that they are thin. What is dark in them is from a small Ruger and the plastic stock, magazine and bolt of an AR-15.
+
+
+def body(at, seeds, hz, tau, gain=1):
+    """A hand's weight, and above it the plastic frame, which takes the knock without ringing."""
+    return (at, heft(0.12, seeds[0], hz, tau), gain), (at, heft(0.09, seeds[1], 430, 0.008), 0.8 * gain)
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have: higher and shorter than the M1911's."""
+    layer("MagOut_heft", mix(0.22, *body(0, (2061, 2071), 230, 0.010, 0.5), *body(0.134, (2062, 2072), 205, 0.011)))
+    layer("MagIn_heft", mix(0.13, *body(0, (2063, 2073), 205, 0.013)))
+    layer("SlideForward_heft", mix(0.13, *body(0, (2064, 2074), 215, 0.012)))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. X is a Walther PPQ, D an AR-15, N a Mossberg rifle and
+# Q a Ruger 10/22.
+HANDLING = {
+    "MagOut": (0.22, 4, [
+        ("X_3", 0.8190, 0.07, 0, -1, 0.86),  # the button
+        ("X_5", 1.3590, 0.08, 0.001, -4, 0.84),
+        ("Q_2", 0.4725, 0.05, 0.0005, -4, 0.8),
+        ("N_11", 2.2305, 0.105, 0.026, -13, 1),  # plastic slides out of plastic
+        ("X_2", 0.7270, 0.03, 0.134, 8, 0.88),  # and comes free
+        ("X_12", 0.8570, 0.03, 0.1355, 9, 0.9),
+        ("D_17", 0.6450, 0.07, 0.1345, 6, 0.8),
+    ]),
+    "MagIn": (0.19, 5.5, [
+        ("X_2", 0.7560, 0.08, 0, 2, 0.78),  # clicks home
+        ("X_4", 3.0450, 0.07, 0.001, 2, 0.82),
+        ("D_5", 1.2250, 0.08, 0.0005, 3, 0.8),
+        ("X_4", 3.1300, 0.06, 0.024, -7, 0.82),
+        ("D_17", 10.7070, 0.07, 0.046, 5, 0.85),  # and settles, softly
+    ]),
+    "SlideForward": (0.2, 4, [
+        ("X_16", 0.9140, 0.09, 0, 2, 0.82),  # snaps home
+        ("X_17", 1.1720, 0.08, 0.0008, 2, 0.78),
+        ("D_9", 0.5330, 0.08, 0.0005, -4, 0.8),
+        ("X_12", 2.9360, 0.06, 0.011, -5, 0.8),
+        ("X_23", 4.2170, 0.07, 0.030, -9, 0.8),  # and settles in the frame
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -88,9 +137,12 @@ def project():
     for t in p.tracks[1:4]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(2, HANDLING, tone=[("bell", 450, 1.6, 3.5), ("bell", 3500, 1.2, 1.5), ("high", 8000, -5.5)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

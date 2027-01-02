@@ -84,10 +84,14 @@ def fade(x, out=0.005):
 
 
 def seamless(x, overlap=0.05):
-    """A loop: blends the end into the start, so it gets shorter by the overlap."""
+    """A loop: blends the end into the start, so it gets shorter by the overlap. Noise is blended at equal power. If both are the
+    same sound, as in a motor that was made to come around, that would be 3 dB too loud, so they just take turns."""
     n = int(overlap * SR)
     along = np.linspace(0, np.pi / 2, n)
-    start = x[:n] * np.sin(along) + x[-n:] * np.cos(along)
+    up, down = np.sin(along), np.cos(along)
+    if (x[:n] * x[-n:]).sum() > 0.5 * np.sqrt((x[:n] ** 2).sum() * (x[-n:] ** 2).sum()):
+        up, down = up**2, down**2
+    start = x[:n] * up + x[-n:] * down
     return np.concatenate([start, x[n:-n]])
 
 

@@ -4,5 +4,19 @@
 			"from": 0.0,
 			"to": 1.6
 		}
+	},
+	"PumpShotgun_Handling.wav": {
+		"PumpBack": {
+			"from": 0.0,
+			"to": 0.2
+		},
+		"PumpForward": {
+			"from": 0.4,
+			"to": 0.7
+		},
+		"ShellIn": {
+			"from": 0.9,
+			"to": 1.0
+		}
 	}
 }

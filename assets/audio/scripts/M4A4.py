@@ -2,7 +2,8 @@
 
 A 5.56 mm is a small, very fast bullet: more crack and less push than the AK47. It fires every 0.1 s and
 each shot cuts off the one before, so it has to be nearly over by then. The shot is at 0 s in the
-project. Handling sounds go from 2 s on, a second apart.
+project. Handling sounds go from 2 s on, a second apart: recordings of real
+guns, cut and layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/M4A4.py           # layers and project
     python3 assets/audio/scripts/M4A4.py layers    # only the layers, keeping changes made in REAPER
@@ -66,6 +67,49 @@ def fired():
     layer("Fired_tail", wash * lumps(FIRED, 329, 20, 2.5))
 
 
+# ------------------------------------------------------------------ handling
+#
+# Aluminum, plastic and small, hard steel: every sound is short. Each is one contact, and only the magazine coming out has
+# two: the button, and then it drops. The pieces of a contact start within 10 ms and get softer, so that they blend into one,
+# and each recording is cut before its next contact. With more contacts than these it sounded too busy. The recordings are of
+# this very gun, an AR-15, at nearly their own speed.
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have: higher and shorter than the AK47's."""
+    layer("MagOut_heft", mix(0.2, (0, heft(0.06, 340, 230, 0.006), 0.5), (0.088, heft(0.1, 341, 200, 0.008), 0.8)))
+    layer("MagIn_heft", heft(0.12, 343, 190, 0.010))
+    layer("BoltBack_heft", heft(0.1, 344, 230, 0.008))
+    layer("BoltForward_heft", heft(0.15, 345, 200, 0.010))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. D is an AR-15.
+HANDLING = {
+    "MagOut": (0.2, 0, [
+        ("D_5", 1.3925, 0.021, 0, 0, 1),  # the button
+        ("D_3", 4.0045, 0.06, 0.002, -4, 0.95),
+        ("D_9", 0.5335, 0.08, 0.002, -7, 0.9),  # lets it fade, where the others stop short
+        ("D_3", 1.6205, 0.10, 0.088, -4.5, 1),  # it drops out of the well, softer
+        ("D_4", 1.2635, 0.022, 0.0875, -6.5, 0.95),
+    ]),
+    "MagIn": (0.2, 0, [
+        ("D_4", 1.2865, 0.14, 0, 0, 1),  # the catch
+        ("D_2", 8.0825, 0.12, 0.002, -1, 0.95),
+        ("D_6", 0.5955, 0.08, 0.005, -2, 1),
+    ]),
+    "BoltBack": (0.1, -4, [
+        ("D_6", 0.5955, 0.06, 0, -3, 1),  # the handle is all the way back: softer than the bolt that follows
+        ("D_9", 0.5335, 0.06, 0.0015, -9, 1.1),
+    ]),
+    "BoltForward": (0.2, 1, [
+        ("D_13", 0.3875, 0.15, 0, 0, 1),  # it snaps shut
+        ("D_11", 0.4225, 0.12, 0.003, -1, 0.92),
+        ("D_14", 0.7325, 0.10, 0.0065, -4, 0.95),
+        ("D_3", 1.6205, 0.10, 0.010, 0, 0.9),  # and its weight
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -83,9 +127,12 @@ def project():
     for t in p.tracks[1:4]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(2, HANDLING, tone=[("bell", 300, 1.5, 2), ("high", 9000, -4)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

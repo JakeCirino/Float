@@ -4,5 +4,19 @@
 			"from": 0.0,
 			"to": 0.75
 		}
+	},
+	"M1911_Handling.wav": {
+		"MagOut": {
+			"from": 0.0,
+			"to": 0.25
+		},
+		"MagIn": {
+			"from": 0.45,
+			"to": 0.69
+		},
+		"SlideForward": {
+			"from": 0.89,
+			"to": 1.14
+		}
 	}
 }

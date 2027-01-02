@@ -3,7 +3,7 @@
 The AK47's round, one shot for each click. At 0.25 s between shots there is room that the automatic rifles don't
 have: the blast is out of the way by 0.07 s, and the bolt goes back and shuts after it, where the AK47
 clatters underneath its own blast. The shot is at 0 s in the project. Handling sounds go from 2 s
-on, a second apart.
+on, a second apart: recordings of real guns, cut and layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/SKS.py           # layers and project
     python3 assets/audio/scripts/SKS.py layers    # only the layers, keeping changes made in REAPER
@@ -79,6 +79,68 @@ def fired():
     layer("Fired_tail", wash * lumps(FIRED, 429, 12, 2))
 
 
+# ------------------------------------------------------------------ handling
+#
+# Milled steel in a full stock of wood: fewer rattles than the AK47, and a dry, wooden knock under each hit. What no other
+# gun has is the clip: thin sheet steel, and ten rounds that are pressed off it.
+#
+# A reload has five sounds, so each is one contact, with what follows 15 dB or more below it. With two to seven in each it sounded
+# too busy. The pieces of a contact start within 14 ms and hold it, which gives it weight. They aren't equally loud either: the bolt
+# shutting is the loudest, then the rounds going home, and the clip is light.
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have: wood, above the AK47's."""
+    layer("BoltOpen_heft", heft(0.12, 460, 200, 0.012))
+    layer("ClipIn_heft", heft(0.08, 462, 260, 0.008))
+    layer("RoundsIn_heft", mix(0.22, (0.078, heft(0.14, 464, 170, 0.014), 1)))
+    layer("ClipOut_heft", heft(0.06, 466, 300, 0.006))
+    layer("BoltBack_heft", heft(0.1, 467, 210, 0.010))
+    layer("BoltForward_heft", heft(0.2, 468, 165, 0.018))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. U is an SKS, C an AK-47, D an AR-15, G a Carl
+# Gustav, N a Mossberg rifle, O a pump shotgun (Nova), P a PPSh and T a Savage bolt action.
+HANDLING = {
+    "BoltOpen": (0.18, 1, [
+        ("U_1", 0.9745, 0.09, 0, 0, 0.85),  # it hits the back
+        ("T_2", 0.5355, 0.06, 0, -2, 0.85),
+        ("D_3", 1.6205, 0.10, 0.004, -2, 0.85),
+        ("U_1", 1.1105, 0.10, 0.058, -16, 0.8),  # and settles behind its catch, barely heard
+    ]),
+    "ClipIn": (0.14, -5, [
+        ("U_0", 5.5695, 0.06, 0, 1, 0.9),  # thin steel finds its slot
+        ("G_8", 1.8955, 0.05, 0.001, -6, 0.9),
+        ("T_9", 1.7865, 0.06, 0.003, -7, 0.95),
+        ("C_15", 1.8645, 0.08, 0, -19, 0.9),  # the rounds on it stir
+    ]),
+    "RoundsIn": (0.22, 1, [
+        ("N_11", 2.2480, 0.094, 0, -10, 0.68),  # one push, without clicks: a magazine dragging, more and more
+        ("O_7", 1.6435, 0.055, 0.078, -1, 0.85),  # the stack is down
+        ("C_15", 1.1835, 0.10, 0.079, -1, 0.78),
+        ("D_3", 1.6205, 0.12, 0.081, -2, 0.85),
+        ("C_15", 1.8645, 0.10, 0.085, -18, 0.75),  # and stirs
+    ]),
+    "ClipOut": (0.1, -14, [
+        ("U_0", 5.5695, 0.05, 0.001, -6, 1),  # flicked away
+        ("G_8", 0.5245, 0.05, 0, -9, 0.95),
+        ("T_2", 0.5355, 0.05, 0, -10, 1),
+    ]),
+    "BoltBack": (0.12, -3, [
+        ("U_1", 1.1105, 0.08, 0, -3, 0.85),  # off its catch
+        ("U_3", 0.5995, 0.06, 0.002, -5, 0.85),
+        ("N_11", 2.2620, 0.05, 0.068, -16, 0.9),  # runs forward, up to the slam: a soft slide, without clicks
+    ]),
+    "BoltForward": (0.3, 6, [
+        ("U_4", 1.7705, 0.20, 0, 2, 0.85),  # it slams shut
+        ("P_6", 2.5475, 0.10, 0.003, -1, 0.8),
+        ("D_18", 3.5055, 0.12, 0.009, 1, 0.85),  # big and hollow: the stock
+        ("D_3", 1.6205, 0.14, 0.014, 4, 0.78),
+        ("D_3", 5.7365, 0.14, 0.050, -8, 0.75),  # and the gun settles
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -99,9 +161,12 @@ def project():
     for t in p.tracks[1:4]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(2, HANDLING, tone=[("bell", 330, 1.3, 4), ("high", 5500, -6)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

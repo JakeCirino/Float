@@ -82,7 +82,7 @@ buoys, and rolls over either way.
 - A real second player: pulling a raft that another machine simulates, with someone standing on it, and how
   other players see the harpoon and the line
 - Touch and gamepad. It uses the guns' own controls
-- How it sounds: the recordings were picked without listening
+- How it sounds in play. Its sounds are new: see [custom-sounds](../custom-sounds/tasks.md)
 - The clips outside Studio. They are **not published yet**, so in the live game the gun doesn't move, though
   it works. There are four: `HarpoonGun_Fire`, `_Pull`, `_Reload` and `_Equip`
 

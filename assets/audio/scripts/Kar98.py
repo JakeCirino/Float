@@ -4,7 +4,8 @@ only the water: it rolls away for almost two seconds.
 Nothing moves when it fires, so there is no metal in it at all, which also sets it apart from the rifles that
 load themselves. The player works the bolt at 0.56 s and 0.76 s, over the tail. So the tail falls in
 two steps: fast until 0.45 s, to make room for the bolt, and then slowly, low and even. The shot is at 0 s in the
-project. Handling sounds go from 3 s on, a second apart.
+project. Handling sounds go from 3 s on, a second apart: recordings of real
+guns, cut and layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/Kar98.py           # layers and project
     python3 assets/audio/scripts/Kar98.py layers    # only the layers, keeping changes made in REAPER
@@ -66,6 +67,48 @@ def fired():
     layer("Fired_far", far * curve(FIRED, (0, 1), (1.5, 1), (FIRED, 0)))
 
 
+# ------------------------------------------------------------------ handling
+#
+# No springs: the hand does all of it, so there is no slam, and each sound is two or three unhurried touches of smooth,
+# heavy steel. They are heard alone over the tail of the shot, so their rhythm is the gun.
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have."""
+    layer("BoltBack_heft", mix(0.2, (0, heft(0.12, 560, 170, 0.012), 1)))
+    layer("BoltForward_heft", mix(0.26, (0, heft(0.14, 561, 150, 0.014), 1), (0.1, heft(0.12, 562, 190, 0.011), 0.8)))
+    layer("ShellIn_heft", mix(0.15, (0.034, heft(0.06, 564, 260, 0.007), 1)))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. M is a Mosin Nagant, T a Savage, W a Tikka and
+# N a Mossberg and B an M1917, all with bolts like this one's. O is a pump shotgun. BoltBack is marked when the bolt is all
+# the way back. It is also heard at the start of a reload, where the bolt stays open: so the push forward in it has to be
+# quiet. ShellIn is one snap of brass, with everything else 10 dB below it, as it plays five times in a row.
+HANDLING = {
+    "BoltBack": (0.2, 1, [
+        ("M_3", 0.7425, 0.08, 0, -2, 0.78),  # drawn all the way back
+        ("W_9", 0.4335, 0.08, 0.0015, 0, 0.85),
+        ("N_6", 1.1865, 0.07, 0.019, -5, 0.85),  # the case goes out
+        ("M_5", 0.8525, 0.130, 0.062, -3.5, 0.95),  # and it is pushed forward again
+    ]),
+    "BoltForward": (0.26, 2, [
+        ("M_5", 0.9835, 0.10, 0, -2, 0.8),  # home
+        ("W_12", 2.5685, 0.10, 0.0015, 0, 0.85),
+        ("T_6", 0.8675, 0.045, 0.062, -6, 0.85),  # and turned down
+        ("T_6", 0.9115, 0.10, 0.1, 0, 0.82),
+        ("N_9", 0.8035, 0.10, 0.1015, -2, 0.9),
+    ]),
+    "ShellIn": (0.15, -6.5, [
+        ("M_18", 1.024, 0.032, 0, -7, 0.85),  # a round slides under the lips
+        ("B_0", 14.346, 0.06, 0.034, -9, 0.78),  # and snaps in
+        ("B_0", 12.097, 0.06, 0.0345, -12.5, 0.72),  # brass: this rings on for longer than the knock under it
+        ("T_10", 0.6945, 0.07, 0.0355, -11, 0.85),
+        ("O_7", 1.6435, 0.06, 0.035, -10.5, 0.95),
+        ("M_1", 4.021, 0.05, 0.071, -8, 0.8),  # the one below it settles
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -83,9 +126,12 @@ def project():
     for t in p.tracks[1:4]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(3, HANDLING, tone=[("bell", 280, 1.4, 3), ("high", 6000, -6)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

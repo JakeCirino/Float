@@ -12,12 +12,14 @@ local ServerStorage = game:GetService("ServerStorage")
 local ClipBuilder = require(script.ClipBuilder)
 local GunClips = require(script.GunClips)
 local GunRig = require(script.GunRig)
+local Install = require(script.Install)
 
 local GunAnimations = {}
 
 GunAnimations.Defs = GunClips
 GunAnimations.Preview = require(script.Preview)
-GunAnimations.install = require(script.Install)
+GunAnimations.install = Install.install
+GunAnimations.installSounds = Install.installSounds
 
 local function replace(parent: Instance, name: string, class: string): Instance
 	local old = parent:FindFirstChild(name)

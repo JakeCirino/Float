@@ -4,7 +4,8 @@ heavy steel, and the longest, lowest roll over the water of all.
 It is loud in a different way from the Kar98. That one stays bright while it tears on. Here the brightness is gone
 after 15 ms, and what goes on is pressure, from 35 to 350 Hz. Small speakers play nothing below 120 Hz, so the thump
 is also there as overtones of itself. The barrel and bolt slam back at 0.17 s, once the blast is out of the way. The
-shot is at 0 s in the project. Handling sounds go from 4 s on, a second apart.
+shot is at 0 s in the project. Handling sounds go from 4 s on, a second apart: recordings of real guns, cut and
+layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/Barrett50.py           # layers and project
     python3 assets/audio/scripts/Barrett50.py layers    # only the layers, keeping changes made in REAPER
@@ -82,6 +83,53 @@ def fired():
     layer("Fired_far", far * lumps(FIRED, 1043, 4, 0.7) * curve(FIRED, (0, 1), (2.0, 1), (FIRED, 0)))
 
 
+# ------------------------------------------------------------------ handling
+#
+# Everything is twice the size of the RPK's, and takes longer to come to rest: a steel box of rounds as long as a hand, and a
+# bolt that weighs more than some pistols. Slow recordings of steel, with a deep, dead blow under each.
+
+
+def hefts():
+    """The blow underneath each sound, which the recordings don't have: the lowest and longest of all."""
+    layer("MagOut_heft", mix(0.42, (0, heft(0.12, 1510, 130, 0.012), 0.5), (0.158, heft(0.24, 1511, 105, 0.026), 1)))
+    layer("MagIn_heft", mix(0.5, (0, heft(0.12, 1512, 120, 0.014), 0.5), (0.085, heft(0.35, 1513, 95, 0.030), 1)))
+    layer("BoltBack_heft", heft(0.2, 1514, 100, 0.022))
+    layer("BoltForward_heft", mix(0.5, (0, heft(0.35, 1515, 90, 0.032), 1)))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. C is an AK-47, D an AR-15, K and O are
+# pump shotguns, N is a Mossberg rifle, P a PPSh, T a Savage and W a Tikka.
+HANDLING = {
+    "MagOut": (0.42, 6, [
+        ("P_6", 0.5445, 0.12, 0, 0, 0.62),  # a big catch
+        ("N_11", 2.2305, 0.143, 0.012, -9, 0.6),  # drags, more and more
+        ("D_3", 1.6205, 0.12, 0.158, 4, 0.55),  # the box comes free
+        ("T_9", 0.7755, 0.12, 0.160, 0, 0.55),
+        ("C_16", 3.4355, 0.12, 0.262, -11, 0.6),  # its rounds settle
+    ]),
+    "MagIn": (0.5, 7, [
+        ("D_2", 5.0685, 0.06, 0, 8, 0.7),  # the front edge finds its hook
+        ("O_7", 1.6435, 0.085, 0.014, 0, 0.65),
+        ("P_6", 2.5475, 0.20, 0.085, 0, 0.58),  # the catch
+        ("W_10", 0.4915, 0.15, 0.0865, 0, 0.55),
+        ("C_15", 1.8645, 0.15, 0.165, -12, 0.62),  # its rounds settle
+    ]),
+    "BoltBack": (0.18, 5, [
+        ("P_8", 2.9665, 0.09, 0, 0, 0.58),  # it hits the back
+        ("W_9", 0.4335, 0.10, 0.0015, 0, 0.56),
+        ("K_2", 3.9165, 0.08, 0.005, -4, 0.6),
+        ("C_13", 0.1780, 0.0590, 0.060, 2, 0.62),  # runs forward, up to the slam
+    ]),
+    "BoltForward": (0.5, 6, [
+        ("P_8", 2.8195, 0.20, 0, 0, 0.55),  # it slams shut
+        ("K_1", 1.0695, 0.20, 0.0015, 0, 0.56),
+        ("W_7", 2.9875, 0.20, 0.005, 0, 0.52),
+        ("K_2", 3.9165, 0.12, 0.041, -5, 0.52),  # the barrel takes it up
+        ("D_3", 5.7365, 0.14, 0.105, -4, 0.58),  # and all of it shakes
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -102,9 +150,12 @@ def project():
     for t in p.tracks[1:4]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(4, HANDLING, tone=[("bell", 160, 1.3, 3), ("bell", 500, 1.3, 2), ("high", 4500, -5)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

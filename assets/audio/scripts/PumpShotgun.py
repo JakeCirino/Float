@@ -5,7 +5,7 @@ Its load leaves slower than a rifle bullet, and as a cloud: there is no single c
 burst with eight small ones scattered through its first 4 ms. The weight is in the low mids, from 120 to 500 Hz,
 where no rifle has as much. Nothing moves when it fires. The player works the pump at 0.32 s and 0.52 s, so
 the blow is over by 0.25 s, and the tail below it is low and even. The shot is at 0 s in the project. Handling
-sounds go from 3 s on, a second apart.
+sounds go from 3 s on, a second apart: recordings of real guns, cut and layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/PumpShotgun.py           # layers and project
     python3 assets/audio/scripts/PumpShotgun.py layers    # only the layers, keeping changes made in REAPER
@@ -73,6 +73,46 @@ def fired():
     layer("Fired_far", far * curve(FIRED, (0, 1), (1.2, 1), (FIRED, 0)))
 
 
+# ------------------------------------------------------------------ handling
+#
+# The "chk-chk" that everyone knows, on a big gun of wood and steel: one solid contact for each stroke, and the rest well below it. Back is
+# hollow and short, with its body at 200 to 1,000 Hz. Forward is lower and heavier, and locks. Metal is only in their first 10 ms: the
+# dark contacts are of other guns, and all of them are slowed down a lot.
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have: higher on the way back than when it shuts."""
+    layer("PumpBack_heft", heft(0.1, 1561, 300, 0.010))
+    layer("PumpForward_heft", heft(0.2, 1563, 110, 0.019))
+    layer("ShellIn_heft", heft(0.1, 1564, 210, 0.009))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. K is a Model 12, O a Nova and H a Charles Daly, all pump shotguns.
+# D is an AR-15 and P a PPSh. PumpBack is marked when the pump is all the way back, and PumpForward comes 0.2 s later: so the way
+# forward ends there. ShellIn is heard once for each shell, every 0.55 s: short, dull and soft.
+HANDLING = {
+    "PumpBack": (0.2, 3, [
+        ("O_0", 1.4630, 0.10, 0, -1, 0.55),  # it hits the back
+        ("D_9", 0.5335, 0.10, 0.0025, 0, 0.8),  # its body, without a ring
+        ("K_0", 1.4700, 0.05, 0.0016, -12, 0.5),  # the edge
+        ("D_17", 0.6445, 0.08, 0.033, -4, 0.75),  # the forend settles
+        ("O_6", 1.2965, 0.12, 0.075, -7, 0.52),  # runs forward, softly, up to the blow
+    ]),
+    "PumpForward": (0.3, 8, [
+        ("K_5", 1.2160, 0.14, 0, 1, 0.55),  # it slams shut
+        ("P_6", 2.5475, 0.12, 0.0015, 0, 0.55),
+        ("D_6", 0.6755, 0.10, 0.0038, 1, 0.54),  # its weight
+        ("O_5", 1.2285, 0.10, 0.032, -1, 0.64),  # and locks
+        ("H_13", 0.2905, 0.038, 0.072, -1, 0.78),  # the forend settles
+    ]),
+    "ShellIn": (0.1, -5.5, [
+        ("O_7", 1.6435, 0.045, 0, -3.5, 1),  # a plastic shell, pushed in
+        ("O_3", 1.3870, 0.06, 0.001, -1.5, 0.85),
+        ("O_3", 6.9030, 0.06, 0.014, 2.5, 0.8),  # and the catch behind it
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -90,9 +130,12 @@ def project():
     for t in p.tracks[1:4]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(3, HANDLING, tone=[("bell", 280, 1.5, 2), ("bell", 900, 1.5, 2), ("high", 5500, -5)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

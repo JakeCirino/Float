@@ -1,7 +1,9 @@
 # Custom sounds: design
 
-Replaces every sound in the game with our own, made in REAPER. Until now all 16 weapons share a few
-stock recordings at different pitches, picked without listening. Steps and results are in [tasks.md](tasks.md).
+Replaces every sound in the game with our own, made in REAPER. Before this, all 16 weapons shared a few
+stock recordings at different pitches, picked without listening. Since 2027-01-02 everything a weapon does has its own sound:
+shots, hits and breaks, reloads, bolts, motors and the empty click. Only the money and the lagoon are still stock. Steps and
+results are in [tasks.md](tasks.md).
 
 ## What to make
 
@@ -29,9 +31,9 @@ stock recordings at different pitches, picked without listening. Steps and resul
 
 | Effect | In the place (`ReplicatedStorage`) | Now | Should be |
 | --- | --- | --- | --- |
-| Hit | `GunEffects.Impact.Hit` | 9120388863, 0.84 s | Bullet into a raft part: short, dry, neither clearly wood nor metal. Up to 12 a second |
-| Crack | `GunEffects.Break.Crack` | 9120801590, 1.48 s | A raft part breaking off: must stand out over gunfire. 1.5 s at most |
-| Click | `GunEffects.Click` | 9116321026 | Trigger of an empty gun. 2D |
+| Hit | `GunEffects.Impact.Hit` | `Hit.wav`, 0.24 s, volume 0.25 | Bullet into a raft part: short, dry, neither clearly wood nor metal. Up to 12 a second |
+| Crack | `GunEffects.Break.Crack` | `Crack.wav`, 1.2 s, volume 0.8 | A raft part breaking off: must stand out over gunfire. 1.5 s at most |
+| Click | `GunEffects.Click` | `Click.wav`, 0.06 s, volume 0.25 | Trigger of an empty gun. 2D |
 | Tick | `MoneyEffects.Tick` | 9113849731, first 0.1 s | Counter going up, very often: tiny and soft. 2D |
 | Coins | `MoneyEffects.Coins` | 9113849583, first 0.26 s | Money landing in the counter: rewarding, never grating. Its speed varies by 6%. 2D |
 | LagoonRush, LagoonGroan | the separate place `maps/drained-lagoon` | 9120550276, 9116829665 | Water through a cracked hull (loop); a ship's steel groaning |
@@ -39,9 +41,10 @@ stock recordings at different pitches, picked without listening. Steps and resul
 ## Rules for every sound
 
 - **Shots are realistic**, like version A of the AK47, which the user picked on 2027-01-01. They are made from synthesis only.
-- **Handling sounds** are being redone. The first ones were synthesized, and the user found them awful: after the first
-  hit, 72 to 87% of the sound was at one pitch, so they rang like a xylophone. Real ones are dense, dull and noisy, without a note.
-  Two ways are tried: better synthesis, and real recordings cut and layered in REAPER.
+- **Handling sounds are real recordings**, cut and layered in REAPER, like those of the AK47, which the user picked on 2027-01-01 over synthesized ones.
+  Real ones are dense, dull and noisy, without a note. The first ones were synthesized, and the user found them awful: after the first
+  hit, 72 to 87% of the sound was at one pitch, so they rang like a xylophone. Only what no recording has is synthesized: the low knock
+  underneath (`heft`), the Minigun's motor, the rumble of the harpoon gun's reel, and the gas that bursts out of the ball launchers' canisters.
 - **Recordings** may only be public domain (CC0), with the source and license of each listed in
   `assets/audio/SOURCES.md`. Nothing from other games, and none of the stock recordings.
 - **Made in REAPER**, one project per weapon, so it can be reopened and changed. Layers may be raw
@@ -69,8 +72,75 @@ Roblox allows 100 audio uploads in 30 days, or 2,000 with a verified ID. This se
 
 ## Putting them in the game
 
-- `GunLook.luau` gets sounds for each gun instead of one shared list, all at pitch 1. The Minigun's and harpoon gun's
-  motors keep changing pitch as they do now.
-- **Don't run `install` for this.** It replaces the whole gun, and its clips would have to be published again. Add
-  a step that only replaces the `AudioPlayer`s of a gun that is already installed.
+- `GunLook.luau` has each gun's sounds:
+  - `sound` and `volume`: the audio ID of its shot, which plays at pitch 1, from start to end
+  - `handling`: the audio ID of its `_Handling.wav`, one volume for all of it, and in `parts` the seconds of each sound, by the marker
+    that plays it. Copy those from its `.json`. All at pitch 1. The three ball launchers share `LAUNCHER_HANDLING`
+  - `motor`, for the Minigun and the harpoon gun: the seconds to repeat in that same file, a volume, and for each clip it runs
+    in, its pitch at the start and end
+- `Install.luau` makes an `AudioPlayer` of each marker and motor. It stops with an error if a gun has a marker without a sound, or a sound
+  without a marker. Markers that should be silent, such as `Eject`, are in `SILENT` there.
+- `Viewmodel.luau` fades motors out over 0.15 s (`MOTOR_FADE`), as they would sound cut off otherwise.
+- **Don't run `install` for this.** It replaces the whole gun, and its clips would have to be published again. `installSounds`
+  only replaces the `AudioPlayer`s of a gun that is already installed, in `GunRigs` and `Guns`: shot, handling sounds and motor.
+  With `rojo serve` connected and Studio in edit mode, run `assets/guns/animations/sync.sh on`, then this in Studio, then `sync.sh off`:
+
+  ```lua
+  local GA = require(game.ReplicatedStorage.Shared.GunAnimations:Clone())
+  for _, rig in game.ReplicatedStorage.GunRigs:GetChildren() do
+  	GA.installSounds(rig.Name)
+  end
+  ```
+
+- Effects aren't in any script: set `Asset` on their `AudioPlayer` in the place. Save the place after either.
+- **Volumes:** every file peaks at -1 dB, but some are denser, and so louder. The loudest 0.1 s of one shot as heard (K-weighted),
+  at its `volume`, in dB: Barrett50 -7, Kar98 -9, BowlingBallLauncher -10, M240 and PumpShotgun -12, RPK, SKS, SemiShotgun and
+  DodgeballLauncher -14, AK47, Minigun and HarpoonGun -16, M1911, M4A4 and BeachBallLauncher -18, Glock -19. In a burst the Minigun is at -13.
+- **How loud handling sounds are:** in Studio, the loudest 0.1 s of a gun's reload is 8 to 15 dB under its shot, and the Minigun's motor 18 dB
+  under its burst. That is without the weighting above, and from only 60 samples a second, so it is rough.
 - Uploads are permanent and on the owner's account, so they need approval first.
+
+## Uploaded assets
+
+| File | Audio ID |
+| --- | --- |
+| `M1911_Fired.wav` | `125698918039471` |
+| `Glock_Fired.wav` | `76406666650387` |
+| `Kar98_Fired.wav` | `79217016467414` |
+| `M4A4_Fired.wav` | `128180403518256` |
+| `PumpShotgun_Fired.wav` | `132500196350021` |
+| `SemiShotgun_Fired.wav` | `85856579255089` |
+| `SKS_Fired.wav` | `107371193209866` |
+| `AK47_Fired.wav` | `77083069975190` |
+| `RPK_Fired.wav` | `107296177222923` |
+| `Barrett50_Fired.wav` | `138229187519056` |
+| `M240_Fired.wav` | `124263812700056` |
+| `Minigun_Fired.wav` | `139914361760866` |
+| `BeachBallLauncher_Fired.wav` | `104001583296061` |
+| `DodgeballLauncher_Fired.wav` | `103532959264964` |
+| `BowlingBallLauncher_Fired.wav` | `122083274649724` |
+| `HarpoonGun_Fired.wav` | `73566842527883` |
+| `Hit.wav` | `103304495776938` |
+| `Crack.wav` | `139341555335094` |
+| `Click.wav` | `75365606145852` |
+| `AK47_Handling.wav` | `134822503066318` |
+| `BallLauncher_Handling.wav` | `123030411620553` |
+| `Barrett50_Handling.wav` | `132057898934381` |
+| `Glock_Handling.wav` | `136870699125011` |
+| `HarpoonGun_Handling.wav` | `117954672685056` |
+| `Kar98_Handling.wav` | `76764111437919` |
+| `M1911_Handling.wav` | `118613821853014` |
+| `M240_Handling.wav` | `138673411523972` |
+| `M4A4_Handling.wav` | `76356358311116` |
+| `Minigun_Handling.wav` | `79509473669145` |
+| `PumpShotgun_Handling.wav` | `126405663076414` |
+| `RPK_Handling.wav` | `93369134391568` |
+| `SKS_Handling.wav` | `80630472490648` |
+| `SemiShotgun_Handling.wav` | `109438200152103` |
+
+- Uploaded to the account that owns the game, so the game needs no extra permission to play them: the `_Fired` sounds,
+  `Hit` and `Crack` on 2027-01-01, the `_Handling` sounds and `Click` on 2027-01-02.
+- Uploading works as for models (see `CLAUDE.md`), but with `assetType` `Audio` and the WAV as it is. The operation gives the
+  ID to use directly, as `rbxassetid://<ID>` in `AudioPlayer.Asset`. There is no model to load it from.
+- An uploaded sound can't be replaced. A new version is a new upload with a new ID, so change the table too.
+- Not uploaded: `Tick`, `Coins`, `LagoonRush` and `LagoonGroan`, as only weapon sounds were asked for.

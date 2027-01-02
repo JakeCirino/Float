@@ -4,5 +4,23 @@
 			"from": 0.0,
 			"to": 0.65
 		}
+	},
+	"M4A4_Handling.wav": {
+		"MagOut": {
+			"from": 0.0,
+			"to": 0.2
+		},
+		"MagIn": {
+			"from": 0.4,
+			"to": 0.6
+		},
+		"BoltBack": {
+			"from": 0.8,
+			"to": 0.9
+		},
+		"BoltForward": {
+			"from": 1.1,
+			"to": 1.3
+		}
 	}
 }

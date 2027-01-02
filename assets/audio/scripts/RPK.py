@@ -2,7 +2,8 @@
 clunk of the bolt where the AK47 clatters twice.
 
 It fires every 0.12 s and each shot cuts off the one before, so all that matters is in the first
-0.12 s. The shot is at 0 s in the project. Handling sounds go from 2 s on, a second apart.
+0.12 s. The shot is at 0 s in the project. Handling sounds go from 2 s on, a second apart: recordings of
+real guns, cut and layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/RPK.py           # layers and project
     python3 assets/audio/scripts/RPK.py layers    # only the layers, keeping changes made in REAPER
@@ -72,6 +73,53 @@ def fired():
     layer("Fired_tail", wash * lumps(FIRED, 229, 14, 2.5))
 
 
+# ------------------------------------------------------------------ handling
+#
+# The AK47's action, heard through a heavier gun: its own catches and bolt, slower, with bigger pieces around them.
+# What the AK47 doesn't have is the drum: it comes out and goes in with a dull knock, and the rounds in it settle after.
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have: lower and longer than the AK47's."""
+    layer("MagOut_heft", mix(0.36, (0, heft(0.1, 310, 150, 0.008), 0.35), (0.128, heft(0.16, 311, 115, 0.016), 1)))
+    layer("MagIn_heft", mix(0.4, (0, heft(0.1, 330, 150, 0.010), 0.5), (0.078, heft(0.2, 331, 105, 0.019), 1)))
+    layer("BoltBack_heft", heft(0.14, 348, 130, 0.014))
+    layer("BoltForward_heft", heft(0.25, 367, 100, 0.021))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. C is an AK-47, D an AR-15, K a
+# pump shotgun (Model 12), N a Mossberg rifle and P a PPSh.
+HANDLING = {
+    "MagOut": (0.36, 2, [
+        ("C_11", 0.2985, 0.12, 0, 0, 0.8),  # the AK47's catch
+        ("N_11", 2.2305, 0.115, 0.014, -10, 0.72),  # drags, full of rounds, more and more
+        ("D_3", 1.6205, 0.12, 0.127, 3, 0.68),  # the drum comes free
+        ("D_5", 1.5765, 0.10, 0.1285, -2, 0.66),
+        ("C_16", 3.4355, 0.10, 0.205, -11, 0.7),  # its rounds settle
+    ]),
+    "MagIn": (0.4, 2, [
+        ("D_2", 5.0685, 0.06, 0, 8, 0.8),  # the front edge finds its hook
+        ("P_6", 0.2785, 0.06, 0.012, 10, 0.85),
+        ("C_10", 0.3065, 0.20, 0.077, 0, 0.8),  # the AK47's catch
+        ("D_2", 8.0825, 0.15, 0.0785, 0, 0.66),
+        ("C_15", 1.8645, 0.15, 0.135, -13, 0.75),  # its rounds settle
+    ]),
+    "BoltBack": (0.17, 2, [
+        ("C_12", 1.0525, 0.10, 0, 0, 0.8),  # it hits the back
+        ("P_8", 2.9665, 0.08, 0.001, -3, 0.66),
+        ("C_0", 1.3765, 0.10, 0.004, -3, 0.72),
+        ("C_13", 0.1780, 0.0470, 0.072, 2, 0.75),  # runs forward, up to the slam
+        ("C_14", 1.4745, 0.0480, 0.068, 0, 0.72),
+    ]),
+    "BoltForward": (0.42, 4, [
+        ("C_14", 1.5105, 0.25, 0, 0, 0.74),  # it slams shut
+        ("P_8", 2.8195, 0.15, 0.001, -3, 0.62),
+        ("K_1", 1.0695, 0.20, 0.004, -2, 0.66),
+        ("D_3", 5.7365, 0.12, 0.068, -4, 0.75),  # the drum shakes
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -91,9 +139,12 @@ def project():
     for t in p.tracks[1:4]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(2, HANDLING, tone=[("bell", 250, 1.5, 3), ("bell", 700, 1.2, 2), ("high", 6000, -4)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

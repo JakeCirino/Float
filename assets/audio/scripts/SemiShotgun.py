@@ -3,7 +3,8 @@
 The blow is a slab: it stands for 35 ms and then drops, where the pump gun's rolls off slowly. Its eight
 pellets leave together, in one dense slap. Gas throws the bolt back (84 ms), the empty shell rattles out, and the bolt
 slams shut on the next one (188 ms): a kilo of steel, dull and dead. By 0.4 s, when the next shot may come, nothing is
-left but a thin tail. The shot is at 0 s in the project. Handling sounds go from 2 s on, a second apart.
+left but a thin tail. The shot is at 0 s in the project. Handling sounds go from 2 s on, a second apart: recordings of
+real guns, cut and layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/SemiShotgun.py           # layers and project
     python3 assets/audio/scripts/SemiShotgun.py layers    # only the layers, keeping changes made in REAPER
@@ -121,6 +122,38 @@ def fired():
     layer("Fired_far", rolling(2682))
 
 
+# ------------------------------------------------------------------ handling
+#
+# The pump gun's shells, but they go in past a steel gate that claps shut behind them. And the bolt of the shot: one dull slam, with the
+# carrier running on 11 ms later, as in `bolting_shut`.
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have."""
+    layer("ShellIn_heft", mix(0.17, (0, heft(0.08, 2261, 200, 0.008), 0.8), (0.05, heft(0.08, 2262, 260, 0.007), 0.5)))
+    layer("BoltForward_heft", mix(0.3, (0, heft(0.2, 2263, 130, 0.015), 1), (0.011, heft(0.15, 2264, 170, 0.012), 0.5)))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. K is a Model 12, O a Nova and H a Charles Daly, all pump
+# shotguns. P is a PPSh, C an AK-47, D an AR-15 and W a Tikka rifle. ShellIn is heard once for each shell, every 0.55 s.
+HANDLING = {
+    "ShellIn": (0.17, -2, [
+        ("K_3", 1.3350, 0.06, 0, -1, 0.85),  # a plastic shell, pushed in
+        ("O_7", 1.6435, 0.04, 0.001, -6, 0.9),
+        ("K_3", 1.9170, 0.09, 0.050, -4, 0.8),  # the gate claps shut
+        ("H_3", 3.6420, 0.06, 0.0515, -4, 0.75),
+    ]),
+    "BoltForward": (0.3, 7, [
+        ("P_8", 2.8195, 0.15, 0, 0, 0.66),  # it slams shut
+        ("C_14", 1.5105, 0.15, 0.001, -3, 0.66),
+        ("K_5", 1.2160, 0.15, 0.0015, -1, 0.64),
+        ("D_18", 3.5050, 0.12, 0.011, -2, 0.8),  # the carrier runs on
+        ("K_1", 1.0695, 0.14, 0.012, -4, 0.66),
+        ("W_7", 2.9870, 0.10, 0.050, -15, 0.8),
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -143,10 +176,13 @@ def project():
     for t in p.tracks[1:5]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(2, HANDLING, tone=[("bell", 300, 1.5, 3), ("bell", 750, 1.5, 2), ("high", 4500, -7)])
     p.write()
 
 
 if __name__ == "__main__":
     fired()
+    hefts()
     if "layers" not in sys.argv:
         project()

@@ -15,6 +15,10 @@ draws each file's wave and spectrogram to a PNG in that folder. What the columns
     1 note        % of what follows the loudest hit that is at a single pitch. In recordings of guns being
                   handled it's mostly 8 to 23. Above 25 it starts to sound like a xylophone
 
+With `--contacts`, it lists instead when parts touch in a recording, to find what to cut:
+
+    python3 assets/audio/scripts/check.py assets/audio/src/RPK/Media/rec_C_1*.wav --contacts
+
 It marks what breaks a rule in .kiro/specs/custom-sounds/design.md. It can't tell if it sounds good.
 """
 
@@ -76,6 +80,27 @@ def measure(x, gap):
     }
 
 
+def contacts(path):
+    """Every moment a recording gets louder at once, if it's within 26 dB of the loudest."""
+    x, _ = read_wav(path)
+    env = envelope(x, 1)
+    print(f"{path.stem}, {len(x) / SR:.2f} s\n  second    peak  ms to -20  center  % below 800, 2000  1 note")
+    i = 0
+    while i < len(env):
+        if env[i] > env.max() / 20 and env[i] > 2.5 * np.mean(env[max(i - 6, 0) : i] if i else 0):
+            top = i + env[i : i + 6].argmax()
+            gone = top
+            while env[gone : gone + 5].max(initial=0) > env[top] / 10:
+                gone += 1
+            part = x[i * 48 : max(gone, i + 30) * 48]
+            power, hz = np.abs(np.fft.rfft(part, SR)) ** 2, np.arange(SR // 2 + 1)
+            below = lambda f: 100 * power[:f].sum() / power.sum()
+            print(f"{i / 1000:8.3f}{to_db(np.abs(part[:384]).max()):8.1f}{gone - i:11}{(hz * power).sum() / power.sum():8.0f}"
+                  f"{below(800):13.0f}{below(2000):6.0f}{one_note(x[i * 48 : (i + 130) * 48]):8.0f}")
+            i = top + 5
+        i += 1
+
+
 def problems(m, packed, loop):
     if loop is not None:
         if loop > 3:
@@ -130,7 +155,12 @@ def main():
     args.add_argument("files", nargs="+", type=Path)
     args.add_argument("--gap", type=float, default=0.12, help="seconds between shots")
     args.add_argument("--pictures", help="folder for PNGs")
+    args.add_argument("--contacts", action="store_true", help="list the contacts in recordings")
     args = args.parse_args()
+    if args.contacts:
+        for path in args.files:
+            contacts(path)
+        return
 
     rows, notes = [], []
     for path in args.files:

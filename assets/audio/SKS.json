@@ -4,5 +4,31 @@
 			"from": 0.0,
 			"to": 1.1
 		}
+	},
+	"SKS_Handling.wav": {
+		"BoltOpen": {
+			"from": 0.0,
+			"to": 0.18
+		},
+		"ClipIn": {
+			"from": 0.38,
+			"to": 0.52
+		},
+		"RoundsIn": {
+			"from": 0.72,
+			"to": 0.94
+		},
+		"ClipOut": {
+			"from": 1.14,
+			"to": 1.24
+		},
+		"BoltBack": {
+			"from": 1.44,
+			"to": 1.56
+		},
+		"BoltForward": {
+			"from": 1.76,
+			"to": 2.06
+		}
 	}
 }

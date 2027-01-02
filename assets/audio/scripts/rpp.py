@@ -14,6 +14,8 @@ import base64
 import struct
 import uuid
 
+import numpy as np
+
 from synth import SRC, db, read_wav
 
 KINDS = {"low": 0, "high": 1, "lp": 3, "hp": 4, "bell": 8}
@@ -101,6 +103,29 @@ def snap(attack, sustain=0, gain=0):
     return _js("loser/TransientController", attack, sustain, gain)
 
 
+# ------------------------------------------------------------------ cuts
+#
+# Rounds touching each other or a magazine, from recordings of magazines being loaded: (recording, second, its peak in dB).
+# These have no pitch of their own. Most others do, which is heard as they aren't covered by anything.
+ROUNDS = [
+    ("U_0", 1.5980, -18.6), ("U_0", 5.5690, -9.3), ("U_0", 8.8920, -22.8), ("U_0", 9.0820, -25.8),
+    ("M_1", 4.0460, -24.2), ("M_1", 6.1730, -14.8), ("M_1", 6.5190, -14.9), ("C_15", 1.0740, -26.8),
+]
+
+
+def belt(at, sec, touches, gain, seed, speed=0.75):
+    """A belt of rounds on the move, as cuts for `handling`: `touches` of them over `sec` seconds from `at` on, never evenly,
+    and none over `gain` dB. Needs the recordings in ROUNDS."""
+    gen, cuts, last = np.random.default_rng(seed), [], None
+    for i in range(touches):
+        k = gen.choice([k for k in range(len(ROUNDS)) if k != last])
+        recording, cut, peak = ROUNDS[k]
+        when = at + sec * (i + gen.uniform(0, 0.9)) / touches
+        cuts.append((recording, cut, 0.045, round(when, 4), round(gain - peak - gen.uniform(0, 9), 1), round(speed * gen.uniform(0.88, 1.12), 3)))
+        last = k
+    return cuts
+
+
 # ------------------------------------------------------------------ project
 
 
@@ -141,6 +166,28 @@ class Project:
 
     def region(self, name, start, end):
         self.regions.append((name, start, end))
+
+    def handling(self, start, sounds, tone=(("bell", 300, 1.5, 3), ("high", 7000, -4))):
+        """A folder with a gun's handling sounds, one second apart from `start` on, and a region for each. `sounds` has
+        for each name how many seconds it lasts, the dB of its heft, and its cuts from recordings:
+
+            "BoltBack": (0.16, 0, [("C_0", 0.4545, 0.10, 0.002, -3, 0.9), ...])
+
+        This plays rec_C_0 from 0.4545 s on for 0.10 s, 2 ms into the sound, at -3 dB and 0.9 times its speed: below 1 it's
+        deeper and longer, for a heavier gun than was recorded. The layer BoltBack_heft plays underneath, unless its dB
+        is None. `tone` is what the EQ of all of them does. Returns the folder, for what else belongs in it."""
+        # Close to dry: these are heard at a third of the shot's level, so the quiet parts are brought up.
+        folder = self.track("HANDLING", fx=[eq(("hp", 90), *tone), comp(-20, 3, attack=1.5, release=50, makeup=6), warm(20), clip(-3, -1), limit(-1)])
+        tracks = [self.track(f"Recording {i + 1}", db=-3, into=folder) for i in range(max(len(cuts) for _, _, cuts in sounds.values()))]
+        weight = self.track("Heft", db=-12, into=folder)
+        for i, (name, (sec, heft_db, cuts)) in enumerate(sounds.items()):
+            at = start + i
+            for track, (recording, cut, length, later, gain, speed) in zip(tracks, cuts):
+                track.play(f"rec_{recording}", at + later, gain, start=cut, sec=length, rate=speed, fade=0.0005, out=min(0.03, length / 4))
+            if heft_db is not None:
+                weight.play(f"{name}_heft", at, heft_db)
+            self.region(name, at, at + sec)
+        return folder
 
     def _depth(self, i):
         """How REAPER marks folders: 1 opens one, and minus how many close after this track."""

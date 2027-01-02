@@ -8,7 +8,8 @@ is heard in front of it.
     Dodgeball, at 2 s      "thoomp": solid rubber slaps the tube, and plugs it
     Bowling ball, at 4 s   "THOOM": it grinds up the tube first, then all the air follows it out, for a second
 
-Handling sounds, one set for all three, go from 7 s on, a second apart.
+Handling sounds, one set for all three, go from 7 s on, a second apart: recordings of real guns, cut and layered.
+../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/BallLauncher.py           # layers and project
     python3 assets/audio/scripts/BallLauncher.py layers    # only the layers, keeping changes made in REAPER
@@ -165,6 +166,59 @@ def bowling_ball():
         (90, 1, 0, 0.19, 0.020), (180, 1, 2, 0.19, 0.016), (350, 1, 1, 0.17, 0.012), (750, 1, -4, 0.13, 0.010)]))
 
 
+# ------------------------------------------------------------------ handling
+#
+# A pair of big gas canisters with a handle on top, as long as an arm: heavy steel bottles under pressure, each on a valve with a collar
+# that locks. So one solid knock, deep with a short edge of steel, and one burst of gas right after it, nearly as loud. Little of the
+# knock is at 500 to 2,000 Hz: that is what sounds empty.
+
+OPENS, SHUTS = 0.050, 0.062  # s after MagOut and MagIn, when the gas comes: as soon as the knock is out of its way
+
+
+def release(sec, seed, table, hold, tau, push, rest):
+    """High pressure let go at once: as hard a start as air can have, full for `hold`, then it runs out. The highest pitches go first,
+    as it slows down: `table` has for each the share of `tau` it gets. `push` is the pop under it, (ms, level), and `rest` what
+    still leaks out after the burst, (dB, tau). It leaves through a short tube, like the shots: the same gas."""
+    gas = 0
+    for i, (f, q, gain, share) in enumerate(table):
+        x = filt(noise(sec, [seed, i], 0.9), ("bp", f, q))
+        burst = fall(sec, tau * share, 0.0004, hold) + db(rest[0]) * fall(sec, rest[1] * share, 0.0004, hold)
+        gas = gas + x / np.sqrt((x**2).mean()) * db(gain) * burst
+    return level(tube(level(gas), BEACH_FALL[: len(gas)], 0.0016, 3000)) + push[1] * shove(sec, push[0])
+
+
+def hefts():
+    """The weight of full bottles, which the recordings don't have: deep, and round up to 400 Hz. Dead at once, or they are empty."""
+    layer("MagOut_heft", mix(0.4, (0, heft(0.15, 3604, 150, 0.014), 0.8), (0, heft(0.12, 3606, 360, 0.011), 1)))
+    layer("MagIn_heft", mix(0.4, (0, heft(0.2, 3607, 125, 0.022), 1), (0, heft(0.15, 3603, 320, 0.014), 1)))
+
+
+def gas():
+    """A "psht" as the old ones come off, and a shorter "tss" as the lock opens the valves of the new ones."""
+    layer("MagOut_gas", release(0.27, 3611, [
+        (700, 0.8, -1, 1.3), (1500, 0.8, 1, 1.2), (2900, 0.8, 2, 1), (4800, 0.8, 3, 0.9), (7500, 0.8, 0, 0.75)], 0.011, 0.020, (3, 0.45), (-18, 0.050)))
+    layer("MagIn_gas", release(0.2, 3612, [
+        (1400, 0.8, -2, 1.2), (2800, 0.8, 1, 1.1), (4800, 0.8, 3, 1), (7800, 0.8, 0, 0.8)], 0.008, 0.013, (1.5, 0.35), (-22, 0.045)))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. Steel only, at half speed: P is a PPSh and its drum, N a Mossberg
+# rifle, M a Mosin Nagant, and T a Savage, W a Tikka and E an Arisaka, whose bolts lock by a turn, as a collar does.
+HANDLING = {
+    "MagOut": (0.36, 9, [
+        ("P_6", 0.5445, 0.10, 0, 2, 0.56),  # the collar lets go
+        ("T_6", 0.9105, 0.10, 0.0012, 0, 0.55),
+        ("N_9", 0.8035, 0.10, 0.003, 2, 0.56),
+        ("M_9", 0.9570, 0.10, 0.205, -19, 0.55),  # they swing free, far below
+    ]),
+    "MagIn": (0.3, 12, [
+        ("P_6", 2.5475, 0.16, 0, 3, 0.52),  # home, and locked
+        ("E_8", 2.2005, 0.12, 0.001, 1, 0.5),
+        ("W_7", 2.9875, 0.14, 0.0015, 2, 0.5),
+        ("N_9", 0.8035, 0.12, 0.003, 4, 0.52),
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -210,6 +264,9 @@ def project():
     p.track("Bowl tail", db=-20, into=a).play("Bowl_tail", at + LEAVES + 0.02)
     space(p, "Bowl", -12, 2400, (67, -8, 1800), (109, -12, 1300), (190, -16, 1000))
     p.region("BowlingBallLauncher_Fired", at, at + sec)
+
+    h = p.handling(7, HANDLING, tone=[("bell", 180, 1.4, 3), ("bell", 1100, 1.7, -3.5), ("bell", 2900, 1.2, 3), ("high", 7000, -4)])
+    p.track("Gas", db=4, into=h).play("MagOut_gas", 7 + OPENS).play("MagIn_gas", 8 + SHUTS, -4)
     p.write()
 
 
@@ -217,5 +274,7 @@ if __name__ == "__main__":
     beach_ball()
     dodgeball()
     bowling_ball()
+    hefts()
+    gas()
     if "layers" not in sys.argv:
         project()

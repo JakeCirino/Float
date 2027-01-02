@@ -4,5 +4,20 @@
 			"from": 0.0,
 			"to": 0.9
 		}
+	},
+	"HarpoonGun_Handling.wav": {
+		"HarpoonIn": {
+			"from": 0.0,
+			"to": 0.95
+		},
+		"HarpoonHome": {
+			"from": 1.15,
+			"to": 1.5
+		},
+		"Motor": {
+			"from": 1.75,
+			"to": 5.75,
+			"loops": true
+		}
 	}
 }

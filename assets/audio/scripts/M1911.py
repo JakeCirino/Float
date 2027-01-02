@@ -3,7 +3,7 @@
 A .45 is a wide, slow bullet, slower than sound. So there is no shock wave as the rifles have: the front is the gas
 alone, hard but rounded off, with little above 4 kHz. The barrel is as long as a hand, and the blast is over as soon as
 it's out: nothing but the slide and a thin tail after 0.1 s. The shot is at 0 s in the project. Handling sounds go from
-2 s on, a second apart.
+2 s on, a second apart: recordings of real guns, cut and layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/M1911.py           # layers and project
     python3 assets/audio/scripts/M1911.py layers    # only the layers, keeping changes made in REAPER
@@ -72,6 +72,49 @@ def fired():
     layer("Fired_tail", wash * lumps(FIRED, 1952, 14, 1.5))
 
 
+# ------------------------------------------------------------------ handling
+#
+# A pound and a half of steel, and a steel magazine full of fat rounds: a pistol, but every sound is a dull, solid clack. The
+# recordings are of a 1911, slowed down, as they were made so close that they are thin. What is dark in them is from bigger guns.
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have: between a rifle's and the Glock's."""
+    layer("MagOut_heft", mix(0.27, (0, heft(0.08, 1961, 210, 0.007), 0.5), (0.134, heft(0.1, 1962, 170, 0.010), 1)))
+    layer("MagIn_heft", heft(0.14, 1963, 160, 0.012))
+    layer("SlideForward_heft", heft(0.16, 1964, 150, 0.013))
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. A is a 1911, C an AK-47, D an AR-15, K a pump shotgun
+# (Model 12), N a Mossberg rifle, P a PPSh and U an SKS. MagIn and SlideForward are marked when the piece is home, so what leads
+# up to it can't be heard.
+HANDLING = {
+    "MagOut": (0.25, 0, [
+        ("A_5", 0.2005, 0.06, 0, 5, 0.8),  # the button
+        ("A_3", 1.1530, 0.10, 0.001, 1, 0.8),
+        ("N_11", 2.2305, 0.115, 0.022, -10, 0.98),  # slides down the grip, faster and faster
+        ("D_3", 1.6205, 0.10, 0.134, -1, 0.85),  # and comes free
+        ("A_2", 0.9070, 0.05, 0.1355, -3, 0.75),
+        ("C_16", 3.4355, 0.08, 0.165, -11, 0.9),  # its rounds shift
+    ]),
+    "MagIn": (0.24, 0, [
+        ("A_2", 0.9760, 0.07, 0, 0, 0.7),  # slapped home, and the catch
+        ("A_4", 0.9270, 0.07, 0.0015, -4, 0.68),
+        ("D_2", 8.0825, 0.12, 0.001, 2, 0.85),
+        ("P_6", 0.2785, 0.06, 0.018, 8, 0.9),
+        ("U_0", 5.5680, 0.08, 0.052, -7, 0.9),  # a round settles
+    ]),
+    "SlideForward": (0.25, 2, [
+        ("A_26", 0.3880, 0.08, 0, 1, 0.66),  # slams home
+        ("A_18", 0.6940, 0.10, 0.001, -4, 0.62),
+        ("K_1", 1.0695, 0.12, 0.001, 0, 0.8),
+        ("C_14", 1.5105, 0.12, 0.0135, -5, 0.8),  # and locks around the barrel
+        ("A_13", 1.3490, 0.06, 0.015, -1, 0.66),
+        ("D_3", 5.7365, 0.10, 0.045, -7, 0.9),  # what is loose in it shakes
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -91,9 +134,12 @@ def project():
     for t in p.tracks[1:4]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(2, HANDLING, tone=[("bell", 260, 1.5, 2), ("bell", 1200, 1.6, 3), ("high", 5000, -7)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

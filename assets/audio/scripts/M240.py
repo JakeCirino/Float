@@ -4,7 +4,8 @@ A full-power 7.62 round every 0.1 s, in bursts of 30 and more, so it is heard as
 over, lows first, before the next. Low notes are gone by 0.06 s. What fills the rest is not boom, as in the RPK, but
 the bolt and the belt. Shots are all the same file, so nothing in there is loud or clear enough to be counted.
 
-The shot is at 0 s in the project. Handling sounds go from 2 s on, a second apart.
+The shot is at 0 s in the project. Handling sounds go from 2 s on, a second apart: recordings of real guns, cut and
+layered. ../SOURCES.md says where they are from.
 
     python3 assets/audio/scripts/M240.py           # layers and project
     python3 assets/audio/scripts/M240.py layers    # only the layers, keeping changes made in REAPER
@@ -90,6 +91,104 @@ def fired():
     layer("Fired_tail", wash * lumps(FIRED, 1562, 14, 1.0))
 
 
+# ------------------------------------------------------------------ handling
+#
+# No recording has a belt-fed gun, but they do have what it's made of: bolts shutting, steel magazines and the hinged steel
+# plates under old rifles for the cover, and brass rounds touching steel for the belt. Between the RPK and the Barrett50 in size.
+# No stocks, AR-15 magazines or shotgun shells: those are plastic, and made the cover sound like it. What is steel: an edge at 2 to 5 kHz in the
+# first 20 ms, over a heavy body, and then many faint pitches that die together within 0.1 s.
+# Three markers are at the end of a movement (CoverOpen, MagIn, CoverClosed), so those start with the blow. The belt has no
+# markers: it is lifted out 0.28 to 0.52 s after CoverOpen, and laid in 0.2 to 0.48 s after MagIn.
+
+
+def hefts():
+    """The knock underneath each sound, which the recordings don't have."""
+    layer("CoverOpen_heft", heft(0.2, 1610, 165, 0.012))
+    layer("MagOut_heft", mix(0.42, (0, heft(0.1, 1611, 145, 0.010), 0.45), (0.135, heft(0.2, 1612, 120, 0.018), 1)))
+    layer("MagIn_heft", mix(0.4, (0, heft(0.25, 1613, 112, 0.019), 1), (0.046, heft(0.12, 1614, 140, 0.012), 0.3)))
+    layer("CoverClosed_heft", mix(0.3, (0, heft(0.25, 1615, 112, 0.021), 1)))
+    layer("BoltBack_heft", heft(0.16, 1616, 115, 0.017))
+    layer("BoltForward_heft", heft(0.3, 1617, 95, 0.025))
+
+
+# Brass rounds touching steel, or each other: (recording, second, its peak in dB). None has more than 22% at one pitch.
+BRASS = [
+    ("B_0", 1.8920, -18.3), ("B_0", 5.6680, -24.4), ("B_0", 7.4300, -16.2), ("B_0", 8.1050, -20.8), ("C_15", 1.0740, -26.8),
+    ("M_1", 4.0210, -11.0), ("M_1", 4.0460, -24.2), ("M_1", 6.1730, -14.8), ("M_1", 6.5190, -14.9),
+]
+
+
+def links(at, sec, touches, gain, seed):
+    """The belt on the move, as cuts: one soft run that swells and fades, not single ticks. None is over `gain` dB."""
+    gen, cuts, last = np.random.default_rng(seed), [], None
+    for i in range(touches):
+        k = gen.choice([k for k in range(len(BRASS)) if k != last])
+        recording, cut, peak = BRASS[k]
+        when = at + sec * (i + gen.uniform(0, 0.8)) / touches
+        swell = 6 * (2 * (i + 0.5) / touches - 1) ** 2
+        cuts.append((recording, cut, 0.07, round(when, 4), round(gain - peak - swell - gen.uniform(0, 4), 1), round(0.68 * gen.uniform(0.9, 1.1), 3)))
+        last = k
+    return cuts
+
+
+# Seconds long, dB of its heft, and its cuts: see `handling` in rpp.py. B is an M1917, C an AK-47, D an AR-15 (its bolt), G a Carl
+# Gustav, I a Marlin, K a Model 12, M a Mosin Nagant, P a PPSh, T a Savage, U an SKS and W a Tikka. In each blow the first cuts are the contact and its
+# body, and I_4, B_10 and M_13 are the shimmer. They were picked together, out of thousands of mixes, for how each part of the blow fades.
+HANDLING = {
+    "CoverOpen": (0.55, 4, [
+        ("G_8", 0.5210, 0.12, 0, -5.5, 0.68),  # swung all the way up, it stops against its hinge
+        ("U_2", 0.8150, 0.12, 0.0052, -3.4, 0.61),
+        ("T_8", 0.7270, 0.12, 0.0014, -7, 0.84),
+        ("I_4", 0.6170, 0.14, 0.0038, -7.3, 0.65),
+        ("B_10", 8.0250, 0.14, 0.006, -6, 0.65),
+        ("M_9", 0.9570, 0.10, 0.078, -20, 0.6),  # and comes to rest
+        *links(0.285, 0.23, 7, -22, 1620),  # the belt is lifted out
+    ]),
+    "MagOut": (0.42, 7, [
+        ("P_6", 0.5445, 0.10, 0, 0, 0.68),  # the catch of the box
+        ("W_7", 2.8884, 0.122, 0.012, 7, 0.8),  # it slides off, more and more
+        ("G_2", 1.1550, 0.12, 0.135, -4, 0.71),  # and comes free
+        ("P_6", 2.5470, 0.12, 0.136, -1.3, 0.58),
+        ("W_9", 0.4335, 0.12, 0.1403, -0.5, 0.58),
+        ("I_4", 0.6170, 0.14, 0.1355, -3.5, 0.61),
+        *links(0.2, 0.2, 6, -21, 1621),  # with the belt hanging out of it
+    ]),
+    "MagIn": (0.6, 9, [
+        ("G_2", 1.1550, 0.12, 0, 4, 0.58),  # a full box, pushed up against the gun
+        ("P_6", 0.5445, 0.12, 0, -1.5, 0.63),
+        ("W_9", 0.4335, 0.12, 0.0048, -1, 0.58),
+        ("I_4", 0.6170, 0.14, 0.002, 1, 0.65),
+        ("P_6", 2.5475, 0.12, 0.046, -7, 0.66),  # the catch, softer
+        ("C_15", 1.8645, 0.12, 0.110, -16, 0.68),  # the rounds in it settle
+        *links(0.2, 0.2, 6, -22, 1622),  # the belt is lifted
+        ("M_8", 0.8175, 0.10, 0.455, -9, 0.62),  # and laid in the gun
+        ("M_1", 6.1730, 0.07, 0.458, -4, 0.62),
+        *links(0.49, 0.06, 2, -21, 1623),
+    ]),
+    "CoverClosed": (0.3, 5.8, [
+        ("G_10", 0.4700, 0.12, 0, -0.1, 0.87),  # slapped shut
+        ("P_6", 2.5470, 0.12, 0.0007, 2.7, 0.62),
+        ("M_9", 0.9570, 0.12, 0.0014, -6.3, 0.71),
+        ("M_13", 0.6300, 0.14, 0.0052, -0.5, 0.58),
+        ("I_4", 0.6170, 0.14, 0.0031, -0.1, 0.67),
+        ("W_7", 2.8916, 0.143, 0.157, 3, 0.66),  # the charging handle is drawn back
+    ]),
+    "BoltBack": (0.19, 4, [
+        ("P_8", 2.9665, 0.09, 0, 0, 0.62),  # it hits the back
+        ("W_9", 0.4335, 0.10, 0.0015, -1, 0.62),
+        ("D_9", 0.5335, 0.08, 0.006, -3, 0.66),
+        ("C_13", 0.1780, 0.0580, 0.061, 2, 0.66),  # runs forward, up to the slam
+    ]),
+    "BoltForward": (0.45, 6, [
+        ("P_8", 2.8195, 0.18, 0, 0, 0.6),  # it slams shut
+        ("K_1", 1.0695, 0.20, 0.0015, 0, 0.62),
+        ("W_7", 2.9875, 0.18, 0.005, 0, 0.58),
+        ("M_8", 0.8175, 0.10, 0.085, -14, 0.6),  # the cover shakes
+        *links(0.11, 0.16, 4, -23, 1624),
+    ]),
+}
+
+
 # ------------------------------------------------------------------ the mix
 
 
@@ -111,9 +210,12 @@ def project():
     for t in p.tracks[1:3]:
         t.send(space, -6)
     p.region("Fired", 0, FIRED)
+
+    p.handling(2, HANDLING, tone=[("bell", 200, 1.4, 3), ("bell", 600, 1.3, 2), ("high", 5200, -5)])
     p.write()
 
 
 fired()
+hefts()
 if "layers" not in sys.argv:
     project()

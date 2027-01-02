@@ -4,5 +4,15 @@
 			"from": 0.0,
 			"to": 1.0
 		}
+	},
+	"SemiShotgun_Handling.wav": {
+		"ShellIn": {
+			"from": 0.0,
+			"to": 0.17
+		},
+		"BoltForward": {
+			"from": 0.37,
+			"to": 0.67
+		}
 	}
 }

@@ -35,6 +35,7 @@ local KICK_TURN = 0.4 -- radians the gun tips up for each stud it kicks back
 local HIDDEN = Vector3.new(0, -50, 0) -- where guns wait, from the camera, until they are posed
 local SCOPED = Vector3.new(0, -3, 0) -- and while the player looks through their scope: just out of
 -- view, so that the flash is too, and tracers come from under the scope
+local MOTOR_FADE = 0.15 -- seconds a motor takes to go quiet once it is off, or it would sound cut off
 
 local player = Players.LocalPlayer
 
@@ -53,6 +54,8 @@ type Rig = {
 	posed: boolean, -- false until it shows the right moment of a clip
 	heardClip: string?, -- the clip whose sounds have been played, and how far into it
 	heardUntil: number,
+	motorVolume: number?, -- of its motor when it isn't fading; no gun has two
+	motorTurnedAt: number, -- when the motor was last on
 }
 type View = {
 	model: Model, -- the empty arms
@@ -113,6 +116,7 @@ local function createRig(name: string): Rig?
 		tracks = {},
 		posed = false,
 		heardUntil = 0,
+		motorTurnedAt = 0,
 	}
 end
 
@@ -322,22 +326,30 @@ local function playSounds(rig: Rig, clip: Instance?, elapsed: number)
 	end
 end
 
--- Keeps the repeating sounds of a clip going, and stops those of others. They have an
+-- Keeps the repeating sounds of a clip going, and fades out those of others. They have an
 -- attribute for each of their clips: pitch at the start, pitch at the end, seconds in between.
 local function playMotors(rig: Rig, name: string?, elapsed: number)
 	for _, sound in rig.sounds:GetChildren() :: { any } do
 		if not sound.Looping then
 			continue
 		end
+		local volume = rig.motorVolume or sound.Volume
+		rig.motorVolume = volume
 		local pitches = name and sound:GetAttribute(name) :: Vector3?
 		if pitches and elapsed < pitches.Z then
+			rig.motorTurnedAt = os.clock()
+			sound.Volume = volume -- it may have been fading
 			sound.PlaybackSpeed = pitches.X + (pitches.Y - pitches.X) * elapsed / pitches.Z
 			if not sound.IsPlaying then
 				sound.TimePosition = sound.PlaybackRegion.Min
 				sound:Play()
 			end
 		elseif sound.IsPlaying then
-			sound:Stop()
+			local left = 1 - (os.clock() - rig.motorTurnedAt) / MOTOR_FADE
+			sound.Volume = volume * math.max(left, 0)
+			if left <= 0 then
+				sound:Stop()
+			end
 		end
 	end
 end

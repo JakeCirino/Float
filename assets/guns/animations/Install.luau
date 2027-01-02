@@ -6,7 +6,8 @@
 --   ReplicatedStorage.Guns.<id>     the Tool other players see
 --
 -- Installing a gun again replaces both. Its clips have to be published again too: that is
--- the only way to be sure that they are the ones in the place.
+-- the only way to be sure that they are the ones in the place. To change only what a gun
+-- sounds like, use installSounds, which leaves the clips alone.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,6 +15,8 @@ local GunLook = require(script.Parent.GunLook)
 
 local FLASH_TEXTURE = "rbxassetid://872910628"
 local FLASH_COLOR = ColorSequence.new(Color3.new(1, 0.839216, 0.670588), Color3.new(1, 0.917647, 0.435294))
+-- Attributes of a clip that make no sound: its markers for other things, and its length.
+local SILENT = { Eject = true, MagDrop = true, Length = true }
 
 local function create(class: string, name: string, parent: Instance, properties: { [string]: any }): any
 	local instance = Instance.new(class) :: any
@@ -23,6 +26,12 @@ local function create(class: string, name: string, parent: Instance, properties:
 	end
 	instance.Parent = parent
 	return instance
+end
+
+-- The sound of a shot.
+local function addShot(handle: any, look: GunLook.Look)
+	local player = create("AudioPlayer", "Fired", handle, { Asset = `rbxassetid://{look.sound}`, Volume = look.volume })
+	create("Wire", "FiredWire", handle, { SourceInstance = player, TargetInstance = handle.FiredEmitter })
 end
 
 -- The muzzle flash and the sound, which GunEffects plays.
@@ -36,14 +45,8 @@ local function addEffects(handle: any, look: GunLook.Look)
 		Texture = FLASH_TEXTURE, TextureSpeed = 0, Color = FLASH_COLOR, Transparency = NumberSequence.new(0),
 		LightEmission = 1, FaceCamera = true, Segments = 5, Enabled = false,
 	})
-	local player = create("AudioPlayer", "Fired", handle, {
-		Asset = `rbxassetid://{look.sound}`, Volume = look.volume, PlaybackSpeed = look.pitch,
-	})
-	if look.part then
-		player.PlaybackRegion = look.part
-	end
-	local emitter = create("AudioEmitter", "FiredEmitter", handle, {})
-	create("Wire", "FiredWire", handle, { SourceInstance = player, TargetInstance = emitter })
+	create("AudioEmitter", "FiredEmitter", handle, {})
+	addShot(handle, look)
 	if look.eject then
 		local at = handle.Eject.Position
 		local up = if math.abs(look.eject.Unit.Y) > 0.9 then Vector3.zAxis else Vector3.yAxis
@@ -73,30 +76,41 @@ end
 
 -- One AudioPlayer for each marker that makes a sound, which Viewmodel plays.
 local function addSounds(rig: any, look: GunLook.Look)
-	local folder = create("Folder", "Sounds", rig, {})
-	if look.motor then
-		-- The only one that repeats. It has the pitches of each clip as attributes.
-		local sound = look.motor.sound
-		local region = NumberRange.new(sound.from, sound.to)
-		local player = create("AudioPlayer", "Motor", folder, {
-			Asset = `rbxassetid://{sound.asset}`, Volume = sound.volume, Looping = true,
-			PlaybackRegion = region, LoopRegion = region,
-		})
-		for clip, pitches in look.motor.clips do
-			player:SetAttribute(clip, pitches)
-		end
-		create("Wire", "Wire", player, { SourceInstance = player, TargetInstance = rig.Handle.FiredEmitter })
-	end
+	-- Checked first, so that a gun that is wrong keeps the sounds it has.
+	local parts = look.handling.parts
+	local marked = {}
 	for _, clip in rig.Clips:GetChildren() do
 		for mark in clip:GetAttributes() do
-			local sound = GunLook.Sounds[mark]
-			if sound and not folder:FindFirstChild(mark) then
-				local player = create("AudioPlayer", mark, folder, {
-					Asset = `rbxassetid://{sound.asset}`, Volume = sound.volume, PlaybackSpeed = look.handling,
-					PlaybackRegion = NumberRange.new(sound.from, sound.to),
-				})
-				create("Wire", "Wire", player, { SourceInstance = player, TargetInstance = rig.Handle.FiredEmitter })
-			end
+			assert(parts[mark] or SILENT[mark], `{rig.Name} has no sound for {mark} in {clip.Name}`)
+			marked[mark] = true
+		end
+	end
+	for mark in parts do
+		assert(marked[mark], `{rig.Name} has a sound for {mark}, but no clip with that marker`)
+	end
+	local motor = look.motor
+	for clip in if motor then motor.clips else {} do
+		assert(rig.Clips:FindFirstChild(clip), `{rig.Name} has a motor for {clip}, but no such clip`)
+	end
+
+	local folder = create("Folder", "Sounds", rig, {})
+	local function add(name: string, part: NumberRange, volume: number): any
+		local player = create("AudioPlayer", name, folder, {
+			Asset = `rbxassetid://{look.handling.asset}`, Volume = volume, PlaybackRegion = part,
+		})
+		create("Wire", "Wire", player, { SourceInstance = player, TargetInstance = rig.Handle.FiredEmitter })
+		return player
+	end
+	for mark, part in parts do
+		add(mark, part, look.handling.volume)
+	end
+	if motor then
+		-- The only one that repeats. It has the pitches of each clip as attributes.
+		local player = add("Motor", motor.part, motor.volume)
+		player.Looping = true
+		player.LoopRegion = motor.part
+		for clip, pitches in motor.clips do
+			player:SetAttribute(clip, pitches)
 		end
 	end
 end
@@ -132,7 +146,7 @@ local function buildTool(id: string, rig: any, look: GunLook.Look): Tool
 	return tool
 end
 
-return function(id: string)
+local function install(id: string)
 	local look = assert(GunLook.Guns[id], `{id} has no look`)
 	local shown = (workspace :: any).PropShowcase.GunRigs[id]
 	local rigs = ReplicatedStorage:FindFirstChild("GunRigs") or create("Folder", "GunRigs", ReplicatedStorage, {})
@@ -155,3 +169,20 @@ return function(id: string)
 	rig.Parent = rigs
 	buildTool(id, rig, look).Parent = guns
 end
+
+-- Replaces only the sounds of a gun that is already installed.
+local function installSounds(id: string)
+	local look = assert(GunLook.Guns[id], `{id} has no look`)
+	local rig = (ReplicatedStorage :: any).GunRigs[id]
+	local tool = (ReplicatedStorage :: any).Guns[id]
+	local old = rig.Sounds
+	addSounds(rig, look)
+	old:Destroy()
+	for _, handle in { rig.Handle, tool.Handle } do
+		handle.Fired:Destroy()
+		handle.FiredWire:Destroy()
+		addShot(handle, look)
+	end
+end
+
+return { install = install, installSounds = installSounds }

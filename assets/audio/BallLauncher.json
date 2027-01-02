@@ -1,4 +1,14 @@
 {
+	"BallLauncher_Handling.wav": {
+		"MagOut": {
+			"from": 0.0,
+			"to": 0.36
+		},
+		"MagIn": {
+			"from": 0.56,
+			"to": 0.86
+		}
+	},
 	"BeachBallLauncher_Fired.wav": {
 		"Fired": {
 			"from": 0.0,
